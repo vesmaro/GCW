@@ -10,7 +10,7 @@
 
 **English** | [Русский](README.ru.md)
 
-**Version:** `v0.46.0` (2026-12-03) — the public mirror epoch: BREAKING rename of the public memory identifiers `mnemos` → `vesma` (tools, tags, plugin and agent names follow the live vesma v6.x server surface; ADR 0038); the VS Code plugin is portable — prompts ship as skills (46 agents, 133 skills, zero non-portable model pins) and the marketplace distribution rebuilds deterministically from the canon; the engine installs from its own release payload (#113 — the fail-closed payload gate, step 6c, runs green); the public mirror mechanism (ADR 0037: `public-surface.txt` classifier + `scripts/public_mirror.py`); the release producer hardened (chain arguments, private-repo chain fetch, temp/staging/log hygiene, "green" means installable); strict-zero de-personalization — the public-readiness verdict is `publishable`; suite 1080 tests green.
+**Version:** `v0.46.0` (2026-12-03) — the public mirror epoch: BREAKING rename of the public memory identifiers `mnemos` → `vesma` (tools, tags, plugin and agent names follow the live vesma v6.x server surface; ADR 0038); the VS Code plugin is portable — prompts ship as skills (46 agents, 132 skills, zero non-portable model pins) and the marketplace distribution rebuilds deterministically from the canon; the engine installs from its own release payload (#113 — the fail-closed payload gate, step 6c, runs green); the public mirror mechanism (ADR 0037: `public-surface.txt` classifier + `scripts/public_mirror.py`); the release producer hardened (chain arguments, private-repo chain fetch, temp/staging/log hygiene, "green" means installable); strict-zero de-personalization — the public-readiness verdict is `publishable`; suite 1080 tests green.
 
 > **🎯 Reference baseline:** `v0.19.0` (2026-08-12) is the project's designated
 > **reference / rollback baseline**. If a future release breaks, roll back to
@@ -308,7 +308,7 @@ Full changelog — [`CHANGELOG.md`](CHANGELOG.md) or [GitHub Releases](https://g
 ### v0.46.0 (2026-12-03)
 
 - **BREAKING: public memory identifiers renamed `mnemos` → `vesma`** — MCP tool names, tags, plugin and agent names follow the live vesma v6.x server surface; history below `[Unreleased]` is not rewritten (ADR 0038).
-- **Portable VS Code plugin** — the canon prompts ship as skills: 46 agents, 133 skills, zero non-portable `model:` pins; `verify-vscode-plugin` recomputes every generated artifact.
+- **Portable VS Code plugin** — the canon prompts ship as skills: 46 agents, 132 skills — 123 workflow + 9 slash — zero non-portable `model:` pins; `verify-vscode-plugin` recomputes every generated artifact.
 - **The engine installs from its own release payload (#113)** — profile translators ported verbatim into `installer/`, the fail-closed payload gate (step 6c) runs green on a freshly built zip.
 - **Public mirror mechanism (ADR 0037)** — `public-surface.txt` default-deny classifier + `scripts/public_mirror.py` (plan/sync/enable/disable) render gated orphan snapshots of the public surface.
 - **Release producer hardened** — chain arguments reach the manifest generator, `--chain-previous-tag` works against a private repo, temp dirs/staging/logs stay clean, and "green" now means "installable".

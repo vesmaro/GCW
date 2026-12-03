@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **The release skill count in the README badge was off by one** — the release prose carried the portability wave's arithmetic (`124 + 9 = 133`), but the canon ships 123 workflow skills in this release (the dead `session-mnemos-integration` skill left in the same train), so the built distribution — and the validator that pins it — count 123 + 9 = **132**. Badge and version notes corrected; the frozen `[0.46.0]` section keeps its historical wording (history below `[Unreleased]` is not rewritten).
 - **The public mirror's self-sufficiency gate was red on the release producer's F-leg test** — `tests/test_release_producer_hardening.py` reads `.ci/release-pipeline.yml` (it asserts the orchestrator names its blocking gates), and the mirror manifest excluded all of `.ci/`, so `pytest` inside a clone of the public snapshot died with `FileNotFoundError` and `public_mirror.py plan` refused to publish (gate c, first live run 2026-12-03). The pipeline job manifest is now published — `include .ci/release-pipeline.yml` in `public-surface.txt` (it documents the release gate contract with the trigger off, and adds no shape that is not already public in `scripts/release/`); the `.ci/` exclusion now covers only the internal blocklist. Found by the gate, not bypassed: the private-tree suite and the release artifacts are unaffected — tests/ and .ci/ are outside the release composition.
 
 ## [0.46.0] - 2026-12-03
