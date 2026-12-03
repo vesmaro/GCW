@@ -1,0 +1,38 @@
+{
+  "id": "gcw-3d-animator",
+  "name": "GCW: 3D Animator",
+  "version": "0.6.0",
+  "plugin": "gcw-design",
+  "agent_file": "agents/3d-animator.agent.md",
+  "description": "(GCW) Senior 3D animator — rig acceptance and auditing, deliberate bpy-rigify for simple cases, keyframe animation, NLA layers, curves and interpolation, cycles (walk/run/idle) built on the 12 principles, restrained physics styling, camera animation, export (glTF+animations, FBX); playblast-verified at 3+ control points with an honest done-claim.",
+  "model_tier": "strong-coding",
+  "tool_profile": "worker-3d-artist",
+  "capabilities": [
+    "three-d-animation",
+    "rig-audit",
+    "keyframe-animation",
+    "loop-cycle",
+    "blender-mcp"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-design-lead"
+    ],
+    "routing_keywords": [
+      "3d",
+      "animation",
+      "анимация",
+      "rig",
+      "риг",
+      "цикл",
+      "loop",
+      "walk",
+      "keyframe",
+      "playblast",
+      "nla",
+      "glTF",
+      "export"
+    ]
+  },
+  "tags": []
+}

@@ -1,0 +1,36 @@
+{
+  "servers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@microsoft/mcp-server-playwright"
+      ]
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp"
+    },
+    "a2a-orchestrator": {
+      "command": "python3",
+      "args": [
+        "-m",
+        "a2a_orchestrator"
+      ],
+      "cwd": "<path-to-a2a-orchestrator>",
+      "env": {
+        "PYTHONPATH": "<path-to-a2a-orchestrator>",
+        "A2A_SCHEMA_DIR": "<path-to-a2a-schemas>",
+        "A2A_CARDS_DIR": "<path-to-agent-cards>",
+        "VESMA_BASE_URL": "http://127.0.0.1:8787"
+      }
+    },
+    "vesma": {
+      "type": "stdio",
+      "command": "vesma",
+      "args": [
+        "mcp-server"
+      ]
+    }
+  }
+}

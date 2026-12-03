@@ -1,0 +1,24 @@
+{
+  "name": "gcw-session",
+  "displayName": "📅 Session",
+  "description": "GCW · Session lifecycle workflow: bootstrap context, save checkpoints, and prepare handoffs with optional Vesma integration.",
+  "version": "0.4.0",
+  "author": "GCW",
+  "skills": [
+    "session-bootstrap",
+    "checkpoint-format",
+    "handoff-format",
+    "competency-matrix",
+    "team-workflow-protocol",
+    "session-refresh",
+    "session-resume",
+    "owner-acceptance",
+    "specialist-feedback"
+  ],
+  "agents": [
+    "session-operator"
+  ],
+  "recommends": [
+    "gcw-vesma"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "gcw-product-architect",
+  "name": "GCW: Product Architect",
+  "version": "0.6.0",
+  "plugin": "gcw-product",
+  "agent_file": "agents/product-architect.agent.md",
+  "description": "(GCW) Senior Product Architect — turns ideas into project charters, roadmaps, and decisions. Owns scope, success metrics, and tradeoffs.",
+  "model_tier": "strong",
+  "tool_profile": "orchestrator",
+  "capabilities": [
+    "product-strategy",
+    "metrics-design",
+    "architecture-review"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-analytics-lead",
+      "gcw-concierge",
+      "gcw-data-analyst",
+      "gcw-design-lead",
+      "gcw-design-studio",
+      "gcw-docs-writer",
+      "gcw-product-manager",
+      "gcw-researcher",
+      "gcw-tech-lead",
+      "gcw-tech-writer",
+      "gcw-ui-ux-designer"
+    ],
+    "routing_keywords": [
+      "product",
+      "turns",
+      "ideas",
+      "into",
+      "project"
+    ]
+  },
+  "tags": []
+}

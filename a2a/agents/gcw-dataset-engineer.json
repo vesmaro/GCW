@@ -1,0 +1,36 @@
+{
+  "id": "gcw-dataset-engineer",
+  "name": "GCW: Dataset Engineer",
+  "version": "0.6.0",
+  "plugin": "gcw-ml",
+  "agent_file": "agents/dataset-engineer.agent.md",
+  "description": "(GCW) Senior dataset engineer. Builds the data a model learns from, any modality — text, tabular, images, audio, time-series — assemble, clean, dedup (before splits), decontaminate against eval sets, balance, split, version, and the dataset card. Owns the data-QA gate that admits data to training and the data license gate (unknown = deny).",
+  "model_tier": "strong-coding",
+  "tool_profile": "implementer-backend",
+  "capabilities": [
+    "dataset-pipeline",
+    "data-dedup",
+    "eval-decontamination",
+    "data-license-gate",
+    "dataset-versioning",
+    "annotation-pipeline"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-ml-engineer",
+      "gcw-tech-lead"
+    ],
+    "routing_keywords": [
+      "dataset",
+      "data",
+      "dedup",
+      "decontamination",
+      "annotation",
+      "license",
+      "modality"
+    ]
+  },
+  "tags": [
+    "ml-department"
+  ]
+}

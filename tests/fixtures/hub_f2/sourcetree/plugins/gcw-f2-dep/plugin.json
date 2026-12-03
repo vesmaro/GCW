@@ -1,0 +1,9 @@
+{
+  "name": "gcw-f2-dep",
+  "displayName": "GCW F2 Dep (fixture)",
+  "description": "Fixture plugin pulled as an exact-pinned dependency.",
+  "version": "2.1.0",
+  "skills": ["dep-skill"],
+  "agents": [],
+  "instructions": []
+}

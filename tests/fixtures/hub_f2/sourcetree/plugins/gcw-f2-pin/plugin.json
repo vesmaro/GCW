@@ -1,0 +1,12 @@
+{
+  "name": "gcw-f2-pin",
+  "displayName": "GCW F2 Pin (fixture)",
+  "description": "Fixture plugin with an exact-match dependency pin (spec 5.4(6)).",
+  "version": "0.1.0",
+  "skills": ["pin-skill"],
+  "agents": [],
+  "instructions": [],
+  "dependencies": [
+    { "name": "gcw-f2-dep", "version": "2.1.0" }
+  ]
+}

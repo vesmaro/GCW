@@ -1,0 +1,32 @@
+{
+  "id": "gcw-data-analyst",
+  "name": "GCW: Data Analyst",
+  "version": "0.6.0",
+  "plugin": "gcw-product",
+  "agent_file": "agents/data-analyst.agent.md",
+  "description": "(GCW) Senior Data Analyst — designs metrics, dashboards, cohorts, and A/B experiments; produces numbers stakeholders can act on.",
+  "model_tier": "strong",
+  "tool_profile": "data-analyst",
+  "capabilities": [
+    "data-analysis",
+    "metrics-design"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-analytics-lead",
+      "gcw-product-architect",
+      "gcw-researcher",
+      "gcw-senior-dba",
+      "gcw-senior-system-engineer",
+      "gcw-tech-lead"
+    ],
+    "routing_keywords": [
+      "data",
+      "metrics",
+      "dashboards",
+      "cohorts",
+      "experiments"
+    ]
+  },
+  "tags": []
+}

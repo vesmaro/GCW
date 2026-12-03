@@ -1,0 +1,39 @@
+{
+  "servers": {
+    "a2a-orchestrator": {
+      "description": "A2A routing \u2014 enables agents to route tasks to each other via send_a2a, load_context, get_chain_status. Required for A2A Routing sections in agent bodies.",
+      "command": "python3",
+      "args": [
+        "-m",
+        "a2a_orchestrator"
+      ],
+      "env": {
+        "PYTHONPATH": "<path-to-a2a-orchestrator>",
+        "A2A_CARDS_DIR": "<path-to-agent-cards>",
+        "VESMA_BASE_URL": "http://127.0.0.1:8787"
+      },
+      "repo": "internal distribution channel (not public)",
+      "optional": true,
+      "note": "If not installed, agents with A2A Routing sections will fall back to handoffs: buttons. A2A routing provides ~30-45x token savings vs full chat history transfer."
+    },
+    "playwright": {
+      "description": "Browser automation for UI testing and screenshots.",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest"
+      ],
+      "optional": true
+    },
+    "vesma": {
+      "description": "Memory & knowledge server \u2014 enables agents to persist context, search memories, and recall across sessions. Provides vesma_add, vesma_search, vesma_save_context, vesma_recall_context, and other memory tools.",
+      "command": "vesma",
+      "args": [
+        "mcp-server"
+      ],
+      "repo": "https://github.com/vesmaro/vesma",
+      "optional": true,
+      "note": "If not installed, agents lose cross-session memory. They still work but cannot recall prior context or persist learnings. Install: https://github.com/vesmaro/vesma (pip install vesma, then vesma integration setup)"
+    }
+  }
+}

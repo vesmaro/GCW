@@ -1,0 +1,39 @@
+{
+  "name": "gcw-frontend",
+  "displayName": "🎨 Frontend",
+  "description": "GCW · Senior Frontend Developer: components with tests, accessibility (WCAG 2.2 AA), design tokens, performance budgets, responsive review, API integration, state management.",
+  "version": "0.1.0",
+  "author": "GCW",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "gcw-tool-profiles",
+    "gcw-team-directory",
+    "team-workflow-protocol",
+    "competency-matrix",
+    "frontend-designer",
+    "a11y-audit",
+    "design-tokens",
+    "assets-iconography",
+    "frontend-perf-budget",
+    "responsive-review",
+    "webapp-testing",
+    "clarifying-questions",
+    "model-routing",
+    "feedback-report",
+    "shadow-sync",
+    "self-verify-before-report"
+  ],
+  "agents": [
+    "senior-frontend-developer"
+  ],
+  "mcpServers": [
+    "playwright"
+  ],
+  "recommends": [
+    "gcw-design",
+    "gcw-engineering",
+    "gcw-qa",
+    "gcw-code-review"
+  ]
+}

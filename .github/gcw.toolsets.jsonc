@@ -1,0 +1,268 @@
+// GCW toolsets — tool bundles for VS Code Chat agent mode.
+//
+// Each entry below is a named toolset that agents can request via
+// `tools: ['<toolset-name>']` in their .agent.md frontmatter, instead of
+// listing individual tool IDs. The toolset names are aligned with the seven
+// gcw-* plugins so each plugin has a default bundle that matches the
+// responsibilities of its agents.
+//
+// Tool IDs reference VS Code's built-in agent-mode tools. See:
+//   https://code.visualstudio.com/docs/copilot/chat/chat-agent-mode#_agent-mode-tools
+{
+  "gcw-executor-tools": {
+    "tools": [
+      "codebase",
+      "usages",
+      "searchResults",
+      "findTestFiles",
+      "problems",
+      "editFiles",
+      "runCommands",
+      "runTasks",
+      "terminalLastCommand",
+      "changes"
+    ],
+    "description": "Full execution surface: investigate, edit, run, observe. Used by gcw-executor and its sub-agents (executor-analyst).",
+    "icon": "tools"
+  },
+
+  "gcw-research-tools": {
+    "tools": [
+      "codebase",
+      "usages",
+      "searchResults",
+      "findTestFiles",
+      "fetch",
+      "githubRepo",
+      "openSimpleBrowser"
+    ],
+    "description": "Read-only investigation across the workspace and the web. Used by gcw-research agents (research, planner, analyst).",
+    "icon": "search"
+  },
+
+  "gcw-code-review-tools": {
+    "tools": [
+      "codebase",
+      "usages",
+      "searchResults",
+      "findTestFiles",
+      "problems",
+      "changes",
+      "testFailure",
+      "runCommands",
+      "runTasks"
+    ],
+    "description": "Static and dynamic review: code search, diff inspection, test execution. Used by gcw-code-review agents (code-reviewer, cr-specialist-reviewer, cr-refactorer).",
+    "icon": "checklist"
+  },
+
+  "gcw-vesma-tools": {
+    "tools": [
+      "codebase",
+      "searchResults",
+      "editFiles",
+      "runCommands"
+    ],
+    "description": "Memory curator surface: read context, write to memory files, run small maintenance commands. Used by gcw-vesma (vesma-curator).",
+    "icon": "database"
+  },
+
+  "gcw-docs-tools": {
+    "tools": [
+      "codebase",
+      "usages",
+      "searchResults",
+      "findTestFiles",
+      "editFiles",
+      "fetch",
+      "githubRepo",
+      "openSimpleBrowser",
+      "changes"
+    ],
+    "description": "Documentation authoring surface: navigate code, write docs, fetch external references. Used by gcw-docs agents (docs-writer, repo, frontend, feature-implementation, planner, research).",
+    "icon": "book"
+  },
+
+  "gcw-troubleshoot-tools": {
+    "tools": [
+      "codebase",
+      "usages",
+      "searchResults",
+      "findTestFiles",
+      "problems",
+      "testFailure",
+      "changes",
+      "runCommands",
+      "terminalLastCommand",
+      "fetch"
+    ],
+    "description": "Diagnostic surface: hypothesis generation, reproduction, observability correlation, handoff reporting. Used by gcw-troubleshoot agents (troubleshooter, ts-hypothesis-generator, ts-hypothesis-verifier, ts-repro-tester, ts-observability-correlator) and the ts-handoff-format skill.",
+    "icon": "bug"
+  },
+
+  "gcw-session-tools": {
+    "tools": [
+      "codebase",
+      "searchResults",
+      "editFiles",
+      "changes"
+    ],
+    "description": "Session continuity surface: checkpoint lookup/write, handoff context edits, and state snapshots. Used by gcw-session (session-operator).",
+    "icon": "history"
+  },
+
+  "gcw-agent-architect-tools": {
+    "tools": [
+      "codebase",
+      "usages",
+      "searchResults",
+      "findTestFiles",
+      "editFiles",
+      "fetch",
+      "changes"
+    ],
+    "description": "Agent authoring surface: read existing agents/skills/instructions, edit frontmatter and body, validate with verifier. Used by gcw-agent-architect (agent-architect).",
+    "icon": "tools"
+  },
+
+  "gcw-concierge-tools": {
+    "tools": [
+      "codebase",
+      "searchResults",
+      "fetch",
+      "githubRepo",
+      "openSimpleBrowser"
+    ],
+    "description": "Routing and dispatch surface: search team directory, read agent descriptions, route to correct senior. Used by gcw-concierge (concierge).",
+    "icon": "search"
+  },
+
+  "gcw-engineering-tools": {
+    "tools": [
+      "codebase",
+      "usages",
+      "searchResults",
+      "findTestFiles",
+      "problems",
+      "editFiles",
+      "runCommands",
+      "runTasks",
+      "terminalLastCommand",
+      "changes"
+    ],
+    "description": "Full engineering surface: design, implement, test, deploy. Used by gcw-engineering agents (tech-lead, senior-system-engineer, senior-dba, task-manager).",
+    "icon": "tools"
+  },
+
+  "gcw-frontend-tools": {
+    "tools": [
+      "codebase",
+      "usages",
+      "searchResults",
+      "findTestFiles",
+      "problems",
+      "editFiles",
+      "runCommands",
+      "runTasks",
+      "terminalLastCommand",
+      "changes",
+      "fetch",
+      "openSimpleBrowser"
+    ],
+    "description": "Frontend engineering surface: component design, accessibility audit, responsive review, design tokens. Used by gcw-frontend (senior-frontend-developer).",
+    "icon": "layout"
+  },
+
+  "gcw-model-ops-tools": {
+    "tools": [
+      "codebase",
+      "searchResults",
+      "editFiles",
+      "changes",
+      "runCommands"
+    ],
+    "description": "Model management surface: edit models.yaml, tool-profiles.yaml, run installer, audit agents. Used by gcw-model-ops (model-manager).",
+    "icon": "database"
+  },
+
+  "gcw-ops-tools": {
+    "tools": [
+      "codebase",
+      "usages",
+      "searchResults",
+      "findTestFiles",
+      "problems",
+      "editFiles",
+      "runCommands",
+      "runTasks",
+      "terminalLastCommand",
+      "changes",
+      "fetch"
+    ],
+    "description": "DevOps/SRE surface: CI/CD, IaC, observability, incident response, SLO design. Used by gcw-ops (sre-devops).",
+    "icon": "server"
+  },
+
+  "gcw-product-tools": {
+    "tools": [
+      "codebase",
+      "searchResults",
+      "fetch",
+      "githubRepo",
+      "openSimpleBrowser",
+      "changes"
+    ],
+    "description": "Product analysis surface: market validation, JTBD interviews, roadmap planning, metrics dashboards. Used by gcw-product agents (product-architect, analytics-lead, data-analyst).",
+    "icon": "graph"
+  },
+
+  "gcw-qa-tools": {
+    "tools": [
+      "codebase",
+      "usages",
+      "searchResults",
+      "findTestFiles",
+      "problems",
+      "testFailure",
+      "editFiles",
+      "runCommands",
+      "runTasks",
+      "terminalLastCommand",
+      "changes"
+    ],
+    "description": "QA engineering surface: test strategy, automation, webapp testing, bug reports. Used by gcw-qa (senior-qa-engineer).",
+    "icon": "checklist"
+  },
+
+  "gcw-security-tools": {
+    "tools": [
+      "codebase",
+      "usages",
+      "searchResults",
+      "findTestFiles",
+      "problems",
+      "editFiles",
+      "runCommands",
+      "changes",
+      "fetch"
+    ],
+    "description": "Security engineering surface: threat modeling, OWASP ASVS, secrets hygiene, IAM review, supply chain. Used by gcw-security (senior-security-engineer).",
+    "icon": "shield"
+  },
+
+  "gcw-techwriter-tools": {
+    "tools": [
+      "codebase",
+      "usages",
+      "searchResults",
+      "findTestFiles",
+      "editFiles",
+      "fetch",
+      "githubRepo",
+      "openSimpleBrowser",
+      "changes"
+    ],
+    "description": "Technical writing surface: API references, runbooks, ADRs, changelogs, task descriptions. Used by gcw-techwriter (tech-writer).",
+    "icon": "book"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "gcw-ui-ux-designer",
+  "name": "GCW: UI/UX Designer",
+  "version": "0.6.0",
+  "plugin": "gcw-design",
+  "agent_file": "agents/ui-ux-designer.agent.md",
+  "description": "(GCW) Senior UI/UX designer — design lead and quality gate between product intent and implementation: per-brief art direction, design-blueprint specs and mockup capture, WCAG 2.2 AA planning, state matrices, responsive strategy, motion choreography, UX microcopy, anti-slop review. Produces specs and findings — never UI code.",
+  "model_tier": "strong",
+  "tool_profile": "designer",
+  "capabilities": [
+    "design-direction",
+    "design-tokens",
+    "accessibility-planning",
+    "ux-microcopy",
+    "design-review"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-agent-architect",
+      "gcw-analytics-lead",
+      "gcw-code-reviewer",
+      "gcw-concierge",
+      "gcw-data-analyst",
+      "gcw-docs-writer",
+      "gcw-executor",
+      "gcw-git-workflow-specialist",
+      "gcw-model-manager",
+      "gcw-product-architect",
+      "gcw-product-manager",
+      "gcw-researcher",
+      "gcw-senior-dba",
+      "gcw-senior-frontend-developer",
+      "gcw-senior-qa-engineer",
+      "gcw-senior-security-engineer",
+      "gcw-senior-system-engineer",
+      "gcw-session-operator",
+      "gcw-sre-devops",
+      "gcw-task-manager",
+      "gcw-tech-lead",
+      "gcw-tech-writer",
+      "gcw-troubleshooter",
+      "gcw-vesma-curator",
+      "gcw-vesma-processor"
+    ],
+    "routing_keywords": [
+      "design",
+      "ux",
+      "ui-design",
+      "microcopy",
+      "art-direction"
+    ]
+  },
+  "tags": []
+}

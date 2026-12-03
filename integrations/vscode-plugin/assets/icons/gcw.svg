@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="GCW — General Coding Workflow">
+  <defs>
+    <linearGradient id="gcw-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1b2a"/>
+      <stop offset="0.55" stop-color="#142441"/>
+      <stop offset="1" stop-color="#1b2a4a"/>
+    </linearGradient>
+    <linearGradient id="gcw-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#007ACC"/>
+      <stop offset="1" stop-color="#a371f7"/>
+    </linearGradient>
+    <radialGradient id="gcw-halo" gradientUnits="userSpaceOnUse" cx="64" cy="64" r="24">
+      <stop offset="0" stop-color="#7eb6ff" stop-opacity="0.28"/>
+      <stop offset="0.55" stop-color="#a371f7" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#a371f7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- tile -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#gcw-bg)"/>
+  <circle cx="64" cy="64" r="24" fill="url(#gcw-halo)"/>
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="#7eb6ff" stroke-opacity="0.16" stroke-width="1.5"/>
+
+  <!-- routing connectors (banner arrow color #7eb6ff) -->
+  <g stroke="#7eb6ff" stroke-width="3.5" stroke-opacity="0.85" stroke-linecap="round">
+    <line x1="43.1" y1="43.1" x2="48.4" y2="48.4"/>
+    <line x1="74.6" y1="74.6" x2="80" y2="80"/>
+  </g>
+  <g fill="#7eb6ff">
+    <path d="M53 53 L46 50.8 L50.8 46 Z"/>
+    <path d="M84.6 84.6 L77.6 82.4 L82.4 77.6 Z"/>
+  </g>
+
+  <!-- three connected nodes: input, accent hub, output -->
+  <circle cx="36" cy="36" r="8.5" fill="#7eb6ff"/>
+  <circle cx="92" cy="92" r="8.5" fill="#7eb6ff"/>
+  <circle cx="64" cy="64" r="13.5" fill="url(#gcw-accent)"/>
+  <circle cx="64" cy="64" r="13.5" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+</svg>

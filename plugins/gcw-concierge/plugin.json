@@ -1,0 +1,26 @@
+{
+  "name": "gcw-concierge",
+  "displayName": "GCW: Chief of Staff",
+  "version": "0.1.0",
+  "description": "GCW Chief of Staff — entry point and dispatch hub for the IT-team. Routes a user's request to the right senior; can either invoke the senior as a subagent (default) or advise the user who to talk to.",
+  "author": "GCW",
+  "license": "MIT",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "gcw-tool-profiles",
+    "gcw-team-directory",
+    "team-workflow-protocol",
+    "competency-matrix",
+    "clarifying-questions",
+    "model-routing",
+    "feedback-report",
+    "self-verify-before-report",
+    "response-style-examples",
+    "terminal-safety-examples",
+    "architectural-committee"
+  ],
+  "agents": [
+    "concierge"
+  ]
+}

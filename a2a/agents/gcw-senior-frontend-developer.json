@@ -1,0 +1,39 @@
+{
+  "id": "gcw-senior-frontend-developer",
+  "name": "GCW: Senior Frontend Developer",
+  "version": "0.6.0",
+  "plugin": "gcw-frontend",
+  "agent_file": "agents/senior-frontend-developer.agent.md",
+  "description": "(GCW) Senior frontend engineer — owns components, accessibility, perf budgets, design tokens, responsive review, visual acceptance, frontend APIs.",
+  "model_tier": "strong-coding",
+  "tool_profile": "implementer",
+  "capabilities": [
+    "frontend-development",
+    "accessibility",
+    "code-review"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-code-reviewer",
+      "gcw-executor",
+      "gcw-git-workflow-specialist",
+      "gcw-senior-dba",
+      "gcw-senior-qa-engineer",
+      "gcw-senior-security-engineer",
+      "gcw-senior-system-engineer",
+      "gcw-sre-devops",
+      "gcw-tech-lead",
+      "gcw-tech-writer",
+      "gcw-troubleshooter",
+      "gcw-ui-ux-designer"
+    ],
+    "routing_keywords": [
+      "frontend",
+      "components",
+      "accessibility",
+      "performance",
+      "budgets"
+    ]
+  },
+  "tags": []
+}

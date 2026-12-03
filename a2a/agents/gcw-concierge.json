@@ -1,0 +1,35 @@
+{
+  "id": "gcw-concierge",
+  "name": "GCW: Chief of Staff",
+  "version": "0.6.0",
+  "plugin": "gcw-concierge",
+  "agent_file": "agents/concierge.agent.md",
+  "description": "(GCW) Entry point and dispatch hub for the IT-team. Routes user requests to the right senior — either by suggesting (advise mode) or by directly invoking the senior as a subagent (invoke mode, default).",
+  "model_tier": "fast",
+  "tool_profile": "orchestrator",
+  "capabilities": [
+    "general-senior"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-3d-animator",
+      "gcw-3d-artist",
+      "gcw-agent-architect",
+      "gcw-design-lead",
+      "gcw-executor",
+      "gcw-git-workflow-specialist",
+      "gcw-model-manager",
+      "gcw-product-architect",
+      "gcw-session-operator",
+      "gcw-tech-lead"
+    ],
+    "routing_keywords": [
+      "entry",
+      "point",
+      "dispatch",
+      "it-team",
+      "routes"
+    ]
+  },
+  "tags": []
+}

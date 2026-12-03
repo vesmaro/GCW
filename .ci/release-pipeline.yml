@@ -1,0 +1,114 @@
+# .ci/release-pipeline.yml — Ф3 release pipeline job manifest
+# (own-cluster CI per CR-033; GitHub Actions is NOT the execution platform).
+#
+# DRY-REGISTRATION (TL directive 2026-11-24): trigger is OFF. The config is
+# the single source of truth for what the pipeline IS; enabling the trigger
+# happens ONLY after the TL E2E verdict. Until then the runner must treat
+# this file as documentation + the orchestrator as hand-invokable:
+#   bash scripts/release/release_job.sh --tag vX.Y.Z --commit <sha> --repo Korrnals/GCW
+#
+# Gate contract: GWS proposal §3 as relayed in the TL brief 2026-11-24
+# (8 contract steps mapped to steps 0-8; step 9 closes post-attach).
+# Blocking gates per contract: step 4 secret-scan BEFORE zip; step 7
+# digest rehearsal with negative tamper tests; step 6c (added): the engine
+# IN the zip must plan an install. Fail-loud: any non-zero step aborts the
+# job; nothing attaches after a failed gate.
+
+job:
+  id: gcw-release-f3
+  name: release-pipeline (Ф3)
+  runner: own-cluster        # CR-033 — own cluster only
+  trigger: off               # DRY-REGISTRATION — enable after TL E2E verdict
+  entrypoint: scripts/release/release_job.sh
+  allow_overlap: false       # one release cut at a time
+  workdir_policy: ephemeral  # job workdir is a temp dir; repo worktree untouched
+
+params:
+  repo: Korrnals/GCW
+  tag: required              # vX.Y.Z, checked against release train (ADR 0026)
+  commit: required           # pinned release commit; payload = git archive of it
+  attach_live: false         # default dry-run attach; flip only after TL E2E
+  chain_from: ""             # optional: local copy of the PREVIOUS release manifest (chain provenance)
+  chain_previous_tag: ""     # optional: label for --chain_from, or alone = REST fetch of the previous manifest
+  chain_repo: ""             # optional: OWNER/NAME for the chain fetch (default GCW_RELEASE_REPO)
+
+steps:
+  - id: 0
+    name: payload
+    blocking: true
+    run: scripts/release/prepare_payload.sh --commit ${commit} --out ${work}/payload
+  - id: 1
+    name: preflight
+    blocking: true
+    run: python3 scripts/release_preflight.py --version ${tag}
+  - id: 2
+    name: verify
+    blocking: true
+    run: make verify
+  - id: 3
+    name: test
+    blocking: true
+    run: make test
+  - id: 4
+    name: secret-scan        # BLOCKING GATE — BEFORE zip (GWS §3)
+    blocking: true
+    scanner:
+      tool: gitleaks
+      version_pin: "8.30.1"
+      sha256_tarball: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+      config: .ci/gitleaks.toml
+      redacted_output: true
+    run: scripts/release/secret_scan.sh --path ${work}/payload
+  - id: 5
+    name: freeze
+    blocking: true
+    run: python3 -m installer lock --check   # VG-14 (from repo root)
+  - id: 6
+    name: build-assets
+    blocking: true
+    artifacts:               # ratified asset contract (digest-manifest-v1 §1)
+      - "${tag}.zip"
+      - "${tag}.zip.sha256"
+      - "${tag}.digest-manifest.json"
+    run: scripts/release/build_release_assets.sh --payload ${work}/payload
+      --out ${work}/assets --tag ${tag} --commit ${commit}
+      [--chain-from ${chain_from}] [--chain-previous-tag ${chain_previous_tag}] [--chain-repo ${chain_repo}]
+  - id: "6c"                # string id: a gate added inside the 8-step contract
+    name: payload-engine     # BLOCKING GATE — the engine IN the zip must plan an install
+    blocking: true
+    run: scripts/release/payload_engine_check.py --zip ${work}/assets/${tag}.zip
+    # unpacks the built zip and runs python -m installer FROM the unpacked tree:
+    # install all --dry-run for copilot/zcode/pi (hermetic homes, scrubbed env),
+    # lock --check (when the composition ships gcw.lock), verify VG-01..13 (+VG-14
+    # under the same condition). A zip that passes the digest contour is not
+    # thereby installable (issue #113) — nothing attaches after a failure here.
+  - id: 7
+    name: rehearsal          # BLOCKING GATE — negative tamper tests mandatory
+    blocking: true
+    run: scripts/release/release_rehearsal.sh --zip ${work}/assets/${tag}.zip
+      --assets-dir ${work}/assets --tag ${tag}
+  - id: 8
+    name: attach-assets
+    blocking: true
+    guard: draft-only        # published release requires explicit --rerun
+    retry: { attempts: 3, backoff_s: [2, 8, 20] }
+    run: scripts/release/attach_release_assets.py --repo ${repo} --tag ${tag}
+      --assets-dir ${work}/assets [--rerun] [--dry-run]
+  - id: 9
+    name: post-verify
+    blocking: true
+    run: scripts/release/attach_release_assets.py --repo ${repo} --tag ${tag}
+      --assets-dir ${work}/assets --verify-only
+    # contour of the re-downloaded assets (== local by digest), then the same
+    # engine check as 6c over those bytes: attached must mean installable
+    also_run: scripts/release/payload_engine_check.py --zip ${work}/assets/${tag}.zip
+
+notes: >-
+  Release OBJECT creation stays with GWS (CR-009/CR-020 release monopoly):
+  this job attaches the three assets to an existing draft. Manifest format
+  is the RATIFIED contract gcw.digest-manifest/1 (schemas/digest-manifest-v1.md,
+  frozen 2026-11): the producer indexes the payload with installer.build_index,
+  carries engine tree digests verbatim, and the rehearsal runs the installer's
+  own verification flow (zip gate → unpack guards → match_manifest → canon gate).
+  The rehearsal therefore doubles as a live seam test between this job and
+  the engine release channel.

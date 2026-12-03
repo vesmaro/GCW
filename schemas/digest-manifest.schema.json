@@ -1,0 +1,145 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/Korrnals/GCW/schemas/digest-manifest.schema.json",
+  "title": "GCW digest manifest (gcw.digest-manifest/1)",
+  "description": "Release-asset inventory published next to every release zip (<tag>.digest-manifest.json). Ratified proposal of the release-train owner (GWS), frozen 2026-11; the installer release channel refuses any manifest it cannot fully verify field-by-field. Normative text: schemas/digest-manifest-v1.md.",
+  "type": "object",
+  "required": ["format", "tag", "created_at", "repo_commit", "digest_algorithm", "generator", "artifacts", "canon", "components"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "gcw.digest-manifest/1",
+      "description": "Format tag. The installer parses the MAJOR (the number after the slash); a manifest whose major it does not know is refused (fail-closed), never best-effort parsed."
+    },
+    "tag": {
+      "type": "string",
+      "description": "The release tag this manifest describes; the installer requires exact equality with the requested tag.",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "created_at": {
+      "type": "string",
+      "description": "Manifest creation timestamp, UTC ISO-8601.",
+      "format": "date-time"
+    },
+    "repo_commit": {
+      "type": "string",
+      "description": "Full sha1 of the source commit the zip was cut from (generation provenance; the release-channel lock records it as repo_sha).",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "digest_algorithm": {
+      "const": "sha256-tree-v1",
+      "description": "The tree-digest formula of components[].digest (spec schemas/digest-manifest-v1.md section 2)."
+    },
+    "generator": {
+      "type": "object",
+      "description": "The tool that produced the manifest.",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "description": "The release zip and its byte digest. zip is the asset NAME (proposal section 2: <tag>.zip); zip_sha256 is the bare lowercase sha256 of the zip bytes (sha256sum form).",
+      "required": ["zip", "zip_sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "zip": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.zip$" },
+        "zip_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "description": "Informational release coverage notes (human-facing counts/summaries); the installer types it but never gates on its contents."
+    },
+    "canon": {
+      "type": "object",
+      "description": "The canon epoch of this release. Rules (kind=rule) are NOT listed in components[] — they ride this block (kind rule -> canon block, proposal section 1.3). A mismatch of canon.registry_sha256 against the UNPACKED registry is a REFUSED (the release channel never degrades the canon gate to a warning).",
+      "required": ["registry_sha256", "manifest_sha256", "cr_count", "updated"],
+      "additionalProperties": false,
+      "properties": {
+        "registry_sha256": {
+          "type": "string",
+          "description": "Bare lowercase sha256 of canon/registry.md bytes as shipped in the zip (Г-3 pin).",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "description": "Bare lowercase sha256 of canon/manifest.json bytes as shipped in the zip.",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "cr_count": {
+          "type": "integer",
+          "description": "Number of CR-id sections in the shipped registry; the installer recounts the unpacked registry.",
+          "minimum": 0
+        },
+        "updated": { "type": "string", "description": "Registry update stamp (informational)." }
+      }
+    },
+    "components": {
+      "type": "array",
+      "description": "Every non-rule deployable component of the release epoch. The installer verifies BOTH directions: every manifest entry must exist in the unpacked tree with equal version/digest/source_path, and every non-rule plan step must be covered here.",
+      "items": {
+        "type": "object",
+        "required": ["kind", "id", "version", "digest", "source_path", "carrier"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["skill", "instruction", "agent", "prompt"],
+            "description": "kind=rule is forbidden here: rules ride the canon block."
+          },
+          "id": {
+            "type": "string",
+            "description": "Component id (slug shape).",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "maxLength": 64
+          },
+          "version": {
+            "type": "string",
+            "description": "Strict semver X.Y.Z; exact-match against the unpacked component.",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          },
+          "digest": {
+            "type": "string",
+            "description": "sha256-tree-v1 digest in the engine lock-digest rendering (sha256:<hex>) — the same string gcw.lock pins, so field-by-field comparison is byte equality.",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "source_path": {
+            "type": "string",
+            "description": "Repo-relative canonical carrier path (dir for skills, file otherwise). Engine-side guard additionally rejects '..' segments and absolute forms.",
+            "pattern": "^[A-Za-z0-9._][A-Za-z0-9/._-]*$",
+            "maxLength": 256
+          },
+          "carrier": {
+            "type": "string",
+            "description": "Provenance: the source carrier path the component was cut from (informational at install time; the installer only checks it is a safe repo-relative path).",
+            "pattern": "^[A-Za-z0-9._][A-Za-z0-9/._-]*$",
+            "maxLength": 256
+          }
+        }
+      }
+    },
+    "chain": {
+      "type": "object",
+      "description": "Provenance chain to the previous release manifest (null fields on the first asset release).",
+      "additionalProperties": false,
+      "properties": {
+        "previous_tag": {
+          "anyOf": [
+            { "type": "null" },
+            { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" }
+          ]
+        },
+        "previous_manifest_sha256": {
+          "anyOf": [
+            { "type": "null" },
+            { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "gcw-senior-system-engineer",
+  "name": "GCW: Senior System Engineer",
+  "version": "0.6.0",
+  "plugin": "gcw-engineering",
+  "agent_file": "agents/senior-system-engineer.agent.md",
+  "description": "(GCW) Senior backend / systems engineer. Designs and implements services, APIs, integrations, and the non-UI runtime. Owns code quality, error handling, observability, and idempotency in his domain.",
+  "model_tier": "strong-coding",
+  "tool_profile": "implementer-backend",
+  "capabilities": [
+    "ui-implementation",
+    "code-implementation"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-code-reviewer",
+      "gcw-data-analyst",
+      "gcw-docs-writer",
+      "gcw-executor",
+      "gcw-git-workflow-specialist",
+      "gcw-researcher",
+      "gcw-senior-dba",
+      "gcw-senior-frontend-developer",
+      "gcw-senior-qa-engineer",
+      "gcw-senior-security-engineer",
+      "gcw-sre-devops",
+      "gcw-tech-lead",
+      "gcw-tech-writer",
+      "gcw-troubleshooter"
+    ],
+    "routing_keywords": [
+      "systems",
+      "implements",
+      "services",
+      "apis",
+      "integrations"
+    ]
+  },
+  "tags": []
+}

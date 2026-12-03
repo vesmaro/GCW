@@ -1,0 +1,32 @@
+{
+  "name": "gcw-agent-architect",
+  "displayName": "🛠 Agent Architect",
+  "description": "GCW · Agent Architect: designs and edits GCW agents, skills, instructions and prompts to a professional standard. Owns frontmatter contracts (model_tier, tool_profile, user-invocable), skill structure, instruction applyTo discipline, and naming conventions. Use to author new agents, add a rule globally or per-agent, audit existing agents, or refactor a plugin.",
+  "version": "0.1.0",
+  "author": "GCW",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "gcw-tool-profiles",
+    "gcw-team-directory",
+    "team-workflow-protocol",
+    "competency-matrix",
+    "agent-authoring",
+    "skill-authoring",
+    "instruction-authoring",
+    "path-scoped-rules",
+    "clarifying-questions",
+    "model-routing",
+    "feedback-report",
+    "shadow-sync",
+    "self-verify-before-report",
+    "agent-e2e-validation"
+  ],
+  "agents": [
+    "agent-architect"
+  ],
+  "recommends": [
+    "gcw-model-ops",
+    "gcw-concierge"
+  ]
+}

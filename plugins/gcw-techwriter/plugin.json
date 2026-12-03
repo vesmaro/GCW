@@ -1,0 +1,36 @@
+{
+  "name": "gcw-techwriter",
+  "displayName": "✍ Tech Writer",
+  "description": "GCW · Tech Writer: dev-docs to code, API references (OpenAPI/JSDoc/PyDoc), runbooks, ADRs, task descriptions, changelogs, release notes. Team-facing companion to GCW: Docs Writer.",
+  "version": "0.1.0",
+  "author": "GCW",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "gcw-tool-profiles",
+    "gcw-team-directory",
+    "team-workflow-protocol",
+    "competency-matrix",
+    "api-reference-writer",
+    "runbook-writer",
+    "adr-writer",
+    "task-description-writer",
+    "changelog-writer",
+    "clarifying-questions",
+    "model-routing",
+    "feedback-report",
+    "shadow-sync",
+    "self-verify-before-report",
+    "docs-style-guide",
+    "diagram-authoring",
+    "markdown-authoring",
+    "report-forms"
+  ],
+  "agents": [
+    "tech-writer"
+  ],
+  "recommends": [
+    "gcw-engineering",
+    "gcw-docs"
+  ]
+}

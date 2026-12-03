@@ -1,0 +1,9 @@
+{
+  "detector": {
+    "ignoreRules": [
+      "overused-font",
+      "icon-tile-stack",
+      "kicker-above-heading"
+    ]
+  }
+}

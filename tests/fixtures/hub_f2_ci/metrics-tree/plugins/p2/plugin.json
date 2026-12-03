@@ -1,0 +1,7 @@
+{
+  "name": "p2",
+  "description": "Fixture plugin p2 (metrics tree).",
+  "version": "0.2.0",
+  "skills": ["alpha", "delta"],
+  "agents": ["alpha"]
+}

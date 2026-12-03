@@ -1,0 +1,35 @@
+{
+  "id": "gcw-researcher",
+  "name": "GCW: Researcher",
+  "version": "0.6.0",
+  "plugin": "gcw-research",
+  "agent_file": "agents/researcher.agent.md",
+  "description": "(GCW) Research orchestrator. Decomposes a research question, dispatches specialist workers (web-scout, fact-checker, summarizer, analyzer), and synthesises a final report.",
+  "model_tier": "strong",
+  "tool_profile": "orchestrator",
+  "capabilities": [
+    "research-synthesis"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-analytics-lead",
+      "gcw-data-analyst",
+      "gcw-docs-writer",
+      "gcw-model-manager",
+      "gcw-neural-architect",
+      "gcw-product-architect",
+      "gcw-product-manager",
+      "gcw-senior-system-engineer",
+      "gcw-tech-lead",
+      "gcw-tech-writer"
+    ],
+    "routing_keywords": [
+      "research",
+      "orchestrator",
+      "decomposes",
+      "question",
+      "dispatches"
+    ]
+  },
+  "tags": []
+}

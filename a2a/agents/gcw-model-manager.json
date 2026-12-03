@@ -1,0 +1,30 @@
+{
+  "id": "gcw-model-manager",
+  "name": "GCW: Model Manager",
+  "version": "0.6.0",
+  "plugin": "gcw-model-ops",
+  "agent_file": "agents/model-manager.agent.md",
+  "description": "(GCW) Manages the GCW model tier catalog and tool-profile catalog — edits models.yaml + tool-profiles.yaml, swaps models across tiers, audits agents for tier-vs-explicit-model and profile-vs-explicit-tools usage, and re-runs the installer to propagate changes.",
+  "model_tier": "fast",
+  "tool_profile": "model-curator",
+  "capabilities": [
+    "model-management"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-agent-architect",
+      "gcw-concierge",
+      "gcw-researcher",
+      "gcw-sre-devops",
+      "gcw-tech-lead"
+    ],
+    "routing_keywords": [
+      "model",
+      "tier",
+      "catalog",
+      "tool-profile",
+      "edits"
+    ]
+  },
+  "tags": []
+}

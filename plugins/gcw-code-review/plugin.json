@@ -1,0 +1,28 @@
+{
+  "name": "gcw-code-review",
+  "displayName": "🛡 Code Review",
+  "description": "GCW · Multi-pass code review with specialist reviewer (security/architecture/quality/performance/test via aspect-routing), critic loop and optional refactor pipeline.",
+  "version": "0.4.0",
+  "author": "GCW",
+  "skills": [
+    "code-review-core",
+    "findings-schema",
+    "clean-architecture-rules",
+    "stack-profile",
+    "iteration-control",
+    "cr-iteration-control",
+    "merge-conflict-resolver",
+    "refactor-triage",
+    "model-routing",
+    "competency-matrix",
+    "team-workflow-protocol"
+  ],
+  "agents": [
+    "code-reviewer",
+    "cr-specialist-reviewer",
+    "cr-refactorer"
+  ],
+  "recommends": [
+    "gcw-vesma"
+  ]
+}

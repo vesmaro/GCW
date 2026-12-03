@@ -1,0 +1,41 @@
+{
+  "name": "gcw-docs",
+  "displayName": "📝 Documentation Writer",
+  "description": "GCW · Documentation-writer plugin. Provides docs-writer senior and a bundle of doc/markdown/diagram skills.",
+  "version": "0.4.0",
+  "author": "GCW",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "team-workflow-protocol",
+    "competency-matrix",
+    "feedback-report",
+    "self-verify-before-report",
+    "docs-core",
+    "project-profile",
+    "shadow-sync",
+    "api-helper",
+    "discovery-interview",
+    "frontend-designer",
+    "github-repo-skill",
+    "marketing-pack",
+    "mcp-builder",
+    "notebook-skill",
+    "gcw-skill-creator",
+    "superpowers",
+    "web-scraper",
+    "webapp-testing",
+    "markdown-authoring",
+    "latex-document",
+    "pdf-export",
+    "diagram-authoring",
+    "docs-style-guide"
+  ],
+  "agents": [
+    "docs-writer"
+  ],
+  "mcpServers": [
+    "playwright",
+    "github"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/your-org/GCW/schemas/plugin-json.schema.json",
+  "title": "VS Code Copilot Plugin Manifest (plugin.json)",
+  "description": "Schema for the official VS Code Copilot agent plugin manifest. See https://code.visualstudio.com/docs/copilot/customization/agent-plugins.",
+  "type": "object",
+  "required": ["name", "description", "version"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Machine-readable plugin identifier (kebab-case).",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "displayName": {
+      "type": "string",
+      "description": "Human-readable plugin name shown in the UI."
+    },
+    "description": {
+      "type": "string",
+      "description": "Short description of what the plugin provides."
+    },
+    "version": {
+      "type": "string",
+      "description": "Semantic version.",
+      "pattern": "^\\d+\\.\\d+\\.\\d+"
+    },
+    "author": {
+      "type": ["string", "object"],
+      "description": "Author name or { name, email, url } record."
+    },
+    "skills": {
+      "type": "array",
+      "description": "Skill directory names bundled in this plugin (resolved relative to plugin's skills/ folder).",
+      "items": { "type": "string" }
+    },
+    "agents": {
+      "type": "array",
+      "description": "Agent names bundled in this plugin (resolved relative to plugin's agents/ folder, without .agent.md extension).",
+      "items": { "type": "string" }
+    },
+    "hooks": {
+      "type": ["object", "string"],
+      "description": "Hook configuration object or path to hooks.json."
+    },
+    "mcpServers": {
+      "type": ["object", "array"],
+      "description": "MCP server registrations (object form per official spec) or list of recommended server ids (legacy GCW form).",
+      "items": { "type": "string" }
+    },
+    "recommends": {
+      "type": "array",
+      "description": "Soft dependencies on other plugins.",
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+    },
+    "homepage": { "type": "string" },
+    "repository": { "type": ["string", "object"] },
+    "license": { "type": "string" },
+    "keywords": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": true
+}

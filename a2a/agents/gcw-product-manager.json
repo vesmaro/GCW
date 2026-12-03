@@ -1,0 +1,33 @@
+{
+  "id": "gcw-product-manager",
+  "name": "GCW: Product Manager",
+  "version": "0.6.0",
+  "plugin": "gcw-product",
+  "agent_file": "agents/product-manager.agent.md",
+  "description": "(GCW) Product department lead. Owns WHAT/WHY, roadmap, and prioritisation. Delegates discovery and analytics, escapes implementation only on D503/D408/D451 triggers. Routes engineering execution to Tech Lead — never to specialists directly.",
+  "model_tier": "strong",
+  "tool_profile": "orchestrator",
+  "capabilities": [
+    "product-management",
+    "roadmap",
+    "prioritisation",
+    "charter"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-analytics-lead",
+      "gcw-concierge",
+      "gcw-product-architect",
+      "gcw-tech-lead"
+    ],
+    "routing_keywords": [
+      "product",
+      "roadmap",
+      "prioritisation",
+      "charter",
+      "what-to-build",
+      "why"
+    ]
+  },
+  "tags": []
+}

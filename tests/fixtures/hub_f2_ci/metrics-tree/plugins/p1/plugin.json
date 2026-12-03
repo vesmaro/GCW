@@ -1,0 +1,7 @@
+{
+  "name": "p1",
+  "description": "Fixture plugin p1 (metrics tree).",
+  "version": "0.1.0",
+  "skills": ["alpha", "gamma"],
+  "agents": ["fixer"]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "gcw-design",
+  "displayName": "🖌️ Design",
+  "description": "GCW · Design department: Design Lead — the department entry point that briefs, cuts into lanes, sequences and gates UI/UX and 3D waves (department-level art direction verdicts); Design Studio — the 7-stage UI-surface pipeline (intake → direction → blueprint → implementation → visual acceptance → user panel → handback); UI/UX Designer (art direction, design-blueprint specs, WCAG 2.2 AA design-time planning, state matrices, motion choreography, UX microcopy, anti-slop review); 3D Artist (props/environment/characters, UV, PBR, lighting, render, export via Blender MCP with look-acceptance) and 3D Animator (rig audit, keyframes, NLA, loops, 12-principle discipline, export via Blender MCP with playblast gates).",
+  "version": "0.1.0",
+  "author": "GCW",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "gcw-tool-profiles",
+    "gcw-team-directory",
+    "team-workflow-protocol",
+    "competency-matrix",
+    "design-blueprint",
+    "design-direction",
+    "design-interview",
+    "motion-choreography",
+    "redesign-protocol",
+    "ui-visual-review",
+    "ux-heuristics",
+    "ux-copy",
+    "clarifying-questions",
+    "model-routing",
+    "feedback-report",
+    "shadow-sync",
+    "self-verify-before-report",
+    "3d-art-pipeline",
+    "3d-animation-pipeline"
+  ],
+  "agents": [
+    "ui-ux-designer",
+    "design-studio",
+    "design-lead",
+    "3d-artist",
+    "3d-animator"
+  ],
+  "recommends": [
+    "gcw-frontend",
+    "gcw-product"
+  ]
+}

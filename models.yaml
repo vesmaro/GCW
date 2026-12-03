@@ -1,0 +1,180 @@
+# GCW model tier catalog — single source of truth.
+#
+# Agents declare `model_tier:` in frontmatter (e.g. `model_tier: strong-coding`).
+# The installer resolves the tier into a concrete SCALAR `model:` string in the
+# installed agent frontmatter (the tier primary only). The fallback chain below
+# stays catalog-side for GCW tooling (model_manager swap/promote, audits) —
+# see FAILOVER SEMANTICS before assuming VS Code consumes it.
+#
+# ─────────────────────────────────────────────────────────────────────────
+# CURRENT POLICY (2026-10-03): GLM-5.3 CLOUD REBASE (owner verdict)
+# ─────────────────────────────────────────────────────────────────────────
+# Owner verdict (2026-10-03, verbatim): "старшая модель — glm-5.3, все
+# остальные — glm-5.3-flash (провайдеры — ollama-cloud, z.ai. Использовать
+# тот провайдер, где квоты есть, если упирается в квоты — переключаться на
+# второго.. и так по кругу)".
+#
+# Concretely:
+#   - flagship + flagship-reasoning → GLM 5.3 (primary ollama-cloud, fallback z)
+#   - every other tier              → GLM 5.3 Flash (primary ollama-cloud, fallback z)
+#   - fallback chains encode the owner's provider cycle ollama-cloud ↔ z;
+#     the flagship's deeper stops degrade to flash (same family) instead of
+#     switching to a foreign model family.
+#
+# Model strings are VS Code qualified names `Name (vendor)` and must match
+# the live picker display names VERBATIM. Source: picker snapshot
+# (2026-10-02, chat.cachedLanguageModels.v2, 116 models). The ollama-cloud
+# vendor (private cloud provider) exposes "GLM 5.3" / "GLM 5.3 Flash";
+# the z vendor (selfagency.z-models-vscode) exposes "Glm 5.3" / "Glm 5.3 Flash"
+# — note the different capitalisation. (z also lists the separately-named
+# "Glm 5.3 Flashx" — a distinct model, NOT an alias of flash; not used here.)
+#
+# Removed as DEAD (no such vendor/models in the live snapshot):
+#   - all `(copilot)` entries: Auto, Claude Opus 4.7, Claude Sonnet 4.6,
+#     Claude Haiku 4.5, GPT-5, GPT-5 mini (the `copilot` vendor is gone; only
+#     `copilotcli/auto` remains, a different vendor not used by GCW);
+#   - all local `(ollama)` stops: minimax-m3, kimi-k2.6, kimi-k2-thinking,
+#     qwen3-vl:235b-instruct, devstral-2:123b, gemma4:31b, ministral-3:14b
+#     (no local `ollama` vendor in the snapshot; ollama-cloud is a DIFFERENT
+#     vendor and keeps its own model list — e.g. minimax-m3 and kimi-k2.6 DO
+#     exist there, under the ollama-cloud vendor, if ever needed again).
+#
+# ─────────────────────────────────────────────────────────────────────────
+# FAILOVER SEMANTICS — HONEST ACCOUNTING (2026-10-03)
+# ─────────────────────────────────────────────────────────────────────────
+# - VS Code docs (2026-10) allow `model:` as a scalar OR a "prioritized list
+#   of models (array)"; for arrays the docs promise: "the system tries each
+#   model in order until an available one is found". That is availability
+#   failover at selection time; mid-request quota errors are NOT documented
+#   to trigger a switch.
+# - The GCW installer currently injects ONLY the primary as a scalar, because
+#   an earlier VS Code build rejected arrays ("Expected string, received
+#   array"). With a scalar there is NO automatic switch on quota exhaustion —
+#   switching is manual: pick another model in the model picker, or run
+#   `make model-manager` (swap/promote) and reinstall.
+# - The chains below are therefore authoritative for GCW tooling and audits,
+#   and become live failover only if the installer flips to array injection
+#   (one-line change, gated on a fresh VS Code behavior test — see docs/
+#   en/model-tiers.md).
+#
+# An explicit `model:` in an agent frontmatter overrides the tier (escape
+# hatch for one-off pinning; must carry a justification comment).
+#
+# Editing the catalog:
+#   python scripts/manage_customizations.py install-all --overwrite
+# or invoke `GCW: Model Manager` and ask it to rewrite a tier.
+
+version: 5
+
+tiers:
+
+  # ---------------------------------------------------------------------
+  # FLAGSHIP family — GLM 5.3 (senior tiers, owner verdict 2026-10-03)
+  # ---------------------------------------------------------------------
+
+  # Generalist top tier — architectural meta-decisions.
+  # Agents: Agent Architect, Design Studio.
+  flagship:
+    primary: "GLM 5.3 (ollama-cloud)"
+    fallback:
+      - "Glm 5.3 (z)"                   # same model, second provider (quota cycle)
+      - "GLM 5.3 Flash (ollama-cloud)"  # degrade to flash, first provider
+      - "Glm 5.3 Flash (z)"             # degrade to flash, second provider
+
+  # Deep reasoning — security, threat-model, root cause, hypothesis generation.
+  # Agents: Neural Architect, Senior Security Engineer, Code Reviewer
+  # (orchestrator), Troubleshooter, ts-hypothesis-generator.
+  flagship-reasoning:
+    primary: "GLM 5.3 (ollama-cloud)"
+    fallback:
+      - "Glm 5.3 (z)"
+      - "GLM 5.3 Flash (ollama-cloud)"
+      - "Glm 5.3 Flash (z)"
+
+  # ---------------------------------------------------------------------
+  # STRONG family — GLM 5.3 Flash (everyone else, owner verdict 2026-10-03)
+  # ---------------------------------------------------------------------
+
+  # Generalist daily-driver. Agents: Analytics Lead, Data Analyst, Product
+  # Architect, Product Manager, Researcher, Target User Group, Task Manager,
+  # UI/UX Designer, User Advocate.
+  strong:
+    primary: "GLM 5.3 Flash (ollama-cloud)"
+    fallback:
+      - "Glm 5.3 Flash (z)"
+
+  # Code-focused. Agents: Dataset Engineer, Git Workflow Specialist,
+  # ML Engineer, Senior DBA, Senior Frontend Developer, Senior QA Engineer,
+  # Senior System Engineer, SRE/DevOps, Tech Lead.
+  strong-coding:
+    primary: "GLM 5.3 Flash (ollama-cloud)"
+    fallback:
+      - "Glm 5.3 Flash (z)"
+
+  # Writing-focused. Agents: Docs Writer, Tech Writer.
+  strong-writing:
+    primary: "GLM 5.3 Flash (ollama-cloud)"
+    fallback:
+      - "Glm 5.3 Flash (z)"
+
+  # ---------------------------------------------------------------------
+  # FAST tier — bounded workers
+  # ---------------------------------------------------------------------
+
+  # Bounded subagents — verifiers, reviewers, mid-size workers. Agents:
+  # Concierge, cr-refactorer, cr-specialist-reviewer, executor, Model Manager,
+  # vesma-curator, vesma-processor, research-analyzer, research-fact-checker,
+  # research-web-scout, Session Operator, ts-hypothesis-verifier,
+  # ts-observability-correlator, ts-repro-tester.
+  fast:
+    primary: "GLM 5.3 Flash (ollama-cloud)"
+    fallback:
+      - "Glm 5.3 Flash (z)"
+
+  # ---------------------------------------------------------------------
+  # CHEAP tier — bulk workers
+  # ---------------------------------------------------------------------
+
+  # Bulk readers, formatters, classifiers. Agents: research-summarizer.
+  cheap:
+    primary: "GLM 5.3 Flash (ollama-cloud)"
+    fallback:
+      - "Glm 5.3 Flash (z)"
+
+
+# Tier assignment policy by role kind (informational; agents still set their own).
+role_defaults:
+  agent_architect: flagship
+  product_architect: strong
+  product_analyst: strong
+  data_analyst: strong
+  tech_lead: strong-coding
+  senior_engineer: strong-coding
+  senior_dba: strong-coding
+  senior_frontend: strong-coding
+  senior_qa: strong-coding
+  # ML department (ArchCom verdict 2026-10-04): dataset/ml engineers are
+  # senior-engineer class, neural architect is deep-reasoning class.
+  dataset_engineer: strong-coding
+  ml_engineer: strong-coding
+  neural_architect: flagship-reasoning
+  ui_ux_designer: strong
+  # Design department (ArchCom verdict 2026-10-06, ADR 0028): the lead runs
+  # on the flagship tier (department-level art-direction verdicts); the 3D
+  # squad sits on strong-coding by their frontmatter pin — no role_defaults
+  # entries for them, catalog symmetry only where the role exists.
+  design_lead: flagship
+  user_advocate: strong
+  target_user_group: strong
+  sre_devops: strong-coding
+  senior_security: flagship-reasoning
+  tech_writer: strong-writing
+  docs_writer: strong-writing
+  researcher: strong
+  troubleshooter: flagship-reasoning
+  code_reviewer: flagship-reasoning
+  model_manager: fast
+  chief_of_staff: fast
+  session_operator: fast
+  worker_default: fast
+  bulk_worker: cheap

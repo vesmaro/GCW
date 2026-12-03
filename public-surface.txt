@@ -1,0 +1,74 @@
+# public-surface.txt — the single source of truth for what the public mirror publishes.
+# Documented in full: docs/en/public-mirror.md (RU: docs/ru/public-mirror.md), decision: ADR 0037.
+#
+# STATUS: provisional — this is the STARTING classification ("everything tracked, except
+# three internal paths"). It is refined by the public-surface inventory; whatever the
+# inventory decides to keep private gets an `exclude` line here. Nothing else decides.
+#
+# HOW IT WORKS
+#   include <path>   publish <path> — a file, or a directory with everything under it
+#   exclude <path>   never publish <path>
+#   - A path is published when the LONGEST matching rule says `include` (a nested rule
+#     overrides the rule of its directory). A path with no matching rule is NOT published.
+#   - Every top-level entry of the repository MUST have a rule with exactly its name.
+#     An unclassified entry refuses the export (fail-closed) — `make public-check`.
+#   - Paths are repository-relative, without a leading slash; a trailing slash on a
+#     directory is allowed. No globs and no other syntax: one line, one path.
+#   - A published file is byte-identical to the private one. Nothing is transformed.
+#     Content that must not be public has to live under an excluded path.
+#
+# HOW TO CHANGE WHAT IS PUBLIC
+#   1. Edit this file: one line, with the reason in a comment.
+#   2. Run `make public-check` (classification complete) and `make public-plan`
+#      (what would change publicly, plus every publication gate).
+#   3. Commit. The next `make public-sync` publishes the new surface.
+
+# ── Internal: never published ───────────────────────────────────────────────────
+exclude drafts/                  # internal research and working papers — owner decision 2026-12-01: not published
+exclude .ci/                     # internal: the blocklist of the readiness gate (internal names — never published); the three files the repo's own checks read are included below
+exclude .archcom_research.txt    # internal working draft of the architecture committee
+
+# ── Nested rules (by the I2 inventory): the longest match wins ────────────────
+# The .ci files below are read by the repository's own checks, so they
+# have to be published for `make verify`, the release scan and the test
+# suite to work in the public tree. Everything else under .ci/ stays
+# excluded — in particular .ci/public-readiness-blocklist.txt, the list of
+# internal names: never give it an include rule.
+include .ci/public-readiness-allowlist.txt   # read by make verify (the readiness gate) — by the I2 inventory
+include .ci/gitleaks.toml                    # read by the release secret scan (scripts/release/secret_scan.sh) — by the I2 inventory
+include .ci/release-pipeline.yml             # read by tests/test_release_producer_hardening.py (F-leg); documents the release gate contract (trigger off) — mirror gate c, 2026-12-03
+exclude docs/references/                     # research dumps with screenshots (23 files: design-*, impeccable-*) — by the I2 inventory
+include docs/references/baseline-corpus-2026-11-16.json   # read by the installer engine (verify gates VG-11/VG-12) — by the I2 inventory
+
+# ── Root files ──────────────────────────────────────────────────────────────────
+include CHANGELOG.md             # release history — sanitized by the release train at every cut
+include CONTRIBUTING.md          # contribution workflow: branches, commits, pull requests
+include gcw.lock                 # installer lock: content hashes of the canon the installer may deploy
+include .gitignore               # ignore rules for working copies
+include LICENSE                  # license text
+include Makefile                 # repository entry points: make verify, make test, installs
+include models.yaml              # model catalog for the model manager
+include public-surface.txt       # this manifest — the mirror publishes its own rules
+include README.md                # project overview (EN)
+include README.ru.md             # project overview (RU)
+include requirements-dev.txt     # development dependencies: pytest, jsonschema
+include SECURITY.md              # security policy and reporting
+include tool-profiles.yaml       # tool-profile catalog: which tools each profile exposes
+
+# ── Directories ─────────────────────────────────────────────────────────────────
+include a2a/                     # A2A agent cards — the machine-readable agent directory
+include agents/                  # agent definitions (*.agent.md), the source the agent docs are generated from
+include canon/                   # canon registry and canon manifest — the rule store (ADR 0029)
+include docs/                    # user guides EN/RU, ADRs, generated agent docs and registries
+include .github/                 # Copilot-native carriers: instructions, toolsets, plugin manifests
+include installer/               # installer engine: verify gates, lock, frontmatter
+include instructions/            # hub copies of the global instructions (ADR 0033)
+include integrations/            # runtime integrations: zcode, pi, hermes (proposal), VS Code plugin, tools
+include mcp/                     # MCP server manifest template
+include plugins/                 # installable plugin bundles: agents, skills, commands
+include schemas/                 # JSON Schemas and the digest-manifest specification
+include scripts/                 # repository tooling: installer CLI, gates, generators, release tooling, this mirror
+include skills/                  # canonical skills
+include skills-canonical/        # canonical skill sources mirrored into the plugins
+include templates/               # agent, skill and project-profile templates
+include tests/                   # pytest suite

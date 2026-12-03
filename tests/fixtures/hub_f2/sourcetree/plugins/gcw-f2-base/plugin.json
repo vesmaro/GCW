@@ -1,0 +1,22 @@
+{
+  "name": "gcw-f2-base",
+  "displayName": "GCW F2 Base (fixture)",
+  "description": "Fixture plugin: base components of every kind.",
+  "version": "0.3.0",
+  "skills": [
+    "base-skill",
+    "checkpoint-format",
+    "session-bootstrap",
+    "session-refresh",
+    "session-resume",
+    "specialist-feedback"
+  ],
+  "agents": [
+    "agent-architect",
+    "base-writer",
+    "chief-of-staff",
+    "task-manager",
+    "tech-lead"
+  ],
+  "instructions": []
+}

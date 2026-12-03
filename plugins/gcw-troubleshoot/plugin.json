@@ -1,0 +1,31 @@
+{
+  "name": "gcw-troubleshoot",
+  "displayName": "🩺 Troubleshoot",
+  "description": "GCW · Hypothesis-driven deep troubleshooting with cheap verifier workers, arbitration, and compact handoff reporting.",
+  "version": "0.4.0",
+  "author": "GCW",
+  "skills": [
+    "troubleshoot-core",
+    "hypothesis-framework",
+    "evidence-standard",
+    "arbitration-protocol",
+    "debug-report-contract",
+    "observability-correlation",
+    "escalation-routing",
+    "ts-handoff-format",
+    "model-routing",
+    "competency-matrix",
+    "team-workflow-protocol"
+  ],
+  "agents": [
+    "troubleshooter",
+    "ts-hypothesis-generator",
+    "ts-hypothesis-verifier",
+    "ts-repro-tester",
+    "ts-observability-correlator"
+  ],
+  "recommends": [
+    "gcw-vesma",
+    "gcw-code-review"
+  ]
+}

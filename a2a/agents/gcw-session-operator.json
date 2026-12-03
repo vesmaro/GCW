@@ -1,0 +1,30 @@
+{
+  "id": "gcw-session-operator",
+  "name": "GCW: Session Operator",
+  "version": "0.6.0",
+  "plugin": "gcw-session",
+  "agent_file": "agents/session-operator.agent.md",
+  "description": "(GCW Session) Session lifecycle operator for context bootstrap, checkpointing, and handoff preparation.",
+  "model_tier": "fast",
+  "tool_profile": "writer",
+  "capabilities": [
+    "session-management"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-concierge",
+      "gcw-tech-lead",
+      "gcw-tech-writer",
+      "gcw-vesma-curator",
+      "gcw-vesma-processor"
+    ],
+    "routing_keywords": [
+      "session",
+      "lifecycle",
+      "operator",
+      "bootstrap",
+      "checkpointing"
+    ]
+  },
+  "tags": []
+}

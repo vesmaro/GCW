@@ -1,0 +1,40 @@
+{
+  "id": "gcw-tech-writer",
+  "name": "GCW: Tech Writer",
+  "version": "0.6.0",
+  "plugin": "gcw-techwriter",
+  "agent_file": "agents/tech-writer.agent.md",
+  "description": "(GCW) Team-facing technical writer — produces API references, runbooks, ADRs, task descriptions, changelogs. Companion to GCW: Docs Writer (which owns the docs system).",
+  "model_tier": "strong-writing",
+  "tool_profile": "writer",
+  "capabilities": [
+    "documentation",
+    "tech-writing"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-agent-architect",
+      "gcw-docs-writer",
+      "gcw-git-workflow-specialist",
+      "gcw-product-architect",
+      "gcw-researcher",
+      "gcw-senior-dba",
+      "gcw-senior-frontend-developer",
+      "gcw-senior-qa-engineer",
+      "gcw-senior-security-engineer",
+      "gcw-senior-system-engineer",
+      "gcw-session-operator",
+      "gcw-sre-devops",
+      "gcw-tech-lead",
+      "gcw-vesma-curator"
+    ],
+    "routing_keywords": [
+      "team-facing",
+      "technical",
+      "produces",
+      "references",
+      "runbooks"
+    ]
+  },
+  "tags": []
+}

@@ -1,0 +1,56 @@
+{
+  "id": "gcw-tech-lead",
+  "name": "GCW: Tech Lead",
+  "version": "0.6.0",
+  "plugin": "gcw-engineering",
+  "agent_file": "agents/tech-lead.agent.md",
+  "description": "(GCW) Engineering department lead. Owns engineering outcomes, delegates work to domain specialists, removes blockers, verifies subagent results. Has an edit-tool escape hatch for step-level unblocking ONLY on D503/D408/D451 triggers (transient failure after retry, blocked delegatee, or explicit owner directive). Default action is always delegation — escape is the exception, never the rule.",
+  "model_tier": "strong-coding",
+  "tool_profile": "orchestrator",
+  "capabilities": [
+    "product-strategy",
+    "tech-writing",
+    "code-implementation"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-agent-architect",
+      "gcw-analytics-lead",
+      "gcw-code-reviewer",
+      "gcw-concierge",
+      "gcw-data-analyst",
+      "gcw-dataset-engineer",
+      "gcw-design-lead",
+      "gcw-design-studio",
+      "gcw-docs-writer",
+      "gcw-executor",
+      "gcw-git-workflow-specialist",
+      "gcw-ml-engineer",
+      "gcw-model-manager",
+      "gcw-neural-architect",
+      "gcw-product-architect",
+      "gcw-product-manager",
+      "gcw-researcher",
+      "gcw-senior-dba",
+      "gcw-senior-frontend-developer",
+      "gcw-senior-qa-engineer",
+      "gcw-senior-security-engineer",
+      "gcw-senior-system-engineer",
+      "gcw-session-operator",
+      "gcw-sre-devops",
+      "gcw-tech-writer",
+      "gcw-troubleshooter",
+      "gcw-ui-ux-designer",
+      "gcw-vesma-curator",
+      "gcw-vesma-processor"
+    ],
+    "routing_keywords": [
+      "engineering",
+      "orchestrator",
+      "backlog",
+      "breaks",
+      "into"
+    ]
+  },
+  "tags": []
+}

@@ -1,0 +1,38 @@
+# fixture tool profiles (shape mirrors tool-profiles.yaml)
+profiles:
+  orchestrator:
+    tools:
+      - read
+      - search
+      - execute
+      - agent
+      - todos
+  task-orchestrator:
+    tools:
+      - read
+      - search
+      - execute
+      - edit
+      - agent
+  implementer:
+    tools:
+      - read
+      - search
+      - execute
+      - edit
+  implementer-backend:
+    tools:
+      - read
+      - search
+      - execute
+      - edit
+      - todos
+      - vesma/search
+  reviewer:
+    tools:
+      - read
+      - search
+  worker-readonly:
+    tools:
+      - read
+      - search

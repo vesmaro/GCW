@@ -1,0 +1,31 @@
+{
+  "id": "gcw-analytics-lead",
+  "name": "GCW: Analytics Lead",
+  "version": "0.6.0",
+  "plugin": "gcw-product",
+  "agent_file": "agents/analytics-lead.agent.md",
+  "description": "(GCW) Senior analytics lead — owns \"what does the data say?\" across user research, JTBD, market validation, metrics, dashboards, and A/B experiments. Single analytics interface for PM, Tech Lead, and Product Architect. Coordinates the tier-2 Data Analyst via A2A.",
+  "model_tier": "strong",
+  "tool_profile": "data-analyst",
+  "capabilities": [
+    "analytics",
+    "data-analysis"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-data-analyst",
+      "gcw-product-architect",
+      "gcw-product-manager",
+      "gcw-researcher",
+      "gcw-tech-lead"
+    ],
+    "routing_keywords": [
+      "analytics",
+      "metrics",
+      "experiment",
+      "research",
+      "validation"
+    ]
+  },
+  "tags": []
+}

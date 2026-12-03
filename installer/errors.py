@@ -1,0 +1,95 @@
+"""Fail-closed error types and spec error codes (design §2.4, spec §6.4).
+
+Every refusal of the engine carries a machine-readable code. Codes named
+by the component spec (drafts/spec-component-v1.md §6.4) keep their exact
+spelling; runtime-only codes (DIGEST-MISMATCH, TARGET-SYMLINK, ...) come
+from the installer design §2.4 table. No error class degrades to a
+warning without ratification.
+"""
+
+from __future__ import annotations
+
+# --- spec §6.4 codes (lane A interface; spelling fixed) ---------------------
+DEP_UNKNOWN = "DEP-UNKNOWN"
+DEP_CYCLE = "DEP-CYCLE"
+DEP_SELF = "DEP-SELF"
+DEP_FORMAT = "DEP-FORMAT"
+DEP_PLUGIN = "DEP-PLUGIN"
+NAME_DUP = "NAME-DUP"
+SPEC_FIELD = "SPEC-FIELD"
+SPEC_VERSION = "SPEC-VERSION"
+APPLIES_INVALID = "APPLIES-INVALID"
+PLUGIN_REF = "PLUGIN-REF"
+PLUGIN_OVERLAP = "PLUGIN-OVERLAP"
+PIN_RANGE = "PIN-RANGE"
+PIN_HASH = "PIN-HASH"
+LEGACY_NOTE = "LEGACY-NOTE"  # inventory marker, never an error
+
+# --- engine runtime codes (design §2.4 / §4) --------------------------------
+DIGEST_MISMATCH = "DIGEST-MISMATCH"  # fetch / restore digest arbitration (R-03)
+TARGET_SYMLINK = "TARGET-SYMLINK"  # §4.1 step 3: symlink at the final path (CWE-367)
+ANCESTOR_SYMLINK = "ANCESTOR-SYMLINK"  # §4.1 step 3 gate: symlink in the ancestor chain (F-04)
+OWNERSHIP_CONFLICT = "OWNERSHIP-CONFLICT"  # Г-1: foreign record + unequal bytes (incident #100)
+LOCK_HELD = "LOCK-HELD"  # §4.3: second writer on a busy profile
+RELEASE_CHANNEL = "RELEASE-CHANNEL"  # release-channel gate refusal (Ф3 wiring)
+# Ф3 (2026-11): the release contour codes (schemas/digest-manifest-v1.md §4).
+RELEASE_FETCH = "RELEASE-FETCH"  # release object / asset fetch failed or is incomplete
+MANIFEST_FORMAT = "MANIFEST-FORMAT"  # digest manifest unparseable / unknown format MAJOR
+MANIFEST_MISMATCH = "MANIFEST-MISMATCH"  # match_manifest field disagreement (§1.3 table)
+# Г-4 (archcom 24.11, вариант E): the pi shelf-exclusion source (the
+# ownership registry) is unavailable or was not provided — the pi run
+# refuses, it never falls back to an empty exclusion set.
+SHELF_SOURCE = "SHELF-SOURCE"
+# P3-2 (review 2026-11-24): a pi lock consumed-foreign entry no longer
+# hashes to the shelf bytes (drifted or vanished) — a bookkeeping drift,
+# NOT an ownership violation; it must stay machine-distinguishable from
+# the Г-1 OWNERSHIP-CONFLICT class.
+CONSUMED_DRIFT = "CONSUMED-DRIFT"
+# Cutover finding B (2026-11-24): the zcode ownership-registry record for a
+# shared-shelf name diverges from the OBSERVED shelf bytes — the registry
+# entry is stale (e.g. a legacy pi redeploy rewrote the shelf outside the
+# engine on 18.11 while the registry kept the 17.11 digests). Consumption
+# pins the observed bytes; the STALE REGISTRY is the separate loud verdict
+# with a resync instruction — never silently papered over.
+SHELF_STALE = "SHELF-STALE"
+# Cutover finding A gate-hole (2026-11-24): a deployed pi agent no longer
+# matches the render oracle — since the Ф3 decommit that oracle is a FRESH
+# legacy bridge render (installer.profiles._legacy.bridge_render); a tree
+# without the builder may fall back to a committed integrations/pi/agents/
+# snapshot, and neither reference available is itself a finding of this
+# class (fail closed, never a silent skip). A render regression
+# (plugin-skills attachment class), NOT an ownership violation; distinct
+# from CONSUMED-DRIFT (bookkeeping) and OWNERSHIP-CONFLICT (Г-1).
+RENDER_DRIFT = "RENDER-DRIFT"
+# P3-3 (review 2026-11-24): the Г-1 refusal message carries an explicit
+# resolution hint — the most common cause is post-self-heal ownership
+# (pi owns the name after a zcode uninstall; the re-installing profile
+# then collides with the legitimate owner).
+G1_RESOLUTION_HINT = (
+    "resolution: the owner may legitimately hold the name after self-heal "
+    "(e.g. pi owns it after a zcode uninstall) — uninstall pi (or its "
+    "component) to reclaim the name, or align the bytes so the run "
+    "degrades to the foreign-equal no-op skip"
+)
+
+
+class InstallerError(Exception):
+    """Fail-closed engine failure with a machine-readable code."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+    def __str__(self) -> str:
+        return f"{self.code}: {self.message}"
+
+
+class RefusedError(InstallerError):
+    """A precondition gate refused the operation before any mutation."""
+
+
+def code_of(err: BaseException) -> str:
+    if isinstance(err, InstallerError):
+        return err.code
+    return type(err).__name__

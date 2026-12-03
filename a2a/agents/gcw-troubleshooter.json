@@ -1,0 +1,35 @@
+{
+  "id": "gcw-troubleshooter",
+  "name": "GCW: Troubleshooter",
+  "version": "0.6.0",
+  "plugin": "gcw-troubleshoot",
+  "agent_file": "agents/troubleshooter.agent.md",
+  "description": "(GCW) Deep hypothesis-driven troubleshooting orchestrator. Generates and tests competing theories, produces user summary + compact handoff report.",
+  "model_tier": "flagship-reasoning",
+  "tool_profile": "orchestrator",
+  "capabilities": [
+    "test-strategy",
+    "incident-diagnosis"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-code-reviewer",
+      "gcw-git-workflow-specialist",
+      "gcw-senior-dba",
+      "gcw-senior-frontend-developer",
+      "gcw-senior-qa-engineer",
+      "gcw-senior-security-engineer",
+      "gcw-senior-system-engineer",
+      "gcw-sre-devops",
+      "gcw-tech-lead"
+    ],
+    "routing_keywords": [
+      "deep",
+      "hypothesis-driven",
+      "troubleshooting",
+      "orchestrator",
+      "generates"
+    ]
+  },
+  "tags": []
+}

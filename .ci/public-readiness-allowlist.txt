@@ -1,0 +1,15 @@
+# Public-readiness gate allowlist (wave 78401f8c).
+# Format: <path-glob> | <regex matched against the blocklist hit> | <reason>
+# Every entry is a deliberate, reviewed exception. When the underlying
+# condition disappears (e.g. the release train sanitizes CHANGELOG), the
+# entry MUST be removed in the same change.
+# The CHANGELOG release-train zone was sanitized and its 9 entries removed
+# at the v0.45.0 cut (2026-12-01) — CHANGELOG.md is now blocklist-clean.
+# The rename-wave guard entries (three guards in test_user_panel_bundle,
+# test_install and test_install_zcode) were removed 2026-12-02: the guards
+# now assemble their blocked/synthetic tokens at runtime, so no literal
+# remains in source.
+
+# ── Fictional example artifacts shipped as templates ────────────────────
+skills/report-forms/example/report-example.html | [0-9a-fA-F]{8}- | fictional requestId in the report template example
+plugins/gcw-techwriter/skills/report-forms/example/report-example.html | [0-9a-fA-F]{8}- | fictional requestId in the report template example

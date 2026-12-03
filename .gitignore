@@ -1,0 +1,72 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# vscode-plugin rules probe — local experiment output (integrations/vscode-plugin/probe_rules.py), never committed
+integrations/vscode-plugin/dist-probe/
+
+# VS Code
+.vscode/
+.history/
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Backup files
+*.bak
+*.bak.*
+
+# Temporary files
+*.tmp
+*.swp
+*~
+
+# Local run artifacts — ALL log/transient outputs must live in /artifacts/, not root
+/artifacts/
+
+# Personal research notes (not for VCS)
+/notes/
+# Belt-and-braces: catch any *.log or verify-*/test-* output that leaks into root
+*.log
+/test_out.txt
+/test_output.txt
+/test_results.txt
+/verify_out.txt
+/verify_output.txt
+/verification_*.log
+/verification_*.txt
+/full_verify.*
+/verify_*.txt
+
+# Pytest / coverage caches
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Code review artefacts (team-local — never commit)
+.cr/
+
+# remember-plugin runtime state (logs/tmp) — never commit
+.remember/
+
+# Legacy directories (removed, kept in gitignore as belt-and-braces)
+.github/agents/
+.github/skills/
+
+# impeccable detector binary — provisioned via integrations/tools/impeccable/provision.sh, never committed (18.4 MB)
+integrations/tools/impeccable/impeccable
+integrations/tools/impeccable/.last-findings.json
+integrations/tools/impeccable/.last-report.txt
+
+# CANON-MAP — generated hub-docs render target (archcom К-7: generated, never committed)
+/docs/CANON-MAP.md

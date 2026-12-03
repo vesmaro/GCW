@@ -1,0 +1,35 @@
+{
+  "name": "gcw-ml",
+  "displayName": "🧠 ML",
+  "description": "GCW · ML department under an honest CPU charter: Dataset Engineer (data pipeline + QA/license gates), ML Engineer (eval-first fine-tuning, GGUF finishing line), Neural Architect (feasibility verdicts, from-scratch recipes, ArchCom escalation), plus the ML Methodology Committee (MLC — canon for ML data/test/metric standards).",
+  "version": "0.1.0",
+  "author": "GCW",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "gcw-team-directory",
+    "gcw-tool-profiles",
+    "team-workflow-protocol",
+    "competency-matrix",
+    "clarifying-questions",
+    "model-routing",
+    "feedback-report",
+    "self-verify-before-report",
+    "dataset-engineering",
+    "fine-tuning-playbook",
+    "ml-evaluation",
+    "neural-from-scratch",
+    "ml-methodology-committee"
+  ],
+  "agents": [
+    "dataset-engineer",
+    "ml-engineer",
+    "neural-architect"
+  ],
+  "recommends": [
+    "gcw-engineering",
+    "gcw-ops",
+    "gcw-research",
+    "gcw-model-ops"
+  ]
+}

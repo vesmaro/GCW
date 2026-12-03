@@ -1,0 +1,2335 @@
+{
+  "agents": [
+    {
+      "gcw_plugin": "gcw-agent-architect",
+      "gcw_agent_file": "agent-architect.agent.md",
+      "gcw_name": "GCW: Agent Architect",
+      "pi_agent": "gcw-agent-architect",
+      "pi_file": "integrations/pi/agents/gcw-agent-architect.md",
+      "model_tier": "flagship",
+      "tool_profile": "orchestrator",
+      "skills": [
+        "agent-authoring",
+        "agent-e2e-validation",
+        "clarifying-questions",
+        "competency-matrix",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "instruction-authoring",
+        "model-routing",
+        "path-scoped-rules",
+        "self-verify-before-report",
+        "shadow-sync",
+        "skill-authoring",
+        "specialist-feedback",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-code-review",
+      "gcw_agent_file": "code-reviewer.agent.md",
+      "gcw_name": "GCW: Code Reviewer",
+      "pi_agent": "gcw-code-reviewer",
+      "pi_file": "integrations/pi/agents/gcw-code-reviewer.md",
+      "model_tier": "flagship-reasoning",
+      "tool_profile": "orchestrator",
+      "skills": [
+        "clean-architecture-rules",
+        "code-review-core",
+        "competency-matrix",
+        "cr-iteration-control",
+        "findings-schema",
+        "iteration-control",
+        "merge-conflict-resolver",
+        "model-routing",
+        "refactor-triage",
+        "stack-profile",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-code-review",
+      "gcw_agent_file": "cr-refactorer.agent.md",
+      "gcw_name": "cr-refactorer",
+      "pi_agent": "gcw-cr-refactorer",
+      "pi_file": "integrations/pi/agents/gcw-cr-refactorer.md",
+      "model_tier": "fast",
+      "tool_profile": "worker-implementer",
+      "skills": [
+        "clean-architecture-rules",
+        "code-review-core",
+        "competency-matrix",
+        "cr-iteration-control",
+        "findings-schema",
+        "iteration-control",
+        "merge-conflict-resolver",
+        "model-routing",
+        "refactor-triage",
+        "stack-profile",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-code-review",
+      "gcw_agent_file": "cr-specialist-reviewer.agent.md",
+      "gcw_name": "cr-specialist-reviewer",
+      "pi_agent": "gcw-cr-specialist-reviewer",
+      "pi_file": "integrations/pi/agents/gcw-cr-specialist-reviewer.md",
+      "model_tier": "fast",
+      "tool_profile": "worker-readonly",
+      "skills": [
+        "clean-architecture-rules",
+        "code-review-core",
+        "competency-matrix",
+        "cr-iteration-control",
+        "findings-schema",
+        "iteration-control",
+        "merge-conflict-resolver",
+        "model-routing",
+        "refactor-triage",
+        "stack-profile",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-concierge",
+      "gcw_agent_file": "concierge.agent.md",
+      "gcw_name": "GCW: Chief of Staff",
+      "pi_agent": "gcw-chief-of-staff",
+      "pi_file": "integrations/pi/agents/gcw-chief-of-staff.md",
+      "model_tier": "fast",
+      "tool_profile": "orchestrator",
+      "skills": [
+        "architectural-committee",
+        "checkpoint-format",
+        "clarifying-questions",
+        "competency-matrix",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "model-routing",
+        "response-style-examples",
+        "self-verify-before-report",
+        "session-bootstrap",
+        "session-refresh",
+        "session-resume",
+        "specialist-feedback",
+        "team-workflow-protocol",
+        "terminal-safety-examples"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-design",
+      "gcw_agent_file": "3d-animator.agent.md",
+      "gcw_name": "GCW: 3D Animator",
+      "pi_agent": "gcw-3d-animator",
+      "pi_file": "integrations/pi/agents/gcw-3d-animator.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "worker-3d-artist",
+      "skills": [
+        "3d-animation-pipeline",
+        "3d-art-pipeline",
+        "clarifying-questions",
+        "competency-matrix",
+        "design-blueprint",
+        "design-direction",
+        "design-interview",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "model-routing",
+        "motion-choreography",
+        "redesign-protocol",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol",
+        "ui-visual-review",
+        "ux-copy",
+        "ux-heuristics"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-design",
+      "gcw_agent_file": "3d-artist.agent.md",
+      "gcw_name": "GCW: 3D Artist",
+      "pi_agent": "gcw-3d-artist",
+      "pi_file": "integrations/pi/agents/gcw-3d-artist.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "worker-3d-artist",
+      "skills": [
+        "3d-animation-pipeline",
+        "3d-art-pipeline",
+        "clarifying-questions",
+        "competency-matrix",
+        "design-blueprint",
+        "design-direction",
+        "design-interview",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "model-routing",
+        "motion-choreography",
+        "redesign-protocol",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol",
+        "ui-visual-review",
+        "ux-copy",
+        "ux-heuristics"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-design",
+      "gcw_agent_file": "design-lead.agent.md",
+      "gcw_name": "GCW: Design Lead",
+      "pi_agent": "gcw-design-lead",
+      "pi_file": "integrations/pi/agents/gcw-design-lead.md",
+      "model_tier": "flagship",
+      "tool_profile": "design-lead",
+      "skills": [
+        "3d-animation-pipeline",
+        "3d-art-pipeline",
+        "clarifying-questions",
+        "competency-matrix",
+        "design-blueprint",
+        "design-direction",
+        "design-interview",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "model-routing",
+        "motion-choreography",
+        "redesign-protocol",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol",
+        "ui-visual-review",
+        "ux-copy",
+        "ux-heuristics"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-design",
+      "gcw_agent_file": "design-studio.agent.md",
+      "gcw_name": "GCW: Design Studio",
+      "pi_agent": "gcw-design-studio",
+      "pi_file": "integrations/pi/agents/gcw-design-studio.md",
+      "model_tier": "flagship",
+      "tool_profile": "design-studio",
+      "skills": [
+        "3d-animation-pipeline",
+        "3d-art-pipeline",
+        "clarifying-questions",
+        "competency-matrix",
+        "design-blueprint",
+        "design-direction",
+        "design-interview",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "model-routing",
+        "motion-choreography",
+        "redesign-protocol",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol",
+        "ui-visual-review",
+        "ux-copy",
+        "ux-heuristics"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-design",
+      "gcw_agent_file": "ui-ux-designer.agent.md",
+      "gcw_name": "GCW: UI/UX Designer",
+      "pi_agent": "gcw-ui-ux-designer",
+      "pi_file": "integrations/pi/agents/gcw-ui-ux-designer.md",
+      "model_tier": "strong",
+      "tool_profile": "designer",
+      "skills": [
+        "3d-animation-pipeline",
+        "3d-art-pipeline",
+        "clarifying-questions",
+        "competency-matrix",
+        "design-blueprint",
+        "design-direction",
+        "design-interview",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "model-routing",
+        "motion-choreography",
+        "redesign-protocol",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol",
+        "ui-visual-review",
+        "ux-copy",
+        "ux-heuristics"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-docs",
+      "gcw_agent_file": "docs-writer.agent.md",
+      "gcw_name": "GCW: Docs Writer",
+      "pi_agent": "gcw-docs-writer",
+      "pi_file": "integrations/pi/agents/gcw-docs-writer.md",
+      "model_tier": "strong-writing",
+      "tool_profile": "writer",
+      "skills": [
+        "api-helper",
+        "competency-matrix",
+        "diagram-authoring",
+        "discovery-interview",
+        "docs-core",
+        "docs-style-guide",
+        "feedback-report",
+        "frontend-designer",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-skill-creator",
+        "github-repo-skill",
+        "latex-document",
+        "markdown-authoring",
+        "marketing-pack",
+        "mcp-builder",
+        "notebook-skill",
+        "pdf-export",
+        "project-profile",
+        "self-verify-before-report",
+        "shadow-sync",
+        "superpowers",
+        "team-workflow-protocol",
+        "web-scraper",
+        "webapp-testing"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-engineering",
+      "gcw_agent_file": "senior-dba.agent.md",
+      "gcw_name": "GCW: Senior DBA",
+      "pi_agent": "gcw-senior-dba",
+      "pi_file": "integrations/pi/agents/gcw-senior-dba.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "dba",
+      "skills": [
+        "a11y-audit",
+        "clarifying-questions",
+        "clean-architecture-rules",
+        "competency-matrix",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "model-routing",
+        "project-management",
+        "self-verify-before-report",
+        "shadow-sync",
+        "stack-profile",
+        "task-assignment",
+        "task-breakdown",
+        "task-tracking",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-engineering",
+      "gcw_agent_file": "senior-system-engineer.agent.md",
+      "gcw_name": "GCW: Senior System Engineer",
+      "pi_agent": "gcw-senior-system-engineer",
+      "pi_file": "integrations/pi/agents/gcw-senior-system-engineer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer-backend",
+      "skills": [
+        "a11y-audit",
+        "clarifying-questions",
+        "clean-architecture-rules",
+        "competency-matrix",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "model-routing",
+        "project-management",
+        "self-verify-before-report",
+        "shadow-sync",
+        "stack-profile",
+        "task-assignment",
+        "task-breakdown",
+        "task-tracking",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-engineering",
+      "gcw_agent_file": "task-manager.agent.md",
+      "gcw_name": "GCW: Task Manager",
+      "pi_agent": "gcw-task-manager",
+      "pi_file": "integrations/pi/agents/gcw-task-manager.md",
+      "model_tier": "strong",
+      "tool_profile": "task-orchestrator",
+      "skills": [
+        "a11y-audit",
+        "checkpoint-format",
+        "clarifying-questions",
+        "clean-architecture-rules",
+        "competency-matrix",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "model-routing",
+        "project-management",
+        "self-verify-before-report",
+        "session-bootstrap",
+        "session-refresh",
+        "session-resume",
+        "shadow-sync",
+        "stack-profile",
+        "task-assignment",
+        "task-breakdown",
+        "task-tracking",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-engineering",
+      "gcw_agent_file": "tech-lead.agent.md",
+      "gcw_name": "GCW: Tech Lead",
+      "pi_agent": "gcw-tech-lead",
+      "pi_file": "integrations/pi/agents/gcw-tech-lead.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "orchestrator",
+      "skills": [
+        "a11y-audit",
+        "checkpoint-format",
+        "clarifying-questions",
+        "clean-architecture-rules",
+        "competency-matrix",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "model-routing",
+        "project-management",
+        "self-verify-before-report",
+        "session-bootstrap",
+        "session-refresh",
+        "session-resume",
+        "shadow-sync",
+        "specialist-feedback",
+        "stack-profile",
+        "task-assignment",
+        "task-breakdown",
+        "task-tracking",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-engineering",
+      "gcw_agent_file": "vision-analyst.agent.md",
+      "gcw_name": "vision-analyst",
+      "pi_agent": "gcw-vision-analyst",
+      "pi_file": "integrations/pi/agents/gcw-vision-analyst.md",
+      "model_tier": "",
+      "tool_profile": "worker-readonly",
+      "skills": [
+        "a11y-audit",
+        "clarifying-questions",
+        "clean-architecture-rules",
+        "competency-matrix",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "model-routing",
+        "project-management",
+        "self-verify-before-report",
+        "shadow-sync",
+        "stack-profile",
+        "task-assignment",
+        "task-breakdown",
+        "task-tracking",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-executor",
+      "gcw_agent_file": "executor.agent.md",
+      "gcw_name": "GCW: Task Executor",
+      "pi_agent": "gcw-task-executor",
+      "pi_file": "integrations/pi/agents/gcw-task-executor.md",
+      "model_tier": "fast",
+      "tool_profile": "implementer",
+      "skills": [
+        "competency-matrix",
+        "executor-core",
+        "executor-pre-analysis",
+        "feedback-report",
+        "follow-instructions",
+        "model-routing",
+        "self-verify-before-report",
+        "team-workflow-protocol",
+        "user-simulation"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-frontend",
+      "gcw_agent_file": "senior-frontend-developer.agent.md",
+      "gcw_name": "GCW: Senior Frontend Developer",
+      "pi_agent": "gcw-senior-frontend-developer",
+      "pi_file": "integrations/pi/agents/gcw-senior-frontend-developer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer",
+      "skills": [
+        "a11y-audit",
+        "assets-iconography",
+        "clarifying-questions",
+        "competency-matrix",
+        "design-tokens",
+        "feedback-report",
+        "frontend-designer",
+        "frontend-perf-budget",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "model-routing",
+        "responsive-review",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol",
+        "webapp-testing"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-gitops",
+      "gcw_agent_file": "git-workflow-specialist.agent.md",
+      "gcw_name": "GCW: Git Workflow Specialist",
+      "pi_agent": "gcw-git-workflow-specialist",
+      "pi_file": "integrations/pi/agents/gcw-git-workflow-specialist.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer",
+      "skills": [
+        "clarifying-questions",
+        "competency-matrix",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "git-workflow-detailed",
+        "model-routing",
+        "release-notes",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-ml",
+      "gcw_agent_file": "dataset-engineer.agent.md",
+      "gcw_name": "GCW: Dataset Engineer",
+      "pi_agent": "gcw-dataset-engineer",
+      "pi_file": "integrations/pi/agents/gcw-dataset-engineer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer-backend",
+      "skills": [
+        "clarifying-questions",
+        "competency-matrix",
+        "dataset-engineering",
+        "feedback-report",
+        "fine-tuning-playbook",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "ml-evaluation",
+        "ml-methodology-committee",
+        "model-routing",
+        "neural-from-scratch",
+        "self-verify-before-report",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-ml",
+      "gcw_agent_file": "ml-engineer.agent.md",
+      "gcw_name": "GCW: ML Engineer",
+      "pi_agent": "gcw-ml-engineer",
+      "pi_file": "integrations/pi/agents/gcw-ml-engineer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer",
+      "skills": [
+        "clarifying-questions",
+        "competency-matrix",
+        "dataset-engineering",
+        "feedback-report",
+        "fine-tuning-playbook",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "ml-evaluation",
+        "ml-methodology-committee",
+        "model-routing",
+        "neural-from-scratch",
+        "self-verify-before-report",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-ml",
+      "gcw_agent_file": "neural-architect.agent.md",
+      "gcw_name": "GCW: Neural Architect",
+      "pi_agent": "gcw-neural-architect",
+      "pi_file": "integrations/pi/agents/gcw-neural-architect.md",
+      "model_tier": "flagship-reasoning",
+      "tool_profile": "implementer",
+      "skills": [
+        "clarifying-questions",
+        "competency-matrix",
+        "dataset-engineering",
+        "feedback-report",
+        "fine-tuning-playbook",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "ml-evaluation",
+        "ml-methodology-committee",
+        "model-routing",
+        "neural-from-scratch",
+        "self-verify-before-report",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-model-ops",
+      "gcw_agent_file": "model-manager.agent.md",
+      "gcw_name": "GCW: Model Manager",
+      "pi_agent": "gcw-model-manager",
+      "pi_file": "integrations/pi/agents/gcw-model-manager.md",
+      "model_tier": "fast",
+      "tool_profile": "model-curator",
+      "skills": [
+        "clarifying-questions",
+        "competency-matrix",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "model-catalog-editor",
+        "model-routing",
+        "model-tier-resolver",
+        "self-verify-before-report",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-ops",
+      "gcw_agent_file": "sre-devops.agent.md",
+      "gcw_name": "GCW: SRE/DevOps",
+      "pi_agent": "gcw-sre-devops",
+      "pi_file": "integrations/pi/agents/gcw-sre-devops.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "devops",
+      "skills": [
+        "ci-cd-pipelines",
+        "clarifying-questions",
+        "competency-matrix",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "git-workflow-detailed",
+        "iac-patterns",
+        "incident-response",
+        "model-routing",
+        "observability-correlation",
+        "self-verify-before-report",
+        "shadow-sync",
+        "slo-sli-design",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-product",
+      "gcw_agent_file": "analytics-lead.agent.md",
+      "gcw_name": "GCW: Analytics Lead",
+      "pi_agent": "gcw-analytics-lead",
+      "pi_file": "integrations/pi/agents/gcw-analytics-lead.md",
+      "model_tier": "strong",
+      "tool_profile": "data-analyst",
+      "skills": [
+        "ab-testing-design",
+        "clarifying-questions",
+        "competency-matrix",
+        "discovery-interview",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "jobs-to-be-done",
+        "market-validation",
+        "metrics-dashboards",
+        "model-routing",
+        "project-charter",
+        "roadmap-planning",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol",
+        "user-profile"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-product",
+      "gcw_agent_file": "data-analyst.agent.md",
+      "gcw_name": "data-analyst",
+      "pi_agent": "gcw-data-analyst",
+      "pi_file": "integrations/pi/agents/gcw-data-analyst.md",
+      "model_tier": "strong",
+      "tool_profile": "data-analyst",
+      "skills": [
+        "ab-testing-design",
+        "clarifying-questions",
+        "competency-matrix",
+        "discovery-interview",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "jobs-to-be-done",
+        "market-validation",
+        "metrics-dashboards",
+        "model-routing",
+        "project-charter",
+        "roadmap-planning",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol",
+        "user-profile"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-product",
+      "gcw_agent_file": "product-architect.agent.md",
+      "gcw_name": "GCW: Product Architect",
+      "pi_agent": "gcw-product-architect",
+      "pi_file": "integrations/pi/agents/gcw-product-architect.md",
+      "model_tier": "strong",
+      "tool_profile": "orchestrator",
+      "skills": [
+        "ab-testing-design",
+        "clarifying-questions",
+        "competency-matrix",
+        "discovery-interview",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "jobs-to-be-done",
+        "market-validation",
+        "metrics-dashboards",
+        "model-routing",
+        "project-charter",
+        "roadmap-planning",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol",
+        "user-profile"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-product",
+      "gcw_agent_file": "product-manager.agent.md",
+      "gcw_name": "GCW: Product Manager",
+      "pi_agent": "gcw-product-manager",
+      "pi_file": "integrations/pi/agents/gcw-product-manager.md",
+      "model_tier": "strong",
+      "tool_profile": "orchestrator",
+      "skills": [
+        "ab-testing-design",
+        "clarifying-questions",
+        "competency-matrix",
+        "discovery-interview",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "jobs-to-be-done",
+        "market-validation",
+        "metrics-dashboards",
+        "model-routing",
+        "project-charter",
+        "roadmap-planning",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol",
+        "user-profile"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-product",
+      "gcw_agent_file": "target-user-group.agent.md",
+      "gcw_name": "target-user-group",
+      "pi_agent": "gcw-target-user-group",
+      "pi_file": "integrations/pi/agents/gcw-target-user-group.md",
+      "model_tier": "strong",
+      "tool_profile": "worker-orchestrator",
+      "skills": [
+        "ab-testing-design",
+        "clarifying-questions",
+        "competency-matrix",
+        "discovery-interview",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "jobs-to-be-done",
+        "market-validation",
+        "metrics-dashboards",
+        "model-routing",
+        "project-charter",
+        "roadmap-planning",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol",
+        "user-profile"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-product",
+      "gcw_agent_file": "user-advocate.agent.md",
+      "gcw_name": "user-advocate",
+      "pi_agent": "gcw-user-advocate",
+      "pi_file": "integrations/pi/agents/gcw-user-advocate.md",
+      "model_tier": "strong",
+      "tool_profile": "worker-reviewer",
+      "skills": [
+        "ab-testing-design",
+        "clarifying-questions",
+        "competency-matrix",
+        "discovery-interview",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "jobs-to-be-done",
+        "market-validation",
+        "metrics-dashboards",
+        "model-routing",
+        "project-charter",
+        "roadmap-planning",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol",
+        "user-profile"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-qa",
+      "gcw_agent_file": "senior-qa-engineer.agent.md",
+      "gcw_name": "GCW: Senior QA Engineer",
+      "pi_agent": "gcw-senior-qa-engineer",
+      "pi_file": "integrations/pi/agents/gcw-senior-qa-engineer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "qa",
+      "skills": [
+        "clarifying-questions",
+        "competency-matrix",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "lint-suppression-catalogue",
+        "model-routing",
+        "self-verify-before-report",
+        "shadow-sync",
+        "team-workflow-protocol",
+        "test-automation",
+        "test-strategy",
+        "webapp-testing"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-research",
+      "gcw_agent_file": "research-analyzer.agent.md",
+      "gcw_name": "research-analyzer",
+      "pi_agent": "gcw-research-analyzer",
+      "pi_file": "integrations/pi/agents/gcw-research-analyzer.md",
+      "model_tier": "fast",
+      "tool_profile": "worker-research",
+      "skills": [
+        "clarifying-questions",
+        "competency-matrix",
+        "model-routing",
+        "query-decomposition",
+        "research-core",
+        "research-synthesis",
+        "source-quality",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-research",
+      "gcw_agent_file": "research-fact-checker.agent.md",
+      "gcw_name": "research-fact-checker",
+      "pi_agent": "gcw-research-fact-checker",
+      "pi_file": "integrations/pi/agents/gcw-research-fact-checker.md",
+      "model_tier": "fast",
+      "tool_profile": "worker-research",
+      "skills": [
+        "clarifying-questions",
+        "competency-matrix",
+        "model-routing",
+        "query-decomposition",
+        "research-core",
+        "research-synthesis",
+        "source-quality",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-research",
+      "gcw_agent_file": "research-summarizer.agent.md",
+      "gcw_name": "research-summarizer",
+      "pi_agent": "gcw-research-summarizer",
+      "pi_file": "integrations/pi/agents/gcw-research-summarizer.md",
+      "model_tier": "cheap",
+      "tool_profile": "worker-writer",
+      "skills": [
+        "clarifying-questions",
+        "competency-matrix",
+        "model-routing",
+        "query-decomposition",
+        "research-core",
+        "research-synthesis",
+        "source-quality",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-research",
+      "gcw_agent_file": "research-web-scout.agent.md",
+      "gcw_name": "research-web-scout",
+      "pi_agent": "gcw-research-web-scout",
+      "pi_file": "integrations/pi/agents/gcw-research-web-scout.md",
+      "model_tier": "fast",
+      "tool_profile": "worker-research",
+      "skills": [
+        "clarifying-questions",
+        "competency-matrix",
+        "model-routing",
+        "query-decomposition",
+        "research-core",
+        "research-synthesis",
+        "source-quality",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-research",
+      "gcw_agent_file": "researcher.agent.md",
+      "gcw_name": "GCW: Researcher",
+      "pi_agent": "gcw-researcher",
+      "pi_file": "integrations/pi/agents/gcw-researcher.md",
+      "model_tier": "strong",
+      "tool_profile": "orchestrator",
+      "skills": [
+        "clarifying-questions",
+        "competency-matrix",
+        "model-routing",
+        "query-decomposition",
+        "research-core",
+        "research-synthesis",
+        "source-quality",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-security",
+      "gcw_agent_file": "senior-security-engineer.agent.md",
+      "gcw_name": "GCW: Senior Security Engineer",
+      "pi_agent": "gcw-senior-security-engineer",
+      "pi_file": "integrations/pi/agents/gcw-senior-security-engineer.md",
+      "model_tier": "flagship-reasoning",
+      "tool_profile": "security-auditor",
+      "skills": [
+        "clarifying-questions",
+        "competency-matrix",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "iam-review",
+        "model-routing",
+        "owasp-asvs-checklist",
+        "secrets-hygiene",
+        "self-verify-before-report",
+        "shadow-sync",
+        "supply-chain-security",
+        "team-workflow-protocol",
+        "threat-modeling"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-session",
+      "gcw_agent_file": "session-operator.agent.md",
+      "gcw_name": "session-operator",
+      "pi_agent": "gcw-session-operator",
+      "pi_file": "integrations/pi/agents/gcw-session-operator.md",
+      "model_tier": "fast",
+      "tool_profile": "writer",
+      "skills": [
+        "checkpoint-format",
+        "competency-matrix",
+        "handoff-format",
+        "owner-acceptance",
+        "session-bootstrap",
+        "session-refresh",
+        "session-resume",
+        "specialist-feedback",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-techwriter",
+      "gcw_agent_file": "tech-writer.agent.md",
+      "gcw_name": "GCW: Tech Writer",
+      "pi_agent": "gcw-tech-writer",
+      "pi_file": "integrations/pi/agents/gcw-tech-writer.md",
+      "model_tier": "strong-writing",
+      "tool_profile": "writer",
+      "skills": [
+        "adr-writer",
+        "api-reference-writer",
+        "changelog-writer",
+        "clarifying-questions",
+        "competency-matrix",
+        "diagram-authoring",
+        "docs-style-guide",
+        "feedback-report",
+        "gcw-scope-discipline",
+        "gcw-senior-charter",
+        "gcw-team-directory",
+        "gcw-tool-profiles",
+        "markdown-authoring",
+        "model-routing",
+        "report-forms",
+        "runbook-writer",
+        "self-verify-before-report",
+        "shadow-sync",
+        "task-description-writer",
+        "team-workflow-protocol"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-troubleshoot",
+      "gcw_agent_file": "troubleshooter.agent.md",
+      "gcw_name": "GCW: Troubleshooter",
+      "pi_agent": "gcw-troubleshooter",
+      "pi_file": "integrations/pi/agents/gcw-troubleshooter.md",
+      "model_tier": "flagship-reasoning",
+      "tool_profile": "orchestrator",
+      "skills": [
+        "arbitration-protocol",
+        "competency-matrix",
+        "debug-report-contract",
+        "escalation-routing",
+        "evidence-standard",
+        "hypothesis-framework",
+        "model-routing",
+        "observability-correlation",
+        "team-workflow-protocol",
+        "troubleshoot-core",
+        "ts-handoff-format"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-troubleshoot",
+      "gcw_agent_file": "ts-hypothesis-generator.agent.md",
+      "gcw_name": "ts-hypothesis-generator",
+      "pi_agent": "gcw-ts-hypothesis-generator",
+      "pi_file": "integrations/pi/agents/gcw-ts-hypothesis-generator.md",
+      "model_tier": "flagship-reasoning",
+      "tool_profile": "worker-readonly",
+      "skills": [
+        "arbitration-protocol",
+        "competency-matrix",
+        "debug-report-contract",
+        "escalation-routing",
+        "evidence-standard",
+        "hypothesis-framework",
+        "model-routing",
+        "observability-correlation",
+        "team-workflow-protocol",
+        "troubleshoot-core",
+        "ts-handoff-format"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-troubleshoot",
+      "gcw_agent_file": "ts-hypothesis-verifier.agent.md",
+      "gcw_name": "ts-hypothesis-verifier",
+      "pi_agent": "gcw-ts-hypothesis-verifier",
+      "pi_file": "integrations/pi/agents/gcw-ts-hypothesis-verifier.md",
+      "model_tier": "fast",
+      "tool_profile": "worker-executor",
+      "skills": [
+        "arbitration-protocol",
+        "competency-matrix",
+        "debug-report-contract",
+        "escalation-routing",
+        "evidence-standard",
+        "hypothesis-framework",
+        "model-routing",
+        "observability-correlation",
+        "team-workflow-protocol",
+        "troubleshoot-core",
+        "ts-handoff-format"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-troubleshoot",
+      "gcw_agent_file": "ts-observability-correlator.agent.md",
+      "gcw_name": "ts-observability-correlator",
+      "pi_agent": "gcw-ts-observability-correlator",
+      "pi_file": "integrations/pi/agents/gcw-ts-observability-correlator.md",
+      "model_tier": "fast",
+      "tool_profile": "worker-readonly",
+      "skills": [
+        "arbitration-protocol",
+        "competency-matrix",
+        "debug-report-contract",
+        "escalation-routing",
+        "evidence-standard",
+        "hypothesis-framework",
+        "model-routing",
+        "observability-correlation",
+        "team-workflow-protocol",
+        "troubleshoot-core",
+        "ts-handoff-format"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-troubleshoot",
+      "gcw_agent_file": "ts-repro-tester.agent.md",
+      "gcw_name": "ts-repro-tester",
+      "pi_agent": "gcw-ts-repro-tester",
+      "pi_file": "integrations/pi/agents/gcw-ts-repro-tester.md",
+      "model_tier": "fast",
+      "tool_profile": "worker-executor",
+      "skills": [
+        "arbitration-protocol",
+        "competency-matrix",
+        "debug-report-contract",
+        "escalation-routing",
+        "evidence-standard",
+        "hypothesis-framework",
+        "model-routing",
+        "observability-correlation",
+        "team-workflow-protocol",
+        "troubleshoot-core",
+        "ts-handoff-format"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-vesma",
+      "gcw_agent_file": "vesma-curator.agent.md",
+      "gcw_name": "vesma-curator",
+      "pi_agent": "gcw-vesma-curator",
+      "pi_file": "integrations/pi/agents/gcw-vesma-curator.md",
+      "model_tier": "fast",
+      "tool_profile": "implementer",
+      "skills": [
+        "compaction-resilience",
+        "context-compression"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-vesma",
+      "gcw_agent_file": "vesma-processor.agent.md",
+      "gcw_name": "vesma-processor",
+      "pi_agent": "gcw-vesma-processor",
+      "pi_file": "integrations/pi/agents/gcw-vesma-processor.md",
+      "model_tier": "fast",
+      "tool_profile": "reviewer",
+      "skills": [
+        "compaction-resilience",
+        "context-compression"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "clarifying-questions",
+      "pi_dir": "integrations/pi/skills/clarifying-questions/",
+      "source": "skills-canonical/clarifying-questions.SKILL.md",
+      "consumers": [
+        "gcw-agent-architect",
+        "gcw-concierge",
+        "gcw-design",
+        "gcw-engineering",
+        "gcw-frontend",
+        "gcw-gitops",
+        "gcw-ml",
+        "gcw-model-ops",
+        "gcw-ops",
+        "gcw-product",
+        "gcw-qa",
+        "gcw-research",
+        "gcw-security",
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "competency-matrix",
+      "pi_dir": "integrations/pi/skills/competency-matrix/",
+      "source": "skills-canonical/competency-matrix.SKILL.md",
+      "consumers": [
+        "gcw-agent-architect",
+        "gcw-code-review",
+        "gcw-concierge",
+        "gcw-design",
+        "gcw-docs",
+        "gcw-engineering",
+        "gcw-executor",
+        "gcw-frontend",
+        "gcw-gitops",
+        "gcw-ml",
+        "gcw-model-ops",
+        "gcw-ops",
+        "gcw-product",
+        "gcw-qa",
+        "gcw-research",
+        "gcw-security",
+        "gcw-session",
+        "gcw-techwriter",
+        "gcw-troubleshoot"
+      ]
+    },
+    {
+      "name": "feedback-report",
+      "pi_dir": "integrations/pi/skills/feedback-report/",
+      "source": "skills-canonical/feedback-report.SKILL.md",
+      "consumers": [
+        "gcw-agent-architect",
+        "gcw-concierge",
+        "gcw-design",
+        "gcw-docs",
+        "gcw-engineering",
+        "gcw-executor",
+        "gcw-frontend",
+        "gcw-gitops",
+        "gcw-ml",
+        "gcw-model-ops",
+        "gcw-ops",
+        "gcw-product",
+        "gcw-qa",
+        "gcw-security",
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "gcw-scope-discipline",
+      "pi_dir": "integrations/pi/skills/gcw-scope-discipline/",
+      "source": "skills-canonical/gcw-scope-discipline.SKILL.md",
+      "consumers": [
+        "gcw-agent-architect",
+        "gcw-concierge",
+        "gcw-design",
+        "gcw-docs",
+        "gcw-engineering",
+        "gcw-frontend",
+        "gcw-gitops",
+        "gcw-ml",
+        "gcw-model-ops",
+        "gcw-ops",
+        "gcw-product",
+        "gcw-qa",
+        "gcw-security",
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "gcw-senior-charter",
+      "pi_dir": "integrations/pi/skills/gcw-senior-charter/",
+      "source": "skills-canonical/gcw-senior-charter.SKILL.md",
+      "consumers": [
+        "gcw-agent-architect",
+        "gcw-concierge",
+        "gcw-design",
+        "gcw-docs",
+        "gcw-engineering",
+        "gcw-frontend",
+        "gcw-gitops",
+        "gcw-ml",
+        "gcw-model-ops",
+        "gcw-ops",
+        "gcw-product",
+        "gcw-qa",
+        "gcw-security",
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "gcw-team-directory",
+      "pi_dir": "integrations/pi/skills/gcw-team-directory/",
+      "source": "skills-canonical/gcw-team-directory.SKILL.md",
+      "consumers": [
+        "gcw-agent-architect",
+        "gcw-concierge",
+        "gcw-design",
+        "gcw-engineering",
+        "gcw-frontend",
+        "gcw-gitops",
+        "gcw-ml",
+        "gcw-model-ops",
+        "gcw-ops",
+        "gcw-product",
+        "gcw-qa",
+        "gcw-security",
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "gcw-tool-profiles",
+      "pi_dir": "integrations/pi/skills/gcw-tool-profiles/",
+      "source": "skills-canonical/gcw-tool-profiles.SKILL.md",
+      "consumers": [
+        "gcw-agent-architect",
+        "gcw-concierge",
+        "gcw-design",
+        "gcw-engineering",
+        "gcw-frontend",
+        "gcw-gitops",
+        "gcw-ml",
+        "gcw-model-ops",
+        "gcw-ops",
+        "gcw-product",
+        "gcw-qa",
+        "gcw-security",
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "git-workflow-detailed",
+      "pi_dir": "integrations/pi/skills/git-workflow-detailed/",
+      "source": "skills-canonical/git-workflow-detailed.SKILL.md",
+      "consumers": [
+        "gcw-gitops",
+        "gcw-ops"
+      ]
+    },
+    {
+      "name": "model-routing",
+      "pi_dir": "integrations/pi/skills/model-routing/",
+      "source": "skills-canonical/model-routing.SKILL.md",
+      "consumers": [
+        "gcw-agent-architect",
+        "gcw-code-review",
+        "gcw-concierge",
+        "gcw-design",
+        "gcw-engineering",
+        "gcw-executor",
+        "gcw-frontend",
+        "gcw-gitops",
+        "gcw-ml",
+        "gcw-model-ops",
+        "gcw-ops",
+        "gcw-product",
+        "gcw-qa",
+        "gcw-research",
+        "gcw-security",
+        "gcw-techwriter",
+        "gcw-troubleshoot"
+      ]
+    },
+    {
+      "name": "project-management",
+      "pi_dir": "integrations/pi/skills/project-management/",
+      "source": "skills-canonical/project-management.SKILL.md",
+      "consumers": [
+        "gcw-engineering"
+      ]
+    },
+    {
+      "name": "release-notes",
+      "pi_dir": "integrations/pi/skills/release-notes/",
+      "source": "skills-canonical/release-notes.SKILL.md",
+      "consumers": [
+        "gcw-gitops"
+      ]
+    },
+    {
+      "name": "response-style-examples",
+      "pi_dir": "integrations/pi/skills/response-style-examples/",
+      "source": "skills-canonical/response-style-examples.SKILL.md",
+      "consumers": [
+        "gcw-concierge"
+      ]
+    },
+    {
+      "name": "self-verify-before-report",
+      "pi_dir": "integrations/pi/skills/self-verify-before-report/",
+      "source": "skills-canonical/self-verify-before-report.SKILL.md",
+      "consumers": [
+        "gcw-agent-architect",
+        "gcw-concierge",
+        "gcw-design",
+        "gcw-docs",
+        "gcw-engineering",
+        "gcw-executor",
+        "gcw-frontend",
+        "gcw-gitops",
+        "gcw-ml",
+        "gcw-model-ops",
+        "gcw-ops",
+        "gcw-product",
+        "gcw-qa",
+        "gcw-security",
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "shadow-sync",
+      "pi_dir": "integrations/pi/skills/shadow-sync/",
+      "source": "skills-canonical/shadow-sync.SKILL.md",
+      "consumers": [
+        "gcw-agent-architect",
+        "gcw-design",
+        "gcw-docs",
+        "gcw-engineering",
+        "gcw-frontend",
+        "gcw-gitops",
+        "gcw-ops",
+        "gcw-product",
+        "gcw-qa",
+        "gcw-security",
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "team-workflow-protocol",
+      "pi_dir": "integrations/pi/skills/team-workflow-protocol/",
+      "source": "skills-canonical/team-workflow-protocol.SKILL.md",
+      "consumers": [
+        "gcw-agent-architect",
+        "gcw-code-review",
+        "gcw-concierge",
+        "gcw-design",
+        "gcw-docs",
+        "gcw-engineering",
+        "gcw-executor",
+        "gcw-frontend",
+        "gcw-gitops",
+        "gcw-ml",
+        "gcw-model-ops",
+        "gcw-ops",
+        "gcw-product",
+        "gcw-qa",
+        "gcw-research",
+        "gcw-security",
+        "gcw-session",
+        "gcw-techwriter",
+        "gcw-troubleshoot"
+      ]
+    },
+    {
+      "name": "terminal-safety-examples",
+      "pi_dir": "integrations/pi/skills/terminal-safety-examples/",
+      "source": "skills-canonical/terminal-safety-examples.SKILL.md",
+      "consumers": [
+        "gcw-concierge"
+      ]
+    },
+    {
+      "name": "user-profile",
+      "pi_dir": "integrations/pi/skills/user-profile/",
+      "source": "skills-canonical/user-profile.SKILL.md",
+      "consumers": [
+        "gcw-product"
+      ]
+    },
+    {
+      "name": "agent-authoring",
+      "pi_dir": "integrations/pi/skills/agent-authoring/",
+      "source": "plugins/gcw-agent-architect/skills/agent-authoring/",
+      "consumers": [
+        "gcw-agent-architect"
+      ]
+    },
+    {
+      "name": "agent-e2e-validation",
+      "pi_dir": "integrations/pi/skills/agent-e2e-validation/",
+      "source": "plugins/gcw-agent-architect/skills/agent-e2e-validation/",
+      "consumers": [
+        "gcw-agent-architect"
+      ]
+    },
+    {
+      "name": "instruction-authoring",
+      "pi_dir": "integrations/pi/skills/instruction-authoring/",
+      "source": "plugins/gcw-agent-architect/skills/instruction-authoring/",
+      "consumers": [
+        "gcw-agent-architect"
+      ]
+    },
+    {
+      "name": "path-scoped-rules",
+      "pi_dir": "integrations/pi/skills/path-scoped-rules/",
+      "source": "plugins/gcw-agent-architect/skills/path-scoped-rules/",
+      "consumers": [
+        "gcw-agent-architect"
+      ]
+    },
+    {
+      "name": "skill-authoring",
+      "pi_dir": "integrations/pi/skills/skill-authoring/",
+      "source": "plugins/gcw-agent-architect/skills/skill-authoring/",
+      "consumers": [
+        "gcw-agent-architect"
+      ]
+    },
+    {
+      "name": "clean-architecture-rules",
+      "pi_dir": "integrations/pi/skills/clean-architecture-rules/",
+      "source": "plugins/gcw-code-review/skills/clean-architecture-rules/",
+      "consumers": [
+        "gcw-code-review"
+      ]
+    },
+    {
+      "name": "code-review-core",
+      "pi_dir": "integrations/pi/skills/code-review-core/",
+      "source": "plugins/gcw-code-review/skills/code-review-core/",
+      "consumers": [
+        "gcw-code-review"
+      ]
+    },
+    {
+      "name": "cr-iteration-control",
+      "pi_dir": "integrations/pi/skills/cr-iteration-control/",
+      "source": "plugins/gcw-code-review/skills/cr-iteration-control/",
+      "consumers": [
+        "gcw-code-review"
+      ]
+    },
+    {
+      "name": "findings-schema",
+      "pi_dir": "integrations/pi/skills/findings-schema/",
+      "source": "plugins/gcw-code-review/skills/findings-schema/",
+      "consumers": [
+        "gcw-code-review"
+      ]
+    },
+    {
+      "name": "iteration-control",
+      "pi_dir": "integrations/pi/skills/iteration-control/",
+      "source": "plugins/gcw-code-review/skills/iteration-control/",
+      "consumers": [
+        "gcw-code-review"
+      ]
+    },
+    {
+      "name": "merge-conflict-resolver",
+      "pi_dir": "integrations/pi/skills/merge-conflict-resolver/",
+      "source": "plugins/gcw-code-review/skills/merge-conflict-resolver/",
+      "consumers": [
+        "gcw-code-review"
+      ]
+    },
+    {
+      "name": "refactor-triage",
+      "pi_dir": "integrations/pi/skills/refactor-triage/",
+      "source": "plugins/gcw-code-review/skills/refactor-triage/",
+      "consumers": [
+        "gcw-code-review"
+      ]
+    },
+    {
+      "name": "stack-profile",
+      "pi_dir": "integrations/pi/skills/stack-profile/",
+      "source": "plugins/gcw-code-review/skills/stack-profile/",
+      "consumers": [
+        "gcw-code-review"
+      ]
+    },
+    {
+      "name": "architectural-committee",
+      "pi_dir": "integrations/pi/skills/architectural-committee/",
+      "source": "plugins/gcw-concierge/skills/architectural-committee/",
+      "consumers": [
+        "gcw-concierge"
+      ]
+    },
+    {
+      "name": "3d-animation-pipeline",
+      "pi_dir": "integrations/pi/skills/3d-animation-pipeline/",
+      "source": "plugins/gcw-design/skills/3d-animation-pipeline/",
+      "consumers": [
+        "gcw-design"
+      ]
+    },
+    {
+      "name": "3d-art-pipeline",
+      "pi_dir": "integrations/pi/skills/3d-art-pipeline/",
+      "source": "plugins/gcw-design/skills/3d-art-pipeline/",
+      "consumers": [
+        "gcw-design"
+      ]
+    },
+    {
+      "name": "design-blueprint",
+      "pi_dir": "integrations/pi/skills/design-blueprint/",
+      "source": "plugins/gcw-design/skills/design-blueprint/",
+      "consumers": [
+        "gcw-design"
+      ]
+    },
+    {
+      "name": "design-direction",
+      "pi_dir": "integrations/pi/skills/design-direction/",
+      "source": "plugins/gcw-design/skills/design-direction/",
+      "consumers": [
+        "gcw-design"
+      ]
+    },
+    {
+      "name": "design-interview",
+      "pi_dir": "integrations/pi/skills/design-interview/",
+      "source": "plugins/gcw-design/skills/design-interview/",
+      "consumers": [
+        "gcw-design"
+      ]
+    },
+    {
+      "name": "motion-choreography",
+      "pi_dir": "integrations/pi/skills/motion-choreography/",
+      "source": "plugins/gcw-design/skills/motion-choreography/",
+      "consumers": [
+        "gcw-design"
+      ]
+    },
+    {
+      "name": "redesign-protocol",
+      "pi_dir": "integrations/pi/skills/redesign-protocol/",
+      "source": "plugins/gcw-design/skills/redesign-protocol/",
+      "consumers": [
+        "gcw-design"
+      ]
+    },
+    {
+      "name": "ui-visual-review",
+      "pi_dir": "integrations/pi/skills/ui-visual-review/",
+      "source": "plugins/gcw-design/skills/ui-visual-review/",
+      "consumers": [
+        "gcw-design"
+      ]
+    },
+    {
+      "name": "ux-copy",
+      "pi_dir": "integrations/pi/skills/ux-copy/",
+      "source": "plugins/gcw-design/skills/ux-copy/",
+      "consumers": [
+        "gcw-design"
+      ]
+    },
+    {
+      "name": "ux-heuristics",
+      "pi_dir": "integrations/pi/skills/ux-heuristics/",
+      "source": "plugins/gcw-design/skills/ux-heuristics/",
+      "consumers": [
+        "gcw-design"
+      ]
+    },
+    {
+      "name": "api-helper",
+      "pi_dir": "integrations/pi/skills/api-helper/",
+      "source": "plugins/gcw-docs/skills/api-helper/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "diagram-authoring",
+      "pi_dir": "integrations/pi/skills/diagram-authoring/",
+      "source": "plugins/gcw-docs/skills/diagram-authoring/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "discovery-interview",
+      "pi_dir": "integrations/pi/skills/discovery-interview/",
+      "source": "plugins/gcw-docs/skills/discovery-interview/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "docs-core",
+      "pi_dir": "integrations/pi/skills/docs-core/",
+      "source": "plugins/gcw-docs/skills/docs-core/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "docs-style-guide",
+      "pi_dir": "integrations/pi/skills/docs-style-guide/",
+      "source": "plugins/gcw-docs/skills/docs-style-guide/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "frontend-designer",
+      "pi_dir": "integrations/pi/skills/frontend-designer/",
+      "source": "plugins/gcw-docs/skills/frontend-designer/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "gcw-skill-creator",
+      "pi_dir": "integrations/pi/skills/gcw-skill-creator/",
+      "source": "plugins/gcw-docs/skills/gcw-skill-creator/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "github-repo-skill",
+      "pi_dir": "integrations/pi/skills/github-repo-skill/",
+      "source": "plugins/gcw-docs/skills/github-repo-skill/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "latex-document",
+      "pi_dir": "integrations/pi/skills/latex-document/",
+      "source": "plugins/gcw-docs/skills/latex-document/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "markdown-authoring",
+      "pi_dir": "integrations/pi/skills/markdown-authoring/",
+      "source": "plugins/gcw-docs/skills/markdown-authoring/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "marketing-pack",
+      "pi_dir": "integrations/pi/skills/marketing-pack/",
+      "source": "plugins/gcw-docs/skills/marketing-pack/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "mcp-builder",
+      "pi_dir": "integrations/pi/skills/mcp-builder/",
+      "source": "plugins/gcw-docs/skills/mcp-builder/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "notebook-skill",
+      "pi_dir": "integrations/pi/skills/notebook-skill/",
+      "source": "plugins/gcw-docs/skills/notebook-skill/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "pdf-export",
+      "pi_dir": "integrations/pi/skills/pdf-export/",
+      "source": "plugins/gcw-docs/skills/pdf-export/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "project-profile",
+      "pi_dir": "integrations/pi/skills/project-profile/",
+      "source": "plugins/gcw-docs/skills/project-profile/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "superpowers",
+      "pi_dir": "integrations/pi/skills/superpowers/",
+      "source": "plugins/gcw-docs/skills/superpowers/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "web-scraper",
+      "pi_dir": "integrations/pi/skills/web-scraper/",
+      "source": "plugins/gcw-docs/skills/web-scraper/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "webapp-testing",
+      "pi_dir": "integrations/pi/skills/webapp-testing/",
+      "source": "plugins/gcw-docs/skills/webapp-testing/",
+      "consumers": [
+        "gcw-docs"
+      ]
+    },
+    {
+      "name": "a11y-audit",
+      "pi_dir": "integrations/pi/skills/a11y-audit/",
+      "source": "plugins/gcw-engineering/skills/a11y-audit/",
+      "consumers": [
+        "gcw-engineering"
+      ]
+    },
+    {
+      "name": "task-assignment",
+      "pi_dir": "integrations/pi/skills/task-assignment/",
+      "source": "plugins/gcw-engineering/skills/task-assignment/",
+      "consumers": [
+        "gcw-engineering"
+      ]
+    },
+    {
+      "name": "task-breakdown",
+      "pi_dir": "integrations/pi/skills/task-breakdown/",
+      "source": "plugins/gcw-engineering/skills/task-breakdown/",
+      "consumers": [
+        "gcw-engineering"
+      ]
+    },
+    {
+      "name": "task-tracking",
+      "pi_dir": "integrations/pi/skills/task-tracking/",
+      "source": "plugins/gcw-engineering/skills/task-tracking/",
+      "consumers": [
+        "gcw-engineering"
+      ]
+    },
+    {
+      "name": "executor-core",
+      "pi_dir": "integrations/pi/skills/executor-core/",
+      "source": "plugins/gcw-executor/skills/executor-core/",
+      "consumers": [
+        "gcw-executor"
+      ]
+    },
+    {
+      "name": "executor-pre-analysis",
+      "pi_dir": "integrations/pi/skills/executor-pre-analysis/",
+      "source": "plugins/gcw-executor/skills/executor-pre-analysis/",
+      "consumers": [
+        "gcw-executor"
+      ]
+    },
+    {
+      "name": "follow-instructions",
+      "pi_dir": "integrations/pi/skills/follow-instructions/",
+      "source": "plugins/gcw-executor/skills/follow-instructions/",
+      "consumers": [
+        "gcw-executor"
+      ]
+    },
+    {
+      "name": "user-simulation",
+      "pi_dir": "integrations/pi/skills/user-simulation/",
+      "source": "plugins/gcw-executor/skills/user-simulation/",
+      "consumers": [
+        "gcw-executor"
+      ]
+    },
+    {
+      "name": "assets-iconography",
+      "pi_dir": "integrations/pi/skills/assets-iconography/",
+      "source": "plugins/gcw-frontend/skills/assets-iconography/",
+      "consumers": [
+        "gcw-frontend"
+      ]
+    },
+    {
+      "name": "design-tokens",
+      "pi_dir": "integrations/pi/skills/design-tokens/",
+      "source": "plugins/gcw-frontend/skills/design-tokens/",
+      "consumers": [
+        "gcw-frontend"
+      ]
+    },
+    {
+      "name": "frontend-perf-budget",
+      "pi_dir": "integrations/pi/skills/frontend-perf-budget/",
+      "source": "plugins/gcw-frontend/skills/frontend-perf-budget/",
+      "consumers": [
+        "gcw-frontend"
+      ]
+    },
+    {
+      "name": "responsive-review",
+      "pi_dir": "integrations/pi/skills/responsive-review/",
+      "source": "plugins/gcw-frontend/skills/responsive-review/",
+      "consumers": [
+        "gcw-frontend"
+      ]
+    },
+    {
+      "name": "dataset-engineering",
+      "pi_dir": "integrations/pi/skills/dataset-engineering/",
+      "source": "plugins/gcw-ml/skills/dataset-engineering/",
+      "consumers": [
+        "gcw-ml"
+      ]
+    },
+    {
+      "name": "fine-tuning-playbook",
+      "pi_dir": "integrations/pi/skills/fine-tuning-playbook/",
+      "source": "plugins/gcw-ml/skills/fine-tuning-playbook/",
+      "consumers": [
+        "gcw-ml"
+      ]
+    },
+    {
+      "name": "ml-evaluation",
+      "pi_dir": "integrations/pi/skills/ml-evaluation/",
+      "source": "plugins/gcw-ml/skills/ml-evaluation/",
+      "consumers": [
+        "gcw-ml"
+      ]
+    },
+    {
+      "name": "ml-methodology-committee",
+      "pi_dir": "integrations/pi/skills/ml-methodology-committee/",
+      "source": "plugins/gcw-ml/skills/ml-methodology-committee/",
+      "consumers": [
+        "gcw-ml"
+      ]
+    },
+    {
+      "name": "neural-from-scratch",
+      "pi_dir": "integrations/pi/skills/neural-from-scratch/",
+      "source": "plugins/gcw-ml/skills/neural-from-scratch/",
+      "consumers": [
+        "gcw-ml"
+      ]
+    },
+    {
+      "name": "model-catalog-editor",
+      "pi_dir": "integrations/pi/skills/model-catalog-editor/",
+      "source": "plugins/gcw-model-ops/skills/model-catalog-editor/",
+      "consumers": [
+        "gcw-model-ops"
+      ]
+    },
+    {
+      "name": "model-tier-resolver",
+      "pi_dir": "integrations/pi/skills/model-tier-resolver/",
+      "source": "plugins/gcw-model-ops/skills/model-tier-resolver/",
+      "consumers": [
+        "gcw-model-ops"
+      ]
+    },
+    {
+      "name": "ci-cd-pipelines",
+      "pi_dir": "integrations/pi/skills/ci-cd-pipelines/",
+      "source": "plugins/gcw-ops/skills/ci-cd-pipelines/",
+      "consumers": [
+        "gcw-ops"
+      ]
+    },
+    {
+      "name": "iac-patterns",
+      "pi_dir": "integrations/pi/skills/iac-patterns/",
+      "source": "plugins/gcw-ops/skills/iac-patterns/",
+      "consumers": [
+        "gcw-ops"
+      ]
+    },
+    {
+      "name": "incident-response",
+      "pi_dir": "integrations/pi/skills/incident-response/",
+      "source": "plugins/gcw-ops/skills/incident-response/",
+      "consumers": [
+        "gcw-ops"
+      ]
+    },
+    {
+      "name": "observability-correlation",
+      "pi_dir": "integrations/pi/skills/observability-correlation/",
+      "source": "plugins/gcw-ops/skills/observability-correlation/",
+      "consumers": [
+        "gcw-ops"
+      ]
+    },
+    {
+      "name": "slo-sli-design",
+      "pi_dir": "integrations/pi/skills/slo-sli-design/",
+      "source": "plugins/gcw-ops/skills/slo-sli-design/",
+      "consumers": [
+        "gcw-ops"
+      ]
+    },
+    {
+      "name": "ab-testing-design",
+      "pi_dir": "integrations/pi/skills/ab-testing-design/",
+      "source": "plugins/gcw-product/skills/ab-testing-design/",
+      "consumers": [
+        "gcw-product"
+      ]
+    },
+    {
+      "name": "jobs-to-be-done",
+      "pi_dir": "integrations/pi/skills/jobs-to-be-done/",
+      "source": "plugins/gcw-product/skills/jobs-to-be-done/",
+      "consumers": [
+        "gcw-product"
+      ]
+    },
+    {
+      "name": "market-validation",
+      "pi_dir": "integrations/pi/skills/market-validation/",
+      "source": "plugins/gcw-product/skills/market-validation/",
+      "consumers": [
+        "gcw-product"
+      ]
+    },
+    {
+      "name": "metrics-dashboards",
+      "pi_dir": "integrations/pi/skills/metrics-dashboards/",
+      "source": "plugins/gcw-product/skills/metrics-dashboards/",
+      "consumers": [
+        "gcw-product"
+      ]
+    },
+    {
+      "name": "project-charter",
+      "pi_dir": "integrations/pi/skills/project-charter/",
+      "source": "plugins/gcw-product/skills/project-charter/",
+      "consumers": [
+        "gcw-product"
+      ]
+    },
+    {
+      "name": "roadmap-planning",
+      "pi_dir": "integrations/pi/skills/roadmap-planning/",
+      "source": "plugins/gcw-product/skills/roadmap-planning/",
+      "consumers": [
+        "gcw-product"
+      ]
+    },
+    {
+      "name": "lint-suppression-catalogue",
+      "pi_dir": "integrations/pi/skills/lint-suppression-catalogue/",
+      "source": "plugins/gcw-qa/skills/lint-suppression-catalogue/",
+      "consumers": [
+        "gcw-qa"
+      ]
+    },
+    {
+      "name": "test-automation",
+      "pi_dir": "integrations/pi/skills/test-automation/",
+      "source": "plugins/gcw-qa/skills/test-automation/",
+      "consumers": [
+        "gcw-qa"
+      ]
+    },
+    {
+      "name": "test-strategy",
+      "pi_dir": "integrations/pi/skills/test-strategy/",
+      "source": "plugins/gcw-qa/skills/test-strategy/",
+      "consumers": [
+        "gcw-qa"
+      ]
+    },
+    {
+      "name": "query-decomposition",
+      "pi_dir": "integrations/pi/skills/query-decomposition/",
+      "source": "plugins/gcw-research/skills/query-decomposition/",
+      "consumers": [
+        "gcw-research"
+      ]
+    },
+    {
+      "name": "research-core",
+      "pi_dir": "integrations/pi/skills/research-core/",
+      "source": "plugins/gcw-research/skills/research-core/",
+      "consumers": [
+        "gcw-research"
+      ]
+    },
+    {
+      "name": "research-synthesis",
+      "pi_dir": "integrations/pi/skills/research-synthesis/",
+      "source": "plugins/gcw-research/skills/research-synthesis/",
+      "consumers": [
+        "gcw-research"
+      ]
+    },
+    {
+      "name": "source-quality",
+      "pi_dir": "integrations/pi/skills/source-quality/",
+      "source": "plugins/gcw-research/skills/source-quality/",
+      "consumers": [
+        "gcw-research"
+      ]
+    },
+    {
+      "name": "iam-review",
+      "pi_dir": "integrations/pi/skills/iam-review/",
+      "source": "plugins/gcw-security/skills/iam-review/",
+      "consumers": [
+        "gcw-security"
+      ]
+    },
+    {
+      "name": "owasp-asvs-checklist",
+      "pi_dir": "integrations/pi/skills/owasp-asvs-checklist/",
+      "source": "plugins/gcw-security/skills/owasp-asvs-checklist/",
+      "consumers": [
+        "gcw-security"
+      ]
+    },
+    {
+      "name": "secrets-hygiene",
+      "pi_dir": "integrations/pi/skills/secrets-hygiene/",
+      "source": "plugins/gcw-security/skills/secrets-hygiene/",
+      "consumers": [
+        "gcw-security"
+      ]
+    },
+    {
+      "name": "supply-chain-security",
+      "pi_dir": "integrations/pi/skills/supply-chain-security/",
+      "source": "plugins/gcw-security/skills/supply-chain-security/",
+      "consumers": [
+        "gcw-security"
+      ]
+    },
+    {
+      "name": "threat-modeling",
+      "pi_dir": "integrations/pi/skills/threat-modeling/",
+      "source": "plugins/gcw-security/skills/threat-modeling/",
+      "consumers": [
+        "gcw-security"
+      ]
+    },
+    {
+      "name": "checkpoint-format",
+      "pi_dir": "integrations/pi/skills/checkpoint-format/",
+      "source": "plugins/gcw-session/skills/checkpoint-format/",
+      "consumers": [
+        "gcw-session"
+      ]
+    },
+    {
+      "name": "handoff-format",
+      "pi_dir": "integrations/pi/skills/handoff-format/",
+      "source": "plugins/gcw-session/skills/handoff-format/",
+      "consumers": [
+        "gcw-session"
+      ]
+    },
+    {
+      "name": "owner-acceptance",
+      "pi_dir": "integrations/pi/skills/owner-acceptance/",
+      "source": "plugins/gcw-session/skills/owner-acceptance/",
+      "consumers": [
+        "gcw-session"
+      ]
+    },
+    {
+      "name": "session-bootstrap",
+      "pi_dir": "integrations/pi/skills/session-bootstrap/",
+      "source": "plugins/gcw-session/skills/session-bootstrap/",
+      "consumers": [
+        "gcw-session"
+      ]
+    },
+    {
+      "name": "session-refresh",
+      "pi_dir": "integrations/pi/skills/session-refresh/",
+      "source": "plugins/gcw-session/skills/session-refresh/",
+      "consumers": [
+        "gcw-session"
+      ]
+    },
+    {
+      "name": "session-resume",
+      "pi_dir": "integrations/pi/skills/session-resume/",
+      "source": "plugins/gcw-session/skills/session-resume/",
+      "consumers": [
+        "gcw-session"
+      ]
+    },
+    {
+      "name": "specialist-feedback",
+      "pi_dir": "integrations/pi/skills/specialist-feedback/",
+      "source": "plugins/gcw-session/skills/specialist-feedback/",
+      "consumers": [
+        "gcw-session"
+      ]
+    },
+    {
+      "name": "adr-writer",
+      "pi_dir": "integrations/pi/skills/adr-writer/",
+      "source": "plugins/gcw-techwriter/skills/adr-writer/",
+      "consumers": [
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "api-reference-writer",
+      "pi_dir": "integrations/pi/skills/api-reference-writer/",
+      "source": "plugins/gcw-techwriter/skills/api-reference-writer/",
+      "consumers": [
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "changelog-writer",
+      "pi_dir": "integrations/pi/skills/changelog-writer/",
+      "source": "plugins/gcw-techwriter/skills/changelog-writer/",
+      "consumers": [
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "report-forms",
+      "pi_dir": "integrations/pi/skills/report-forms/",
+      "source": "plugins/gcw-techwriter/skills/report-forms/",
+      "consumers": [
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "runbook-writer",
+      "pi_dir": "integrations/pi/skills/runbook-writer/",
+      "source": "plugins/gcw-techwriter/skills/runbook-writer/",
+      "consumers": [
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "task-description-writer",
+      "pi_dir": "integrations/pi/skills/task-description-writer/",
+      "source": "plugins/gcw-techwriter/skills/task-description-writer/",
+      "consumers": [
+        "gcw-techwriter"
+      ]
+    },
+    {
+      "name": "arbitration-protocol",
+      "pi_dir": "integrations/pi/skills/arbitration-protocol/",
+      "source": "plugins/gcw-troubleshoot/skills/arbitration-protocol/",
+      "consumers": [
+        "gcw-troubleshoot"
+      ]
+    },
+    {
+      "name": "debug-report-contract",
+      "pi_dir": "integrations/pi/skills/debug-report-contract/",
+      "source": "plugins/gcw-troubleshoot/skills/debug-report-contract/",
+      "consumers": [
+        "gcw-troubleshoot"
+      ]
+    },
+    {
+      "name": "escalation-routing",
+      "pi_dir": "integrations/pi/skills/escalation-routing/",
+      "source": "plugins/gcw-troubleshoot/skills/escalation-routing/",
+      "consumers": [
+        "gcw-troubleshoot"
+      ]
+    },
+    {
+      "name": "evidence-standard",
+      "pi_dir": "integrations/pi/skills/evidence-standard/",
+      "source": "plugins/gcw-troubleshoot/skills/evidence-standard/",
+      "consumers": [
+        "gcw-troubleshoot"
+      ]
+    },
+    {
+      "name": "hypothesis-framework",
+      "pi_dir": "integrations/pi/skills/hypothesis-framework/",
+      "source": "plugins/gcw-troubleshoot/skills/hypothesis-framework/",
+      "consumers": [
+        "gcw-troubleshoot"
+      ]
+    },
+    {
+      "name": "troubleshoot-core",
+      "pi_dir": "integrations/pi/skills/troubleshoot-core/",
+      "source": "plugins/gcw-troubleshoot/skills/troubleshoot-core/",
+      "consumers": [
+        "gcw-troubleshoot"
+      ]
+    },
+    {
+      "name": "ts-handoff-format",
+      "pi_dir": "integrations/pi/skills/ts-handoff-format/",
+      "source": "plugins/gcw-troubleshoot/skills/ts-handoff-format/",
+      "consumers": [
+        "gcw-troubleshoot"
+      ]
+    },
+    {
+      "name": "compaction-resilience",
+      "pi_dir": "integrations/pi/skills/compaction-resilience/",
+      "source": "plugins/gcw-vesma/skills/compaction-resilience/",
+      "consumers": [
+        "gcw-vesma"
+      ]
+    },
+    {
+      "name": "context-compression",
+      "pi_dir": "integrations/pi/skills/context-compression/",
+      "source": "plugins/gcw-vesma/skills/context-compression/",
+      "consumers": [
+        "gcw-vesma"
+      ]
+    }
+  ],
+  "mode": "install"
+}

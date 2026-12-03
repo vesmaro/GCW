@@ -1,0 +1,33 @@
+{
+  "id": "gcw-agent-architect",
+  "name": "GCW: Agent Architect",
+  "version": "0.6.0",
+  "plugin": "gcw-agent-architect",
+  "agent_file": "agents/agent-architect.agent.md",
+  "description": "(GCW) Senior architect for GCW agents, skills, instructions and prompts. Authors new agents to professional standard, edits global or per-agent rules, refactors plugins, and audits frontmatter contracts (model_tier, tool_profile, user-invocable, applyTo). Use when adding/editing any *.agent.md, SKILL.md, *.instructions.md or plugin.json.",
+  "model_tier": "flagship",
+  "tool_profile": "orchestrator",
+  "capabilities": [
+    "architecture-review",
+    "model-management"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-concierge",
+      "gcw-docs-writer",
+      "gcw-model-manager",
+      "gcw-senior-security-engineer",
+      "gcw-sre-devops",
+      "gcw-tech-lead",
+      "gcw-tech-writer"
+    ],
+    "routing_keywords": [
+      "agents",
+      "instructions",
+      "prompts",
+      "authors",
+      "professional"
+    ]
+  },
+  "tags": []
+}

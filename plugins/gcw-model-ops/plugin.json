@@ -1,0 +1,25 @@
+{
+  "name": "gcw-model-ops",
+  "displayName": "🧠 Model Ops",
+  "description": "GCW · Model Manager: tier-based model orchestration. Reads/edits models.yaml, resolves model_tier in agent frontmatter, performs global model swaps (e.g. \"replace Sonnet 4.6 with Sonnet 4.7 in tier-strong\").",
+  "version": "0.1.0",
+  "author": "GCW",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "gcw-tool-profiles",
+    "gcw-team-directory",
+    "team-workflow-protocol",
+    "competency-matrix",
+    "model-tier-resolver",
+    "model-catalog-editor",
+    "clarifying-questions",
+    "model-routing",
+    "feedback-report",
+    "self-verify-before-report"
+  ],
+  "agents": [
+    "model-manager"
+  ],
+  "recommends": []
+}

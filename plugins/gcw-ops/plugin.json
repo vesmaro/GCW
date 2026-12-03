@@ -1,0 +1,34 @@
+{
+  "name": "gcw-ops",
+  "displayName": "🚀 SRE / DevOps",
+  "description": "GCW · SRE/DevOps engineer: CI/CD, IaC, observability (logs/metrics/traces), SLO/SLI, incident response, deployment, container/cluster ops.",
+  "version": "0.1.0",
+  "author": "GCW",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "gcw-tool-profiles",
+    "gcw-team-directory",
+    "team-workflow-protocol",
+    "competency-matrix",
+    "ci-cd-pipelines",
+    "iac-patterns",
+    "observability-correlation",
+    "slo-sli-design",
+    "incident-response",
+    "git-workflow-detailed",
+    "clarifying-questions",
+    "model-routing",
+    "feedback-report",
+    "shadow-sync",
+    "self-verify-before-report"
+  ],
+  "agents": [
+    "sre-devops"
+  ],
+  "recommends": [
+    "gcw-engineering",
+    "gcw-security",
+    "gcw-troubleshoot"
+  ]
+}

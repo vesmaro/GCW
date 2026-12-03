@@ -1,0 +1,471 @@
+.PHONY: help list list-installed install-all uninstall-all install-skills install-agents install-instructions install-skill uninstall-skill install-agent uninstall-agent install-plugin uninstall-plugin interactive lint lint-docs audit-markdown health-check agent-test update test install-deps artifacts-dir verify-log test-log sync-check cleanup-extensions release-preflight model-manager sync-shared-skills registry docs-regen docs-check install-zcode uninstall-zcode list-zcode verify-zcode pi-build pi-install pi-link pi-uninstall pi-list pi-verify pi-clean pi-render-check hermes-status build-vscode-plugin verify-vscode-plugin vscode-plugin-rules-probe pi-connect-project verify-gates lock-fresh diff-gate public-plan public-sync public-publish public-disable public-check
+
+PY  := python3
+PIP := $(PY) -m pip
+
+SKILL ?= discovery-interview
+AGENT ?= feature-implementation
+PLUGIN ?= gcw-docs
+TARGET ?= global
+WORKSPACE ?=
+BACKUP ?=
+DRY_RUN ?=
+# Pass OVERWRITE=1 to let single installs replace an already-installed file
+# (same flag as the installer's --overwrite; without it install-agent exits 2
+# with "Already installed").
+OVERWRITE ?=
+ARTIFACTS_DIR ?= artifacts
+# zcode integration (integrations/zcode/install_zcode.py): storage root of the box where
+# zcode runs. Leave empty to use ~/.zcode of the invoking user.
+#
+# NOTE (installer-home-hardening, 2026-11-10): pass integration vars ONLY in
+# command form — `make install-zcode ZCODE_HOME=dir`. A prefix/export form
+# (`ZCODE_HOME=dir make ...`) never reaches the installer on this machine:
+# the `make` first on PATH is a distrobox_binary shim (~/.local/bin/make)
+# that re-execs /usr/bin/make inside a distrobox container, and prefix
+# environment does not survive the container hop (verified: /usr/bin/make
+# honors `V=x make`, the shim drops it). The Makefile forwarding below is
+# therefore correct — the limitation is environmental, not a Makefile
+# defect. Both deploy targets additionally FAIL FAST when $HOME is
+# ambiguous (several distrobox homes carry profiles) and no explicit path
+# was given — nothing is written in that case.
+ZCODE_HOME ?=
+# pi integration (integrations/pi/install.sh): target dir for Pi user agents+skills.
+# Leave empty to use ~/.agents of the invoking user.
+PI_AGENTS_DIR ?=
+# pi integration: the Pi agent directory that owns the global AGENTS.md
+# canon core. Leave empty to use ~/.pi/agent of the invoking user.
+PI_AGENT_DIR ?=
+FORCE ?=
+GCW_REPO_CANONICAL ?= $(abspath $(lastword $(MAKEFILE_LIST))/..)
+
+WORKSPACE_ARG := $(if $(WORKSPACE),--workspace-path $(WORKSPACE),)
+BACKUP_ARG := $(if $(BACKUP),--backup,)
+DRY_RUN_ARG := $(if $(DRY_RUN),--dry-run,)
+OVERWRITE_ARG := $(if $(OVERWRITE),--overwrite,)
+ZCODE_HOME_ARG := $(if $(ZCODE_HOME),--zcode-home $(ZCODE_HOME),)
+ZCODE_FORCE_ARG := $(if $(FORCE),--force,)
+PI_AGENTS_ARG := $(if $(PI_AGENTS_DIR),PI_AGENTS_DIR=$(PI_AGENTS_DIR),)
+PI_AGENT_ARG := $(if $(PI_AGENT_DIR),PI_AGENT_DIR=$(PI_AGENT_DIR),)
+export GCW_REPO_CANONICAL
+
+help:
+	@echo "Available targets:"
+	@echo "  make list               - list available skills and agents in repo"
+	@echo "  make list-installed     - list installed skills/agents in user profile"
+	@echo "  make install-all        - install all skills and agents to user profile (~/.copilot)"
+	@echo "  make install-skills     - install only all skills"
+	@echo "  make install-agents     - install only all agents"
+	@echo "  make install-instructions - install only all global instructions"
+	@echo "  make uninstall-all      - remove all installed skills and agents from user profile"
+	@echo "  make install-skill SKILL=name TARGET=global|workspace [WORKSPACE=/path] [DRY_RUN=1]"
+	@echo "  make install-agent AGENT=name TARGET=global|workspace [WORKSPACE=/path] [DRY_RUN=1] [OVERWRITE=1]"
+	@echo "  make install-plugin PLUGIN=name TARGET=global|workspace [WORKSPACE=/path] [DRY_RUN=1]"
+	@echo "  make update [BACKUP=1] [DRY_RUN=1]  - sync installed files with repo (checksum compare)"
+	@echo "  make interactive        - run interactive installer"
+	@echo "  make lint               - quick syntax check for scripts"
+	@echo "  make lint-docs          - check Markdown files for common issues"
+	@echo "  make audit-markdown     - authoritative markdown audit (CRITICAL/HIGH/MEDIUM)"
+	@echo "  make verify             - verify repo integrity (manifests, skills, agents, links, lock freshness, public-readiness blocklist)"
+	@echo "  make health-check       - check installed agents for canonical VS Code tool names"
+	@echo "  make agent-test         - full mechanical test: instructions + agents + skills + verify"
+	@echo "  make test               - run pytest test suite (auto-installs deps if missing)"
+	@echo "  make verify-log         - run verify and save log to artifacts/verify.txt"
+	@echo "  make test-log           - run tests and save log to artifacts/test.txt"
+	@echo "  make install-deps       - install dev dependencies (pytest, jsonschema)"
+	@echo "  make sync-check         - check if installed customizations match repo"
+	@echo "  make compliance-ring [PROBES=R-02,R-03] - run the canon compliance probe ring (live agents; diagnostics per ADR-0030; sandbox/transcripts under $(RING_BASE))"
+	@echo "  make cleanup-extensions - remove duplicate VS Code extensions"
+	@echo "  make release-preflight [VERSION=vX.Y.Z] - release-train pre-flight gate (ADR 0026): exit 0 free / 2 open train / 3 version taken / 4 freshness gate red (lint-docs or pi-mirror)"
+	@echo "  make model-manager      - launch interactive GCW model catalog manager"
+	@echo "  make registry           - generate docs/en/registry/{agents,skills,instructions}.md"
+	@echo "Integrations (each lives under integrations/<name>/):"
+	@echo "  make install-zcode ZCODE_HOME=dir [FORCE=1] - deploy GCW into a zcode profile (command form only, see Makefile note)"
+	@echo "  make uninstall-zcode ZCODE_HOME=dir - remove GCW-owned files from zcode"
+	@echo "  make list-zcode [ZCODE_HOME=dir]      - list GCW-owned files in zcode"
+	@echo "  make verify-zcode [ZCODE_HOME=dir]     - check deployed zcode files vs repo"
+	@echo "  make pi-build                         - regenerate Pi bridge (integrations/pi/agents, skills) from GCW plugins"
+	@echo "  make pi-install PI_AGENTS_DIR=dir [PI_AGENT_DIR=dir] - install GCW agents+skills into Pi + canon core (command form only)"
+	@echo "  make pi-connect-project PROJECT=path  - connect a project to GCW (writes <project>/AGENTS.md bridge)"
+	@echo "  make pi-link   PI_AGENTS_DIR=dir [PI_AGENT_DIR=dir]    - install as symlinks (live edits in repo propagate to Pi)"
+	@echo "  make pi-uninstall PI_AGENTS_DIR=dir [PI_AGENT_DIR=dir] - remove only what the Pi bridge installed"
+	@echo "  make pi-list   [PI_AGENTS_DIR=dir] - show what the bridge installed + cross-check vs ~/.agents"
+	@echo "  make pi-verify                        - check integrations/pi/agents+skills in sync with GCW sources (drift)"
+	@echo "  make pi-clean                         - remove generated integrations/pi/agents and /skills"
+	@echo "  make pi-render-check                  - [Ф3] pi render parity: fresh bridge vs engine (byte-exact)"
+	@echo "  make hermes-status                    - hermes integration status (PROPOSED, not implemented)"
+	@echo "  make build-vscode-plugin              - build the VS Code marketplace plugin dist (integrations/vscode-plugin/dist, gitignored)"
+	@echo "  make verify-vscode-plugin             - freshness (--check) + structure validation of the built dist"
+	@echo "  make vscode-plugin-rules-probe        - build the LOCAL plugin-rules probe marketplace (dist-probe, gitignored; never published)"
+	@echo "Hub Ф2 CI gates (STANDALONE — wiring into the CI pipeline is a separate ratification decision, CR-033):"
+	@echo "  make verify-gates [ALLOW_PENDING=1] - [Ф2] verify gates VG-01..VG-14 over the repo (standalone; not part of make verify)"
+	@echo "  make lock-fresh [ALLOW_PENDING=1]   - [Ф2] gcw.lock freshness check (VG-14; standalone)"
+	@echo "  make diff-gate [SEED=kind:id|plugin:name|all] [PROFILE=copilot|zcode|pi] [DIFF_OUT=/tmp/path] - [Ф2] render 'what will actually install' deployment plan (standalone; output to stdout / DIFF_OUT, never committed)"
+	@echo "Public mirror (ADR 0037, docs/en/public-mirror.md — the private repository stays private):"
+	@echo "  make public-plan [REF=ref] [FAST=1] - dry run: what would be published + every gate; writes nothing"
+	@echo "  make public-sync [REF=ref] [TAG=vX.Y.Z] - gates + snapshot commit on refs/heads/public/main; never pushes"
+	@echo "  make public-publish [REF=ref] [TAG=vX.Y.Z] - sync + push to the remote, fast-forward only (the one command that leaves the machine)"
+	@echo "  make public-disable - mirror off: remove the remote and the local public/main branch"
+	@echo "  make public-check - cheap: every top-level entry is classified in public-surface.txt"
+
+list:
+	python3 scripts/manage_customizations.py list
+
+list-installed:
+	python3 scripts/manage_customizations.py list-installed
+
+install-all:
+	python3 scripts/manage_customizations.py install-all $(DRY_RUN_ARG)
+
+install-skills:
+	python3 scripts/manage_customizations.py install-skills --target $(TARGET) $(WORKSPACE_ARG) $(DRY_RUN_ARG)
+
+install-agents:
+	python3 scripts/manage_customizations.py install-agents --target $(TARGET) $(WORKSPACE_ARG) $(DRY_RUN_ARG)
+
+install-instructions:
+	python3 scripts/manage_customizations.py install-instructions --target $(TARGET) $(WORKSPACE_ARG) $(DRY_RUN_ARG)
+
+update:
+	python3 scripts/manage_customizations.py update --target $(TARGET) $(WORKSPACE_ARG) $(BACKUP_ARG) $(DRY_RUN_ARG)
+
+uninstall-all:
+	python3 scripts/manage_customizations.py uninstall-all
+
+install-skill:
+	python3 scripts/manage_customizations.py install-skill $(SKILL) --target $(TARGET) $(WORKSPACE_ARG) $(DRY_RUN_ARG)
+
+uninstall-skill:
+	python3 scripts/manage_customizations.py uninstall-skill $(SKILL) --target $(TARGET) $(WORKSPACE_ARG)
+
+install-agent:
+	python3 scripts/manage_customizations.py install-agent $(AGENT) --target $(TARGET) $(WORKSPACE_ARG) $(DRY_RUN_ARG) $(OVERWRITE_ARG)
+
+uninstall-agent:
+	python3 scripts/manage_customizations.py uninstall-agent $(AGENT) --target $(TARGET) $(WORKSPACE_ARG)
+
+install-plugin:
+	python3 scripts/manage_customizations.py install-plugin $(PLUGIN) --target $(TARGET) $(WORKSPACE_ARG) $(DRY_RUN_ARG)
+
+# ── Integrations ─────────────────────────────────────────────────────────────
+# GCW ships to multiple runtimes. Each integration lives under integrations/<name>/
+# with its own installer + docs. Common command shape per integration:
+# install / uninstall / list / verify (+ build/link/clean where the integration
+# has a separate generate step or generated artifacts).
+#
+#   copilot (native/source)  make install-all / uninstall-all / list-installed / verify
+#   zcode                    make install-zcode / uninstall-zcode / list-zcode / verify-zcode
+#   pi                       make pi-install / pi-uninstall / pi-list / pi-verify (+ pi-build/link/clean)
+#   hermes                   PROPOSED (ArchCom 2026-07-19), not implemented — make hermes-status
+#   vscode-plugin            make build-vscode-plugin / verify-vscode-plugin (+ vscode-plugin-rules-probe)
+
+# ── zcode integration (integrations/zcode/install_zcode.py) ──────────────────
+# Deploys GCW into a zcode user profile: skills (verbatim), agents
+# (Copilot→zcode translation), instruction canon (reference copies +
+# AGENTS.md managed block), prompts (slash commands). Ownership is tracked in
+# <zcode-home>/gcw/manifest.json; non-GCW files are never overwritten without FORCE=1.
+# installer-home-hardening (2026-11-10): write commands fail fast when $HOME is
+# ambiguous (several distrobox homes carry .zcode profiles) and no explicit
+# ZCODE_HOME was given — pass it in command form only (see the note above).
+
+install-zcode:
+	python3 integrations/zcode/install_zcode.py install-all $(ZCODE_HOME_ARG) $(DRY_RUN_ARG) $(ZCODE_FORCE_ARG)
+
+uninstall-zcode:
+	python3 integrations/zcode/install_zcode.py uninstall-all $(ZCODE_HOME_ARG)
+
+list-zcode:
+	python3 integrations/zcode/install_zcode.py list-installed $(ZCODE_HOME_ARG)
+
+verify-zcode:
+	python3 integrations/zcode/install_zcode.py verify $(ZCODE_HOME_ARG)
+
+# ── Pi integration (integrations/pi/) ────────────────────────────────────────
+# Deploys the GCW agent/skill set into a Pi user profile as Pi-format subagent
+# agents + Pi skills so they are discoverable via `subagent({ action: "list" })`.
+# The bridge is generated by integrations/pi/build-bridge.py from the canonical
+# GCW plugins (no manual edits to integrations/pi/agents or integrations/pi/skills
+# — regenerate). Ownership is tracked in integrations/pi/installed.json for clean uninstall.
+# installer-home-hardening (2026-11-10): PI_AGENT_DIR (canon core home) is now a
+# first-class Makefile variable passed through to install.sh; write targets fail
+# fast on ambiguous $HOME unless PI_AGENTS_DIR (+PI_AGENT_DIR) are explicit —
+# command form only (see the note at ZCODE_HOME above).
+
+pi-build:
+	@echo "🔧 Regenerating Pi bridge from GCW plugins..."
+	@python3 integrations/pi/build-bridge.py
+	@echo "✓ Pi bridge regenerated (integrations/pi/agents, integrations/pi/skills, integrations/pi/manifest.json)."
+
+pi-install:
+	@$(PI_AGENTS_ARG) $(PI_AGENT_ARG) bash integrations/pi/install.sh
+	@echo "✓ Agents+skills installed; GCW canon core written to Pi global AGENTS.md (PI_AGENT_DIR=$${PI_AGENT_DIR:-$$HOME/.pi/agent})."
+
+# One-step connection of an ARBITRARY project to the GCW agent system:
+# writes a marker-bounded canon pointer + profile map into <project>/AGENTS.md.
+pi-connect-project:
+	@test -n "$(PROJECT)" || { echo "usage: make pi-connect-project PROJECT=/absolute/path/to/project"; exit 2; }
+	@bash integrations/pi/install.sh --connect-project "$(PROJECT)"
+
+pi-link:
+	@$(PI_AGENTS_ARG) $(PI_AGENT_ARG) bash integrations/pi/install.sh --link
+
+pi-uninstall:
+	@$(PI_AGENTS_ARG) $(PI_AGENT_ARG) bash integrations/pi/install.sh --uninstall
+
+pi-list:
+	@$(PI_AGENTS_ARG) bash integrations/pi/install.sh --list
+
+pi-verify:
+	@echo "Checking Pi bridge drift (regenerate + compare to committed)..."
+	@python3 integrations/pi/build-bridge.py >/dev/null 2>&1
+	@git diff --quiet -- integrations/pi/agents integrations/pi/skills integrations/pi/manifest.json && echo "✓ integrations/pi/agents, skills, manifest.json in sync with last commit" || { echo "⚠ Pi bridge has uncommitted drift vs committed copy — run 'make pi-build' and commit"; exit 1; }
+	@echo "Checking install.sh ..."
+	@bash integrations/pi/install.sh --dry-run >/dev/null && echo "✓ install.sh dry-run OK"
+
+pi-clean:
+	@echo "Removing generated integrations/pi/agents and integrations/pi/skills..."
+	rm -rf integrations/pi/agents integrations/pi/skills
+	@echo "✓ Cleaned. Run 'make pi-build' to regenerate."
+
+# [Ф3] pi render parity: the fresh legacy bridge render vs the engine pi
+# profile render, byte-compared in temp dirs (nothing written to the tree).
+# This is the post-decommit render oracle — the committed-copy drift check
+# the legacy pi-verify target used to do is void now that the generated
+# integrations/pi artifacts are out of git.
+pi-render-check:
+	@echo "🔧 Checking pi render parity (fresh bridge vs engine)..."
+	@$(PY) scripts/pi_render_check.py
+
+# ── hermes integration (PROPOSED, not implemented) ────────────────────────────
+# Hermes↔VSCode cross-session integration was proposed at ArchCom 2026-07-19
+# (see integrations/hermes/README.md + proposal.md). No installer exists yet.
+
+hermes-status:
+	@echo "hermes integration: PROPOSED (ArchCom 2026-07-19), NOT implemented."
+	@echo "See integrations/hermes/README.md for the proposal, status, and what would need to be built."
+	@echo "Reference ADR: agent-platform repo, ADR-0016 (hermes ↔ IDE integration)."
+
+# ── vscode-plugin integration (integrations/vscode-plugin/build.sh) ──────────
+# Builds a self-contained VS Code agent-plugin marketplace distribution into
+# integrations/vscode-plugin/dist/ (gitignored): plugins/gcw + .github/plugin/
+# marketplace index, Claude Code spec manifests. Agents are translated by the
+# engine translator (model_tier→model, tool_profile→tools) and then made
+# portable by the policy in validate.py (GCW-internal keys dropped, non-portable
+# model pins dropped in the public build; GCW_PLUGIN_KEEP_MODELS=1 = private
+# build); version tracks the latest released CHANGELOG version.
+# verify = --check freshness + validate.py.
+
+build-vscode-plugin:
+	bash integrations/vscode-plugin/build.sh
+
+verify-vscode-plugin:
+	bash integrations/vscode-plugin/build.sh --check
+	python3 integrations/vscode-plugin/validate.py
+
+# Local experiment, never published: the legacy Copilot plugin format has no
+# documented folder for custom instructions (Agent Plugins 1.0 has one). The
+# probe builds a tiny marketplace — one harmless rule per candidate location,
+# each with its own token — into integrations/vscode-plugin/dist-probe/
+# (gitignored) and prints the 30-second check. Procedure and the reading of
+# the answer: dist-probe/README.md.
+vscode-plugin-rules-probe:
+	$(PY) integrations/vscode-plugin/probe_rules.py
+
+uninstall-plugin:
+	python3 scripts/manage_customizations.py uninstall-plugin $(PLUGIN) --target $(TARGET) $(WORKSPACE_ARG)
+
+interactive:
+	python3 scripts/manage_customizations.py interactive
+
+lint:
+	python3 -m py_compile scripts/manage_customizations.py || true
+
+lint-docs:
+	@echo "Checking Markdown files..."
+	python3 scripts/lint-markdown.py
+
+audit-markdown:
+	@echo "Running authoritative markdown audit..."
+	@python3 scripts/audit-markdown.py
+
+# ── Dev dependency check ─────────────────────────────────────────────────────
+# If a required module is missing, auto-install from requirements-dev.txt.
+# Uses --user flag so it works in containers, venvs, and native environments.
+
+install-deps:
+	@echo "Installing dev dependencies..."
+	$(PIP) install --user -r requirements-dev.txt
+	@echo "✓ Done"
+
+artifacts-dir:
+	@mkdir -p $(ARTIFACTS_DIR)
+
+verify:
+	@$(PY) -c "import jsonschema" 2>/dev/null || { \
+		echo ""; \
+		echo "⚠  jsonschema not found — installing dev dependencies..."; \
+		$(PIP) install --user -r requirements-dev.txt || exit 1; \
+		echo "✓ Dependencies installed"; \
+		echo ""; \
+	}
+	$(PY) scripts/manage_customizations.py verify
+	@echo "Checking tool_profile references..."
+	@$(PY) scripts/gen_profile_matrix.py --check
+	@echo "Checking generated docs drift..."
+	@$(PY) scripts/gen_registry.py --check
+	@$(PY) scripts/gen_agent_docs.py --check
+	@echo "Checking same-name skill copy parity (issue #97)..."
+	@$(PY) scripts/check_skill_parity.py --quiet
+	@echo "Checking memory handoff (canon-free repo, pack atom namespace clean)..."
+	@$(PY) scripts/check_memory_handoff.py
+	@echo "Checking component-lock freshness (VG-14)..."
+	@$(PY) -m installer lock --check
+	@echo "Checking public-readiness blocklist (wave 78401f8c)..."
+	@$(PY) scripts/public_readiness_gate.py
+	@echo "Checking public-surface classification (ADR 0037)..."
+	@$(PY) scripts/public_mirror.py check
+
+health-check:
+	$(PY) scripts/manage_customizations.py health-check
+
+agent-test:
+	@bash scripts/agent-test-protocol.sh
+
+test:
+	@$(PY) -c "import pytest" 2>/dev/null || { \
+		echo ""; \
+		echo "⚠  pytest not found — installing dev dependencies..."; \
+		$(PIP) install --user -r requirements-dev.txt || exit 1; \
+		echo "✓ Dependencies installed"; \
+		echo ""; \
+	}
+	$(PY) -m pytest tests/ -v
+
+verify-log: artifacts-dir
+	@$(MAKE) verify 2>&1 | tee $(ARTIFACTS_DIR)/verify.txt
+
+test-log: artifacts-dir
+	@$(MAKE) test 2>&1 | tee $(ARTIFACTS_DIR)/test.txt
+
+# ── Maintenance targets ──────────────────────────────────────────────────────
+
+sync-check:
+	@bash scripts/sync-check.sh
+
+sync-shared-skills:
+	@echo "Syncing shared skills from skills-canonical/ to all plugins..."
+	python3 scripts/sync_shared_skills.py
+	@echo "✓ Shared skills synced. Run 'make verify' to confirm no drift."
+
+cleanup-extensions:
+	@bash scripts/cleanup-extensions.sh
+
+# Compliance ring (ADR-0030): fires scripted probes at live one-shot
+# headless agent sessions in disposable sandboxes and prints a plain
+# Russian scorecard. Diagnostics only — NOT part of verify/test
+# (a full run costs ~an hour of live agent time; TL runs it separately).
+# PROBES=R-02,R-03 selects a subset. Sandbox default:
+# $(RING_BASE) — transcripts 0600, canary auto-redacted, 30-day TTL.
+# HOST-SIDE ONLY: run as /usr/bin/make compliance-ring — a distrobox
+# `make` wrapper lands the process in a distrobox box where /opt/ZCode/zcode
+# does not exist. Override the CLI binary with RING_ZCODE_CLI.
+RING_BASE ?= $(HOME)/.local/state/gcw/compliance-ring
+compliance-ring:
+	@echo "  (кольцо живёт в host-домашнем каталоге рядом с /opt/ZCode — вызывай /usr/bin/make из host-окружения; distrobox-обёртка может завести процесс в бокс)"
+	/usr/bin/python3 scripts/compliance_ring/run.py --base "$(RING_BASE)" $(if $(PROBES),--probes $(PROBES),)
+
+# Release-train pre-flight gate (ADR 0026): run BEFORE any release cut.
+# Exit codes: 0 train free (prints proposed version) / 2 open train / 3 version taken.
+# VERSION=vX.Y.Z gates a specific version; without it the target prints status only.
+release-preflight:
+	python3 scripts/release_preflight.py $(if $(VERSION),--version $(VERSION),)
+
+model-manager:
+	python3 scripts/model_manager.py
+
+# ── Registry generation ─────────────────────────────────────────────────────
+
+registry:
+	@echo "🔧 Generating project registry..."
+	@python3 scripts/gen_registry.py
+	@echo "✅ Registry generated at docs/en/registry/"
+
+# ── Generated docs regeneration ─────────────────────────────────────────────
+# Single command to regenerate every auto-generated doc surface in the repo.
+# Run this after ANY change to agent / skill / instruction / tool-profile
+# sources so docs stay in sync. `make verify` checks drift via --check.
+
+docs-regen:
+	@echo "🔧 Regenerating all auto-generated docs..."
+	@python3 scripts/gen_registry.py
+	@python3 scripts/gen_profile_matrix.py
+	@python3 scripts/gen_agent_docs.py
+	@echo "✅ Regenerated: registry, tool-profile-agent-matrix, per-agent docs (EN+RU)."
+
+docs-check:
+	@echo "Checking generated docs drift..."
+	@python3 scripts/gen_registry.py --check
+	@python3 scripts/gen_profile_matrix.py --check
+	@python3 scripts/gen_agent_docs.py --check
+
+# ── Hub Ф2 CI gates (lane B, feat/hub-f2-ci) ─────────────────────────────────
+# STANDALONE (Ф2): NOT wired into `make verify` / `make test` — including
+# these targets in the CI pipeline is a separate ratification decision
+# (own-cluster CI, CR-033). Verdict sources: `python3 -m installer.verify`
+# (lane A, VG-01..08), `python3 -m installer.lock --check` (lane A, VG-14),
+# wrapper gates + lane-B metrics in scripts/gcw_ci_gates.py (VG-09 parity,
+# VG-10 canon pin, VG-11 legacy ratchet, VG-12 metrics А-1/А-2, VG-13
+# determinism, structural sweep VG-04..08).
+# Exit codes: the glue exits 0 green / 1 FAIL / 2 usage / 3 PENDING (lane A
+# entry not landed yet; ALLOW_PENDING=1 downgrades pending to pass-for-now).
+# GNU make wraps a failed recipe into rc=2 and prints the original code as
+# `make: *** Error N` — read N for the glue-level verdict.
+# diff-gate renders the deployment plan ('what will actually install') to
+# stdout and optionally DIFF_OUT (default /tmp domain) — it never writes
+# into the repo and its output is NOT committed.
+
+# SEED: kind:id | plugin:<name> | all (default all).
+# PROFILE: copilot | zcode | pi (target-layout section of the report).
+verify-gates:
+	$(PY) scripts/gcw_ci_gates.py gates $(if $(ALLOW_PENDING),--allow-pending,)
+
+lock-fresh:
+	$(PY) scripts/gcw_ci_gates.py lock-fresh $(if $(ALLOW_PENDING),--allow-pending,)
+
+diff-gate:
+	$(PY) scripts/gcw_ci_gates.py diff-gate $(if $(SEED),--seed $(SEED),) $(if $(PROFILE),--profile $(PROFILE),) $(if $(DIFF_OUT),--out $(DIFF_OUT),)
+
+# ── Public mirror (ADR 0037) ─────────────────────────────────────────────────
+# The private repository stays private; public-surface.txt decides what is
+# published. public-plan writes nothing, public-sync never pushes, and
+# public-publish is the only target that contacts the outside. RERENDER has
+# no make variable on purpose: a forced history rewrite (leak response) is
+# made with the explicit script flag — see docs/en/public-mirror.md.
+
+public-plan:
+	$(PY) scripts/public_mirror.py plan $(if $(REF),--ref $(REF),) $(if $(FAST),--fast,)
+
+public-sync:
+	$(PY) scripts/public_mirror.py sync $(if $(REF),--ref $(REF),) $(if $(TAG),--tag $(TAG),)
+
+public-publish:
+	$(PY) scripts/public_mirror.py sync --push $(if $(REF),--ref $(REF),) $(if $(TAG),--tag $(TAG),)
+
+public-disable:
+	$(PY) scripts/public_mirror.py disable
+
+public-check:
+	$(PY) scripts/public_mirror.py check
+
+# ── Ф3: release pipeline infra (dry-registered; see .ci/release-pipeline.yml)
+# [Ф3] additive convenience entries only — the job is NOT wired to triggers;
+# enabling happens after the TL E2E verdict. Fixture run publishes nothing.
+release-selftest:  ## [Ф3] pins + attach planner self-test (no network)
+	bash scripts/release/release_job.sh --self-test
+
+release-fixture:  ## [Ф3] fixture mini-release pipeline (scan/build/rehearsal/attach-plan)
+	bash scripts/release/release_job.sh --fixture $(FIXTURE_DIR) --tag $(FIXTURE_TAG) --commit $(or $(FIXTURE_COMMIT),0000000000000000000000000000000000000000)
+
+# FIXTURE_DIR default: /tmp/gcw-f3-fixture/payload (create it first — see scripts/release/README.md)
+FIXTURE_DIR ?= /tmp/gcw-f3-fixture/payload
+FIXTURE_TAG ?= v0.0.0-fixture

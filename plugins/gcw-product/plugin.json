@@ -1,0 +1,41 @@
+{
+  "name": "gcw-product",
+  "displayName": "🎯 Product",
+  "description": "GCW · Product side of the IT team: Product Architect (idea → project plan), Product Analyst (market/idea validation), Data Analyst (metrics, dashboards, cohort/A-B).",
+  "version": "0.2.0",
+  "author": "GCW",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "gcw-tool-profiles",
+    "gcw-team-directory",
+    "team-workflow-protocol",
+    "competency-matrix",
+    "discovery-interview",
+    "project-charter",
+    "roadmap-planning",
+    "market-validation",
+    "jobs-to-be-done",
+    "metrics-dashboards",
+    "ab-testing-design",
+    "clarifying-questions",
+    "model-routing",
+    "feedback-report",
+    "shadow-sync",
+    "self-verify-before-report",
+    "user-profile"
+  ],
+  "agents": [
+    "product-manager",
+    "product-architect",
+    "analytics-lead",
+    "data-analyst",
+    "user-advocate",
+    "target-user-group"
+  ],
+  "recommends": [
+    "gcw-engineering",
+    "gcw-research",
+    "gcw-vesma"
+  ]
+}

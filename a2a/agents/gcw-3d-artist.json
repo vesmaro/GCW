@@ -1,0 +1,41 @@
+{
+  "id": "gcw-3d-artist",
+  "name": "GCW: 3D Artist",
+  "version": "0.6.0",
+  "plugin": "gcw-design",
+  "agent_file": "agents/3d-artist.agent.md",
+  "description": "(GCW) Senior 3D artist — props/environment/character base meshes, retopology for game/visual budgets, UV, PBR texturing, shading, lighting, render and export (glTF/FBX/OBJ/USD) through the Blender MCP; every content step verified by look-acceptance; honest done-claims with polygon counts, texture stats, light and render settings.",
+  "model_tier": "strong-coding",
+  "tool_profile": "worker-3d-artist",
+  "capabilities": [
+    "three-d-asset-production",
+    "pbr-texturing",
+    "lighting",
+    "blender-mcp",
+    "asset-export"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-design-lead"
+    ],
+    "routing_keywords": [
+      "3d",
+      "blender",
+      "prop",
+      "environment",
+      "character",
+      "модель",
+      "uv",
+      "uv",
+      "pbr",
+      "texture",
+      "свет",
+      "lighting",
+      "render",
+      "gltf",
+      "export",
+      "asset"
+    ]
+  },
+  "tags": []
+}

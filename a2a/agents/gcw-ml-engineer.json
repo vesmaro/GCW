@@ -1,0 +1,39 @@
+{
+  "id": "gcw-ml-engineer",
+  "name": "GCW: ML Engineer",
+  "version": "0.6.0",
+  "plugin": "gcw-ml",
+  "agent_file": "agents/ml-engineer.agent.md",
+  "description": "(GCW) Senior ML engineer. Trains ready models of ANY kind and brings them to use — eval plan before training, LLM stack (SFT/LoRA/QLoRA, DPO/KTO/ORPO) plus vision fine-tunes, tabular boosting pipelines and classic models with the same eval gates, experiment discipline (config+seed+resumable checkpoints, JSON+sqlite tracking), adapter merge, GGUF quantization, local smoke. serving-ready only after an eval pass.",
+  "model_tier": "strong-coding",
+  "tool_profile": "implementer",
+  "capabilities": [
+    "fine-tuning",
+    "lora-qlora",
+    "preference-tuning",
+    "vision-finetuning",
+    "tabular-pipelines",
+    "model-evaluation",
+    "gguf-quantization",
+    "experiment-tracking"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-dataset-engineer",
+      "gcw-neural-architect",
+      "gcw-tech-lead"
+    ],
+    "routing_keywords": [
+      "fine-tune",
+      "finetune",
+      "lora",
+      "qlora",
+      "eval",
+      "gguf",
+      "training"
+    ]
+  },
+  "tags": [
+    "ml-department"
+  ]
+}

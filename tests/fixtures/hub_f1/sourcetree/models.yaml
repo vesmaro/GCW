@@ -1,0 +1,10 @@
+# fixture model catalog (shape mirrors models.yaml)
+tiers:
+  strong-coding:
+    primary: "fixture-model-primary"
+    fallback:
+      - "fixture-model-fallback-a"
+  fast:
+    primary: "fixture-fast-model"
+    fallback:
+      - "fixture-fast-fallback"

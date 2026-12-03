@@ -1,0 +1,124 @@
+{
+  "artifact": "gcw-corpus-baseline",
+  "schema": 1,
+  "date": "2026-11-16",
+  "commit": "cc7f168963ed60f381ddaa57fd02c380d6189e41",
+  "commit_short": "cc7f168",
+  "repo_version": "v0.42.3",
+  "purpose": "Pre-migration corpus baseline locked at cc7f168 before the installer-engine migration (hub-architecture epic, phase F0 per archcom contract section 4; ADR-0033). Later phases (F2 diff-gate, migration acceptance) diff against these numbers.",
+  "method": "drafts/spec-component-v1.md section 2.1 formulas, re-executed at measurement time from the repo root; every metric carries the command that reproduces it verbatim",
+  "measured_by": "gcw-senior-system-engineer, slice E4/F0",
+  "counts": {
+    "skills_flat": {
+      "value": 17,
+      "expected": 17,
+      "meaning": "flat-form canonical skills: skills-canonical/*.SKILL.md (suffix .SKILL.md stripped gives the name)",
+      "reproduce": "ls skills-canonical/*.SKILL.md | wc -l"
+    },
+    "skills_unique": {
+      "value": 131,
+      "expected": 131,
+      "meaning": "union of skill names: flat stems + plugins/*/skills/<name>/ + integrations/pi/skills/<name>/",
+      "reproduce": "cat <(ls skills-canonical/*.SKILL.md | xargs -n1 basename | sed 's/\\.SKILL\\.md$//') <(find plugins -path '*/skills/*/SKILL.md' | awk -F'/skills/' '{split($2,a,\"/\"); print a[1]}') <(find integrations/pi/skills -name SKILL.md | awk -F'/skills/' '{split($2,a,\"/\"); print a[1]}') | sort -u | wc -l"
+    },
+    "skills_plugins_only": {
+      "value": 114,
+      "expected": 114,
+      "meaning": "unique names living only under plugins/ (canonical home there); 131 - 17 = 114: all 17 flat skills are also mirrored into plugins",
+      "reproduce": "comm -13 <(ls skills-canonical/*.SKILL.md | xargs -n1 basename | sed 's/\\.SKILL\\.md$//' | sort -u) <(find plugins -path '*/skills/*/SKILL.md' | awk -F'/skills/' '{split($2,a,\"/\"); print a[1]}' | sort -u) | wc -l"
+    },
+    "skill_copies_plugins": {
+      "value": 299,
+      "expected": 299,
+      "meaning": "SKILL.md copy files under plugins/ (per-plugin copies; the 2.3 copies/skill contract figure is computed from this)",
+      "reproduce": "find plugins -name SKILL.md | wc -l"
+    },
+    "skill_copies_pi_mirror": {
+      "value": 131,
+      "expected": 131,
+      "meaning": "SKILL.md files under integrations/pi/ (full pi-bridge mirror; NOT part of the 299 audit figure)",
+      "reproduce": "find integrations/pi -name SKILL.md | wc -l"
+    },
+    "skill_files_total": {
+      "value": 430,
+      "expected": "430 (299 + 131), plus 17 flat *.SKILL.md files counted separately",
+      "meaning": "all SKILL.md files in the repo excluding wt/ and .git/",
+      "reproduce": "find . -name 'SKILL.md' -not -path './wt/*' -not -path './.git/*' | wc -l"
+    },
+    "skill_duplicate_names_across_plugins": {
+      "value": 22,
+      "expected": 22,
+      "meaning": "skill NAMES present in the skills/ tree of more than one plugin (names, not files; byte-identity of such pairs is the parity gate's subject, scripts/check_skill_parity.py, precedent v0.39.0)",
+      "reproduce": "find plugins -path '*/skills/*/SKILL.md' | awk -F'/skills/' '{split($2,a,\"/\"); print a[1]\"\\t\"$1}' | sort -u | awk -F'\\t' '{c[$1]++} END{for(n in c) if(c[n]>1) print n}' | wc -l"
+    },
+    "instructions_global": {
+      "value": 34,
+      "expected": 34,
+      "meaning": "global instruction files .github/instructions/*.instructions.md",
+      "reproduce": "ls .github/instructions/*.instructions.md | wc -l"
+    },
+    "instructions_plugin_scope": {
+      "value": 1,
+      "expected": 1,
+      "meaning": "plugin-scoped instructions plugins/*/instructions/*.instructions.md (plugins/gcw-session/instructions/session-runtime.instructions.md)",
+      "reproduce": "find plugins -path '*/instructions/*.instructions.md' | wc -l"
+    },
+    "rules_canon_registry": {
+      "value": 50,
+      "expected": 50,
+      "meaning": "unique CR-NNN rule headers (### CR-NNN) in canon/registry.md; intersects with the parallel canon-metrics pilot session which works the same file",
+      "reproduce": "grep -oE '^### CR-[0-9]+' canon/registry.md | sort -u | wc -l"
+    },
+    "agents": {
+      "value": 46,
+      "expected": "spec section 2.2 states 47; see deviations[0]",
+      "meaning": "deployable agent files under plugins/*/agents/, stems unique (0 duplicates)",
+      "reproduce": "find plugins -path '*/agents/*.agent.md' | wc -l"
+    },
+    "agent_md_wide_glob": {
+      "value": 47,
+      "expected": 47,
+      "meaning": "all *.agent.md under plugins/ regardless of subdirectory; the wider glob additionally catches plugins/gcw-docs/templates/AGENT_TEMPLATE.agent.md (a template, not a deployable agent) — this is where the spec's 47 figure comes from",
+      "reproduce": "find plugins -name '*.agent.md' | wc -l"
+    },
+    "plugins": {
+      "value": 21,
+      "expected": 21,
+      "meaning": "plugin manifests plugins/*/plugin.json",
+      "reproduce": "find plugins -maxdepth 2 -name plugin.json | wc -l"
+    },
+    "templates": {
+      "value": 3,
+      "expected": 3,
+      "meaning": "templates/AGENT_TEMPLATE.agent.md, templates/PROJECT_PROFILE.template.md, templates/SKILL_TEMPLATE.md",
+      "reproduce": "ls templates/ | wc -l"
+    },
+    "schemas": {
+      "value": 1,
+      "expected": 1,
+      "meaning": "schemas/plugin-json.schema.json (JSON Schema draft-07)",
+      "reproduce": "ls schemas/*.schema.json | wc -l"
+    }
+  },
+  "ratios": {
+    "plugin_copies_per_skill": {
+      "value": 2.2824,
+      "expected": "2.3 (contract section 4 figure is the rounded form; spec section 2.2 states approx 2.28)",
+      "meaning": "skill_copies_plugins / skills_unique = 299 / 131",
+      "reproduce": "python3 -c \"print(round(299/131, 4))\""
+    }
+  },
+  "deviations": [
+    {
+      "metric": "agents",
+      "spec_figure": 47,
+      "formula_result": 46,
+      "explanation": "spec section 2.2 says 47 while its own section 2.1 formula (files under plugins/*/agents/) yields 46. Executing the wider glob (find plugins -name '*.agent.md') returns 47: it additionally matches plugins/gcw-docs/templates/AGENT_TEMPLATE.agent.md — a template, not a deployable agent. All 46 stems are unique (0 duplicates), matching the spec's '0 duplicates' claim. Baseline records both numbers; the deployable-agent count is 46."
+    }
+  ],
+  "notes": [
+    "Flat/plugin overlap: all 17 flat skills also have plugin copies, so the plugin-name union alone is already 131; union(flat 17, plugin-only 114) = 131 (spec section 2.2 fully confirmed).",
+    "The pi mirror (integrations/pi/skills) is a complete 131-name mirror of the union and regenerates byte-identically (determinism protocol, separate report).",
+    "Measurement performed on a clean tree: HEAD = cc7f168, only untracked drafts/ files present (drafts do not affect any counted glob)."
+  ]
+}

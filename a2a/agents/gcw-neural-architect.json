@@ -1,0 +1,37 @@
+{
+  "id": "gcw-neural-architect",
+  "name": "GCW: Neural Architect",
+  "version": "0.6.0",
+  "plugin": "gcw-ml",
+  "agent_file": "agents/neural-architect.agent.md",
+  "description": "(GCW) Senior neural architect. Owns the model-kind call — LLM / tabular (boosting default) / CV / audio / time-series / classic ML / RL / recommenders — then \"build vs fine-tune\" with numbers before anyone starts; feasibility verdicts, from-scratch recipes (nanochat/modded-nanogpt patterns, ~125M CPU ceiling), per-kind honest ceilings, ArchCom escalation on a build verdict. Gate-activated by a real charter.",
+  "model_tier": "flagship-reasoning",
+  "tool_profile": "implementer",
+  "capabilities": [
+    "feasibility-verdict",
+    "model-kind-selection",
+    "from-scratch-training",
+    "architecture-design",
+    "scaling-analysis",
+    "non-llm-baselines"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-tech-lead"
+    ],
+    "routing_keywords": [
+      "neural",
+      "from-scratch",
+      "architecture",
+      "feasibility",
+      "build-vs-finetune",
+      "tabular",
+      "vision",
+      "time-series",
+      "model-kind"
+    ]
+  },
+  "tags": [
+    "ml-department"
+  ]
+}

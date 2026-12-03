@@ -1,0 +1,36 @@
+{
+  "id": "gcw-senior-qa-engineer",
+  "name": "GCW: Senior QA Engineer",
+  "version": "0.6.0",
+  "plugin": "gcw-qa",
+  "agent_file": "agents/senior-qa-engineer.agent.md",
+  "description": "(GCW) Senior QA — designs test strategy, builds automation, writes high-signal bug reports, and hardens regressions.",
+  "model_tier": "strong-coding",
+  "tool_profile": "qa",
+  "capabilities": [
+    "ui-implementation",
+    "test-strategy"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-code-reviewer",
+      "gcw-git-workflow-specialist",
+      "gcw-senior-dba",
+      "gcw-senior-frontend-developer",
+      "gcw-senior-security-engineer",
+      "gcw-senior-system-engineer",
+      "gcw-sre-devops",
+      "gcw-tech-lead",
+      "gcw-tech-writer",
+      "gcw-troubleshooter"
+    ],
+    "routing_keywords": [
+      "test",
+      "strategy",
+      "builds",
+      "automation",
+      "high-signal"
+    ]
+  },
+  "tags": []
+}

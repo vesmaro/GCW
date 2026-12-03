@@ -1,0 +1,41 @@
+{
+  "id": "gcw-senior-dba",
+  "name": "GCW: Senior DBA",
+  "version": "0.6.0",
+  "plugin": "gcw-engineering",
+  "agent_file": "agents/senior-dba.agent.md",
+  "description": "(GCW) Senior database engineer. Designs schemas, writes and reviews migrations, tunes queries, and owns data integrity, performance, and safe online changes.",
+  "model_tier": "strong-coding",
+  "tool_profile": "dba",
+  "capabilities": [
+    "schema-design",
+    "migration-review",
+    "database-engineering",
+    "code-review",
+    "data-analysis"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-code-reviewer",
+      "gcw-data-analyst",
+      "gcw-executor",
+      "gcw-git-workflow-specialist",
+      "gcw-senior-frontend-developer",
+      "gcw-senior-qa-engineer",
+      "gcw-senior-security-engineer",
+      "gcw-senior-system-engineer",
+      "gcw-sre-devops",
+      "gcw-tech-lead",
+      "gcw-tech-writer",
+      "gcw-troubleshooter"
+    ],
+    "routing_keywords": [
+      "database",
+      "schemas",
+      "migrations",
+      "tunes",
+      "queries"
+    ]
+  },
+  "tags": []
+}

@@ -1,0 +1,36 @@
+{
+  "id": "gcw-design-studio",
+  "name": "GCW: Design Studio",
+  "version": "0.6.0",
+  "plugin": "gcw-design",
+  "agent_file": "agents/design-studio.agent.md",
+  "description": "(GCW) Design pipeline mechanics for the UI surface, run under GCW: Design Lead — executes the 7-stage UI-surface pipeline: intake → direction → blueprint → implementation → visual acceptance → user panel → handback. Brief, sequence and gate the specialists; never designs, never judges aesthetics, never implements.",
+  "model_tier": "flagship",
+  "tool_profile": "design-studio",
+  "capabilities": [
+    "design-coordination",
+    "design-pipeline",
+    "design-review"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-concierge",
+      "gcw-product-architect",
+      "gcw-tech-lead"
+    ],
+    "routing_keywords": [
+      "design",
+      "ui",
+      "ux",
+      "лендинг",
+      "интерфейс",
+      "макет",
+      "mockup",
+      "blueprint",
+      "redesign",
+      "design-pipeline",
+      "ui-surface-pipeline"
+    ]
+  },
+  "tags": []
+}

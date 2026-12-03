@@ -1,0 +1,33 @@
+{
+  "id": "gcw-docs-writer",
+  "name": "GCW: Docs Writer",
+  "version": "0.6.0",
+  "plugin": "gcw-docs",
+  "agent_file": "agents/docs-writer.agent.md",
+  "description": "(GCW) Documentation-focused senior. Produces consistent, high-quality READMEs, guides, ADRs, and technical docs. Owns doc structure, style, and bilingual EN/RU navigation when projects require it.",
+  "model_tier": "strong-writing",
+  "tool_profile": "writer",
+  "capabilities": [
+    "ui-implementation",
+    "documentation",
+    "tech-writing"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-agent-architect",
+      "gcw-product-architect",
+      "gcw-researcher",
+      "gcw-senior-system-engineer",
+      "gcw-tech-lead",
+      "gcw-tech-writer"
+    ],
+    "routing_keywords": [
+      "documentation-focused",
+      "produces",
+      "consistent",
+      "high-quality",
+      "readmes"
+    ]
+  },
+  "tags": []
+}

@@ -1,0 +1,33 @@
+{
+  "name": "gcw-security",
+  "displayName": "🔐 Security",
+  "description": "GCW · Senior Security Engineer: application security (OWASP/ASVS), threat modeling (STRIDE), SAST/DAST/SCA, secrets hygiene, supply-chain, IAM review.",
+  "version": "0.1.0",
+  "author": "GCW",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "gcw-tool-profiles",
+    "gcw-team-directory",
+    "team-workflow-protocol",
+    "competency-matrix",
+    "threat-modeling",
+    "owasp-asvs-checklist",
+    "secrets-hygiene",
+    "supply-chain-security",
+    "iam-review",
+    "clarifying-questions",
+    "model-routing",
+    "feedback-report",
+    "shadow-sync",
+    "self-verify-before-report"
+  ],
+  "agents": [
+    "senior-security-engineer"
+  ],
+  "recommends": [
+    "gcw-engineering",
+    "gcw-ops",
+    "gcw-code-review"
+  ]
+}

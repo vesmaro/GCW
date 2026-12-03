@@ -1,0 +1,32 @@
+{
+  "id": "gcw-executor",
+  "name": "GCW: Task Executor",
+  "version": "0.6.0",
+  "plugin": "gcw-executor",
+  "agent_file": "agents/executor.agent.md",
+  "description": "(GCW) Disciplined task executor that follows user instructions precisely, applies pre-analysis for high-stakes decisions, and reports back concisely.",
+  "model_tier": "fast",
+  "tool_profile": "implementer",
+  "capabilities": [
+    "data-analysis",
+    "task-execution"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-concierge",
+      "gcw-senior-dba",
+      "gcw-senior-frontend-developer",
+      "gcw-senior-system-engineer",
+      "gcw-sre-devops",
+      "gcw-tech-lead"
+    ],
+    "routing_keywords": [
+      "disciplined",
+      "task",
+      "executor",
+      "that",
+      "user"
+    ]
+  },
+  "tags": []
+}

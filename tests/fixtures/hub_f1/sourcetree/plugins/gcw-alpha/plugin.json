@@ -1,0 +1,31 @@
+{
+  "name": "gcw-alpha",
+  "displayName": "GCW Alpha (fixture)",
+  "description": "Fixture plugin: representative components of every kind.",
+  "version": "1.0.0",
+  "skills": [
+    "alpha-core",
+    "legacy-skill",
+    "mnemos-core",
+    "shared-skill",
+    "conflict-skill",
+    "canonical-skill",
+    "session-bootstrap",
+    "session-resume",
+    "session-refresh",
+    "checkpoint-format",
+    "specialist-feedback"
+  ],
+  "agents": [
+    "alpha-writer",
+    "beta-note",
+    "tech-lead",
+    "chief-of-staff",
+    "task-manager",
+    "agent-architect"
+  ],
+  "instructions": [],
+  "prompts": [
+    "alpha-run"
+  ]
+}

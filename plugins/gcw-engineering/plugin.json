@@ -1,0 +1,47 @@
+{
+  "name": "gcw-engineering",
+  "displayName": "🛠 Engineering",
+  "description": "GCW · Engineering side of the IT team: Tech Lead (team orchestrator), Senior System Engineer (architecture), Senior DBA (databases), Task Manager (delivery senior: task cutting, assignment dispatch, backlog and kanban).",
+  "version": "0.2.0",
+  "author": "GCW",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "gcw-tool-profiles",
+    "gcw-team-directory",
+    "team-workflow-protocol",
+    "project-management",
+    "competency-matrix",
+    "clean-architecture-rules",
+    "stack-profile",
+    "task-breakdown",
+    "task-assignment",
+    "task-tracking",
+    "clarifying-questions",
+    "model-routing",
+    "feedback-report",
+    "shadow-sync",
+    "self-verify-before-report",
+    "a11y-audit"
+  ],
+  "agents": [
+    "tech-lead",
+    "senior-system-engineer",
+    "senior-dba",
+    "task-manager",
+    "vision-analyst"
+  ],
+  "prompts": [
+    "gcw-tasks"
+  ],
+  "recommends": [
+    "gcw-product",
+    "gcw-frontend",
+    "gcw-qa",
+    "gcw-ops",
+    "gcw-security",
+    "gcw-code-review",
+    "gcw-troubleshoot",
+    "gcw-vesma"
+  ]
+}

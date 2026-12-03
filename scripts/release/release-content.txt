@@ -1,0 +1,29 @@
+# Release zip composition — RATIFIED allowlist (TL verdict 2026-11-24, Ф3 producer wave).
+#
+# WHAT SHIPS (top-level prefixes; everything else is stripped from the payload):
+#   skills/ agents/ instructions/   — the canonical hub sections (Ф1+)
+#   canon/                          — the canon epoch (registry + manifest pin)
+#   templates/                      — generator assets
+#   plugins/                        — plugin manifests + PRIVATE assets
+#                                     (prompts/, instructions/, templates/, …)
+#   schemas/                        — machine contracts (plugin-json, digest-manifest)
+#   models.yaml, tool-profiles.yaml — model and tool-profile data
+#   installer/                      — the engine package (the release consumer's
+#                                     code — and the manifest's digest authority)
+#
+# EXPLICITLY EXCLUDED (TL verdict): integrations/, docs/, tests/,
+# scripts/, skills-canonical/ (flat legacy), the legacy duplicate carriers
+# plugins/*/skills and plugins/*/agents, plus all dev-tree dirs.
+#
+# This file is the single composition knob; review per release until the
+# composition is codified in schemas/digest-manifest-v1.md §1.
+agents
+canon
+instructions
+installer
+models.yaml
+plugins
+schemas
+skills
+templates
+tool-profiles.yaml

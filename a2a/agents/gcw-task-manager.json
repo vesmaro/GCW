@@ -1,0 +1,34 @@
+{
+  "id": "gcw-task-manager",
+  "name": "GCW: Task Manager",
+  "version": "0.6.0",
+  "plugin": "gcw-engineering",
+  "agent_file": "agents/task-manager.agent.md",
+  "description": "(GCW) Delivery senior. Owns the engineering task store — cuts approved goals and issues into sized tasks with acceptance criteria, dispatches assignments to specialists on Tech Lead's request, tracks state, renders the kanban view and WIP picture. Task store is vesma-first (tasks as memory records, tag task:queue), filesystem YAML fallback at GCW_TASKS_DIR (default ~/.gcw/tasks). Backs the /gcw-tasks command. Does not implement and does not decide scope.",
+  "model_tier": "strong",
+  "tool_profile": "task-orchestrator",
+  "capabilities": [
+    "task-management",
+    "delivery-orchestration"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-concierge",
+      "gcw-tech-lead"
+    ],
+    "routing_keywords": [
+      "task",
+      "tasks",
+      "backlog",
+      "kanban",
+      "assignment",
+      "wip",
+      "delivery",
+      "gcw-tasks"
+    ]
+  },
+  "tags": [
+    "tasks-yaml",
+    "kanban"
+  ]
+}

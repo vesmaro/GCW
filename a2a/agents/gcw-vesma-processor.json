@@ -1,0 +1,31 @@
+{
+  "id": "gcw-vesma-processor",
+  "name": "GCW: Vesma Processor",
+  "version": "0.6.0",
+  "plugin": "gcw-vesma",
+  "agent_file": "agents/vesma-processor.agent.md",
+  "description": "(GCW) Queue monitor — status/process/backlog. Reports queue depth, vector search, backlog.",
+  "model_tier": "fast",
+  "tool_profile": "reviewer",
+  "capabilities": [
+    "memory-management"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-session-operator",
+      "gcw-sre-devops",
+      "gcw-tech-lead",
+      "gcw-vesma-curator"
+    ],
+    "routing_keywords": [
+      "queue",
+      "backlog",
+      "processor",
+      "embedding",
+      "vector search",
+      "queue depth",
+      "processing queue"
+    ]
+  },
+  "tags": []
+}

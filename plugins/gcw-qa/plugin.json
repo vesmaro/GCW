@@ -1,0 +1,36 @@
+{
+  "name": "gcw-qa",
+  "displayName": "🧪 QA",
+  "description": "GCW · Senior QA Engineer: test strategy, automation (unit/integration/e2e), quality gates, bug reports, regression hardening.",
+  "version": "0.1.0",
+  "author": "GCW",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "gcw-tool-profiles",
+    "gcw-team-directory",
+    "team-workflow-protocol",
+    "competency-matrix",
+    "test-strategy",
+    "test-automation",
+    "webapp-testing",
+    "lint-suppression-catalogue",
+    "clarifying-questions",
+    "model-routing",
+    "feedback-report",
+    "shadow-sync",
+    "self-verify-before-report"
+  ],
+  "agents": [
+    "senior-qa-engineer"
+  ],
+  "mcpServers": [
+    "playwright"
+  ],
+  "recommends": [
+    "gcw-engineering",
+    "gcw-frontend",
+    "gcw-code-review",
+    "gcw-troubleshoot"
+  ]
+}

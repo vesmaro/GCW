@@ -1,0 +1,27 @@
+{
+  "name": "gcw-research",
+  "displayName": "🔎 Research",
+  "description": "GCW · Web research orchestrator with web-scout, fact-checker, summarizer, and analyzer worker agents.",
+  "version": "0.4.0",
+  "author": "GCW",
+  "skills": [
+    "research-core",
+    "query-decomposition",
+    "source-quality",
+    "research-synthesis",
+    "clarifying-questions",
+    "model-routing",
+    "competency-matrix",
+    "team-workflow-protocol"
+  ],
+  "agents": [
+    "researcher",
+    "research-web-scout",
+    "research-fact-checker",
+    "research-summarizer",
+    "research-analyzer"
+  ],
+  "recommends": [
+    "gcw-vesma"
+  ]
+}

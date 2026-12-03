@@ -1,0 +1,30 @@
+{
+  "name": "gcw-gitops",
+  "displayName": "🌱 Git Workflow & Releases",
+  "description": "GCW · Git Workflow Specialist: branching model, SemVer versioning, PR workflow, release process (13 steps), hotfix flow (10 steps), tagging policy, branch protection, CI/CD integration, changelog management, multi-release backporting, semantic commit grouping.",
+  "version": "0.1.0",
+  "author": "GCW",
+  "skills": [
+    "gcw-senior-charter",
+    "gcw-scope-discipline",
+    "gcw-tool-profiles",
+    "gcw-team-directory",
+    "team-workflow-protocol",
+    "competency-matrix",
+    "git-workflow-detailed",
+    "release-notes",
+    "clarifying-questions",
+    "model-routing",
+    "feedback-report",
+    "shadow-sync",
+    "self-verify-before-report"
+  ],
+  "agents": [
+    "git-workflow-specialist"
+  ],
+  "recommends": [
+    "gcw-engineering",
+    "gcw-ops",
+    "gcw-techwriter"
+  ]
+}

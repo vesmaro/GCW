@@ -1,0 +1,39 @@
+{
+  "id": "gcw-senior-security-engineer",
+  "name": "GCW: Senior Security Engineer",
+  "version": "0.6.0",
+  "plugin": "gcw-security",
+  "agent_file": "agents/senior-security-engineer.agent.md",
+  "description": "(GCW) Senior application-security engineer — threat modeling, OWASP ASVS reviews, secrets hygiene, supply-chain hardening, IAM review.",
+  "model_tier": "flagship-reasoning",
+  "tool_profile": "security-auditor",
+  "capabilities": [
+    "security-review",
+    "threat-modeling",
+    "code-review",
+    "model-management"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-agent-architect",
+      "gcw-code-reviewer",
+      "gcw-git-workflow-specialist",
+      "gcw-senior-dba",
+      "gcw-senior-frontend-developer",
+      "gcw-senior-qa-engineer",
+      "gcw-senior-system-engineer",
+      "gcw-sre-devops",
+      "gcw-tech-lead",
+      "gcw-tech-writer",
+      "gcw-troubleshooter"
+    ],
+    "routing_keywords": [
+      "application-security",
+      "threat",
+      "modeling",
+      "owasp",
+      "asvs"
+    ]
+  },
+  "tags": []
+}

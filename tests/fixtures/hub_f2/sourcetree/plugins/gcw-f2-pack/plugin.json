@@ -1,0 +1,12 @@
+{
+  "name": "gcw-f2-pack",
+  "displayName": "GCW F2 Pack (fixture)",
+  "description": "Fixture bundle plugin: includes aggregation (extensionPack semantics).",
+  "version": "1.0.0",
+  "type": "bundle",
+  "skills": [],
+  "agents": [],
+  "instructions": [],
+  "includes": ["gcw-f2-pin", "gcw-f2-base"],
+  "dependencies": []
+}

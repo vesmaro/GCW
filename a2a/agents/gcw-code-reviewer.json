@@ -1,0 +1,38 @@
+{
+  "id": "gcw-code-reviewer",
+  "name": "GCW: Code Reviewer",
+  "version": "0.6.0",
+  "plugin": "gcw-code-review",
+  "agent_file": "agents/code-reviewer.agent.md",
+  "description": "(GCW) Multi-pass code review orchestrator. Runs specialist reviewer (security/architecture/quality/performance/test via aspect-routing), synthesises findings, optionally refactors. Modes quick/standard/deep.",
+  "model_tier": "flagship-reasoning",
+  "tool_profile": "orchestrator",
+  "capabilities": [
+    "ui-implementation",
+    "test-strategy",
+    "security-review",
+    "code-review",
+    "architecture-review",
+    "code-implementation"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-git-workflow-specialist",
+      "gcw-senior-dba",
+      "gcw-senior-frontend-developer",
+      "gcw-senior-qa-engineer",
+      "gcw-senior-security-engineer",
+      "gcw-senior-system-engineer",
+      "gcw-tech-lead",
+      "gcw-troubleshooter"
+    ],
+    "routing_keywords": [
+      "multi-pass",
+      "orchestrator",
+      "runs",
+      "security",
+      "architecture"
+    ]
+  },
+  "tags": []
+}

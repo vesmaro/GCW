@@ -1,0 +1,159 @@
+# ZCode Integration
+
+**English** | [Русский](../ru/zcode_integration.md)
+
+<!-- NAVIGATION: START -->
+
+## Navigation / Навигация
+
+- Docs
+  - [Getting Started — one-page quick start](getting-started.md)
+  - [Agent Skills — quick reference](agent_skills.md)
+  - [Custom Agents — reference](custom_agents.md)
+  - [MCP Servers — quick guide](mcp_servers.md)
+  - [Claude Integration Notes](claude_integration.md)
+  - [ZCode Integration](zcode_integration.md)
+  - [Pi Integration](pi_integration.md)
+
+<!-- NAVIGATION: END -->
+
+GCW can deploy its full asset set into a **zcode** user profile — the same
+canonical repo now feeds both VS Code Copilot (`make install-all`) and zcode
+(`make install-zcode`).
+
+## What gets deployed
+
+| GCW source | zcode target | Translation |
+|---|---|---|
+| `plugins/<p>/skills/<name>/` (112) | `<zhome>/skills/<name>/` | verbatim copy; `.github/instructions/…` paths inside `SKILL.md` are rewritten to the deployed canon |
+| `plugins/<p>/agents/*.agent.md` (40) | `<zhome>/agents/gcw-<slug>.md` | frontmatter rebuilt for zcode (`name`, `description`, `tools`); body translated (`runSubagent`→`Agent`, `agentName="GCW: X"`→`subagent_type="gcw-x"`, `@GCW: X`→`gcw-x`) + a runtime-adapter preamble maps Copilot tool names to zcode tools |
+| `.github/instructions/*.instructions.md` (25) | `<zhome>/gcw/instructions/*.md` | verbatim reference copies (the full canon, read on demand) |
+| generated | `<zhome>/AGENTS.md` | managed block (markers `gcw:begin`/`gcw:end`): always-on core — language, behavior, hard safety gates, memory-gates pointer (the canon ships from the Vesma integration pack), delegation adapter, canon index |
+| `plugins/<p>/prompts/*.prompt.md` (9) | `<zhome>/commands/<name>.md` | slash commands (`/gcw-tasks`, `/gcw-review`, …) |
+
+The repo holds 123 skills; none of them is a memory-harness skill — that
+layer was handed off to the Vesma integration pack (2026-10-01) and ships
+exclusively via `vesma integration setup`. The installer keeps a handoff
+list of pack atom names (`HANDOFF_SKILLS`): it prints a pointer notice for
+each and `verify` treats them as handed-off, not missing.
+
+`<zhome>` is the zcode storage root (`~/.zcode` of the box where zcode runs).
+GCW never loads 5 000+ lines of instructions into every session — the
+always-on core is a distillation; the full canon stays one `Read` away
+(token economics).
+
+### Tool-profile translation
+
+Copilot tool names map to zcode's registry: `read`→Read, `search`→Grep+Glob,
+`execute`→Bash, `edit`→Edit+Write+ApplyPatch, `web`→WebFetch+WebSearch,
+`todos`→TodoWrite, `agent`→Agent. Copilot-only tools (`browser`, `vscode`,
+`dbclient-*`, notebook/python-env, `a2a-orchestrator/*`, `vesma/*` wildcards)
+are dropped from the concrete list; the adapter preamble tells the agent to
+state the limitation instead of improvising. The memory layer ships from the
+Vesma integration pack (`vesma integration setup`); its tools surface as the
+`mcp__vesma__*` MCP tools (server configured in `~/.zcode/cli/config.json`).
+
+## Usage
+
+```bash
+# from the repo root (any box that can see both the repo and the target home)
+make install-zcode ZCODE_HOME=/path/to/<home>/.zcode
+make list-zcode     ZCODE_HOME=...
+make verify-zcode   ZCODE_HOME=...     # deployed vs repo (converted form)
+make uninstall-zcode ZCODE_HOME=...
+```
+
+`ZCODE_HOME` may also be exported or passed as `--zcode-home` to
+`integrations/zcode/install_zcode.py` directly (`--dry-run`, `--force` supported).
+Omit it to target `~/.zcode` of the invoking user.
+
+### Cross-box layout (this workstation)
+
+The repo and the IDE runtime may live in different distrobox box homes.
+Both are plain host directories, so the installer writes across boxes via
+absolute paths. The canonical repo path recorded in deployed artifacts is
+`<project-root>` (valid from
+every box). If your layout differs, override with `GCW_REPO_CANONICAL` or
+`--repo-canonical`.
+
+### Provenance normalization (#96)
+
+Inside a container the same tree is reachable as `/run/host/<path>`, and
+GNU make's `$(abspath ...)` (used for the exported `GCW_REPO_CANONICAL`)
+resolves against the kernel `getcwd` — i.e. the `/run/host` view. Both the
+write and the verify paths normalize through the `/run/host ↔ canonical`
+map: deploys record canonical provenance regardless of how the installer
+was invoked, and deployed files carrying the historical `/run/host` form
+verify green (genuine content drift still fails).
+
+## Mirror surface — `~/.agents/skills` (#98)
+
+`~/.agents/skills` is a second skill-discovery root on this box (the Pi
+bridge and the Vesma pack deploy there too), so a harness session can load
+a GCW skill from either `.zcode/skills` or `.agents/skills`. On
+`install-all` the installer refreshes every **same-named GCW skill** in the
+mirror with the same converted bytes it deployed to `.zcode` — atomically
+(stage dir + fsync + rename, engineering-verification gate 11) and
+idempotently. Ownership records live in `manifest["mirror"]`; foreign
+mirror entries (`vesma-*`, native Pi skills, stray files) are never touched.
+`uninstall-zcode` removes only the recorded mirror skills. `verify-zcode`
+drift-checks the mirror once the surface exists (root dir present or
+manifest records); a profile deployed before the surface existed stays
+green until the next `install-all`.
+
+## Ownership and safety
+
+- Everything GCW deploys is tracked in `<zhome>/gcw/manifest.json`.
+- Manifest entries whose deployed file no longer exists are pruned whenever
+  the manifest is saved (single criterion: file existence) — after the
+  deployed set shrinks (e.g. the Vesma handoff) the manifest cannot keep
+  listing absent files.
+- The reverse case is handled at the same point: a manifest-recorded file
+  that is still on disk while the repo no longer ships the entity (an agent
+  or plugin removed from the GCW set) is deleted and its record dropped by
+  the next install run — entity removal converges without a manual
+  uninstall. `HANDOFF_SKILLS` are exempt (not a set removal), and files
+  without a manifest record are never touched.
+- Files that exist but are **not** GCW-owned (e.g. zcode-native `vesma-*`
+  pack skills) are never overwritten — the installer skips them with a warning;
+  `FORCE=1` / `--force` overrides.
+- `uninstall-zcode` removes only manifest-listed files, strips the AGENTS.md
+  managed block, and leaves any user-authored content in `AGENTS.md` intact.
+- `verify-zcode` reports `MISSING` / `DRIFT` per file (recomputed expected
+  content) and `FOREIGN` for present-but-not-ours skills.
+
+## Subagent session-record hygiene
+
+Delegated (Agent-tool) sessions persist per-subagent session records
+(`sess_subagent_*`) in the runtime's session store. They accumulate
+without bound across waves of parallel lanes and are not cleaned by GCW
+installs. Operational discipline (issue #53, practice 5 — field-proven
+on an internal project):
+
+- **Archive after each lane collects results.** Once a lane's outputs are
+  collected into the orchestrating session (or committed to the repo),
+  its `sess_subagent_*` records are routine archival candidates — archive
+  or prune them; do not let a long multi-lane session pile up hundreds.
+- **Back up the store before bulk edits.** Any bulk archival/deletion of
+  session records is a destructive action
+  (`destructive-actions.instructions.md`): copy/backup the session DB
+  first, confirm, then edit. Never prune unbacked records.
+- Archived records still recall via memory checkpoints — the checkpoint
+  (the checkpoint gate of the memory canon, now shipped with the Vesma
+  integration pack) is the durable artefact, the
+  raw subagent record is the scratch layer.
+
+## Activation caveat
+
+zcode resolves the subagent registry at **session start**. After
+`make install-zcode`, restart the zcode session/window — until then the
+Agent tool only offers the built-ins (`general-purpose`, `Explore`). This is
+the same pattern as the Copilot "Reload Window" requirement after
+`make install-all`.
+
+## Source of truth
+
+Agent/skill/instruction **sources stay in this repo**; deployed zcode files
+are generated (each carries a provenance comment). Never edit deployed
+copies — edit the source and re-run `make install-zcode` (checksum-based
+`verify-zcode` catches drift).

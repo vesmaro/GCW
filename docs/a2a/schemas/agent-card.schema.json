@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Korrnals/GCW/blob/main/docs/a2a/schemas/agent-card.schema.json",
+  "title": "GCW Agent Card",
+  "description": "A2A-compatible descriptor for a GCW senior agent. The card is the contract that lets other agents (and the MCP orchestrator) understand who this senior is, what they accept, and what they expect. Generated from *.agent.md by scripts/generate_a2a_cards.py, with hand-edits preserved.",
+  "type": "object",
+  "required": ["id", "name", "version", "plugin", "agent_file", "capabilities", "routing"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^gcw-[a-z0-9][a-z0-9-]*$",
+      "description": "Stable A2A identifier. Lowercase kebab-case, prefixed with 'gcw-'. Persists across renames of name: or label: — this is the only field A2A messages use to route."
+    },
+    "name": {
+      "type": "string",
+      "description": "Display name as it appears in the chat picker. Mirrors *.agent.md frontmatter name:."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.-]+)?$",
+      "description": "Card version (semver). Bump on capability or routing change. Loop-controller uses this to detect stale messages."
+    },
+    "plugin": {
+      "type": "string",
+      "pattern": "^gcw-[a-z][a-z0-9-]*$",
+      "description": "Owning plugin (matches plugins/<plugin>/). Used by installer to scope install/uninstall."
+    },
+    "agent_file": {
+      "type": "string",
+      "pattern": "^agents/[a-z0-9][a-z0-9-]*\\.agent\\.md$",
+      "description": "Path to the *.agent.md file, relative to plugin root. Used by make verify to confirm agent + card stay in sync."
+    },
+    "description": {
+      "type": "string",
+      "description": "One-line description. Mirrors *.agent.md frontmatter description:. May be empty if the senior is internal-only."
+    },
+    "model_tier": {
+      "type": "string",
+      "enum": ["flagship", "flagship-reasoning", "strong", "strong-coding", "strong-writing", "fast", "cheap"],
+      "description": "Model tier the senior uses. Drives fallback chain resolution."
+    },
+    "tool_profile": {
+      "type": "string",
+      "description": "Tool profile name (resolved via tool-profiles.yaml)."
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "description": "List of capabilities this senior owns. Stable strings (kebab-case). Used by routing-keyword matching and by users searching the directory. Examples: 'schema-design', 'migration-review', 'query-optimization', 'code-review', 'threat-modeling'."
+    },
+    "routing": {
+      "type": "object",
+      "required": ["accepts_routes_from", "routing_keywords"],
+      "additionalProperties": false,
+      "properties": {
+        "accepts_routes_from": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^gcw-[a-z0-9][a-z0-9-]*$"
+          },
+          "description": "Whitelist of A2A ids that may route TO this senior. Empty list = nobody may route here (rare). Computed from handoffs: in *.agent.md, but can be hand-extended to add peers that don't appear in handoffs: (e.g. Concierge always accepts routes_from everyone)."
+        },
+        "routing_keywords": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Phrases (single or multi-word) that suggest this senior handles the request. Matching is case-insensitive substring. Examples: 'database', 'sql', 'migration', 'index optimization'."
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Free-form tags for cross-conversation search (uses Vesma search). Examples: ['postgres', 'kubernetes', 'react', 'tdd']."
+    },
+    "max_chain_depth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Override of the global max chain depth (default 3). Use for seniors that commonly sit at the end of long chains (e.g. Tech Writer) — set to 5 to allow more room before budget kicks in. For seniors that should never be deep in a chain, set to 1."
+    }
+  }
+}

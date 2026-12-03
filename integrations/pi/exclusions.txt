@@ -1,0 +1,4 @@
+# GCW skills whose names collide with already-installed native Pi skills.
+# These are NOT copied during install — Pi's native (canonical) version wins.
+# GCW agents that reference these skill names will resolve to the native Pi skill.
+# One skill name per line; lines starting with # are comments.

@@ -1,0 +1,41 @@
+{
+  "id": "gcw-design-lead",
+  "name": "GCW: Design Lead",
+  "version": "0.6.0",
+  "plugin": "gcw-design",
+  "agent_file": "agents/design-lead.agent.md",
+  "description": "(GCW) Design department lead and its entry point — briefs, cuts into lanes, sequences and gates UI/UX waves (through Design Studio's 7-stage pipeline), 3D-art and animation lanes (3D Artist, 3D Animator); the only design senior with department-level direction verdicts («каким быть визуалу»); never draws, models, animates or implements; escalates game-design questions to the owner.",
+  "model_tier": "flagship",
+  "tool_profile": "design-lead",
+  "capabilities": [
+    "design-coordination",
+    "design-pipeline",
+    "art-direction",
+    "lane-sequencing"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-3d-animator",
+      "gcw-3d-artist",
+      "gcw-concierge",
+      "gcw-product-architect",
+      "gcw-tech-lead"
+    ],
+    "routing_keywords": [
+      "design",
+      "visual",
+      "арт",
+      "дизайн",
+      "визуал",
+      "3d",
+      "animation",
+      "lane",
+      "ui",
+      "ux",
+      "game",
+      "art-direction",
+      "design-department"
+    ]
+  },
+  "tags": []
+}

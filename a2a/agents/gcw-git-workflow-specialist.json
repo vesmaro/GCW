@@ -1,0 +1,35 @@
+{
+  "id": "gcw-git-workflow-specialist",
+  "name": "GCW: Git Workflow Specialist",
+  "version": "0.6.0",
+  "plugin": "gcw-gitops",
+  "agent_file": "agents/git-workflow-specialist.agent.md",
+  "description": "(GCW) Owns git workflow, branching, versioning, releases, hotfixes, tags, branch protection, CI/CD integration, changelog management.",
+  "model_tier": "strong-coding",
+  "tool_profile": "implementer",
+  "capabilities": [
+    "general-senior"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-code-reviewer",
+      "gcw-senior-dba",
+      "gcw-senior-frontend-developer",
+      "gcw-senior-qa-engineer",
+      "gcw-senior-security-engineer",
+      "gcw-senior-system-engineer",
+      "gcw-sre-devops",
+      "gcw-tech-lead",
+      "gcw-tech-writer",
+      "gcw-troubleshooter"
+    ],
+    "routing_keywords": [
+      "workflow",
+      "branching",
+      "versioning",
+      "releases",
+      "hotfixes"
+    ]
+  },
+  "tags": []
+}

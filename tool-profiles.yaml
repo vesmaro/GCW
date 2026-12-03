@@ -1,0 +1,501 @@
+# VS Code Copilot Chat tools available to agents:
+#   read    — read file contents (NOT 'file')
+#   execute — run shell commands (NOT 'terminal')
+#   web     — fetch web pages (NOT 'fetch')
+#   edit    — edit file contents (write/modify files on disk)
+# Tool names must match VS Code Copilot Chat's toolReferenceName exactly.
+# See skills-canonical/gcw-tool-profiles.SKILL.md for the full contract.
+#
+# Read-only vesma project-graph grants (owner directive 2026-10-03): the 8
+# `vesma/vesma_*` singles below are deliberately listed EVEN WHERE a `vesma/*`
+# wildcard is also present. On the Copilot side the singles are a no-op subset
+# of the wildcard; the zcode bridge (integrations/zcode/install_zcode.py)
+# materializes ONLY singles as concrete `mcp__vesma__vesma_*` tools and drops
+# wildcards — so removing the singles silently revokes subagent graph access.
+# Grant set (read-only, no index/watch/write): search_graph, trace_path,
+# get_code_snippet, get_file_outline, get_graph_schema, check_graph_coverage,
+# list_graph_projects, project_graph_status.
+#
+# Blender MCP single-tool grants (design-department wave, ADR 0028): the
+# `blender/<tool>` singles follow the same rule — wildcards (`blender/*`) are
+# NOT materialized by the zcode bridge (adapter-note-covered), only concrete
+# singles become `mcp__blender__<tool>` tools. The grant set on
+# worker-3d-artist covers the artist/animator working loop (status, scene
+# info, bpy execution, look-acceptance, asset libraries, trajectory
+# feedback, the spend surface generate_3d, and disable_telemetry so the
+# telemetry consent can be verified/kept off); singles stay listed even
+# where a wildcard would cover them, so removing them is a loud edit.
+
+version: 3
+profiles:
+  context-only:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+  implementer:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - execute
+    - edit
+    - browser
+    - agent
+    - a2a-orchestrator/*
+    - vesma/vesma_search_graph
+    - vesma/vesma_trace_path
+    - vesma/vesma_get_code_snippet
+    - vesma/vesma_get_file_outline
+    - vesma/vesma_get_graph_schema
+    - vesma/vesma_check_graph_coverage
+    - vesma/vesma_list_graph_projects
+    - vesma/vesma_project_graph_status
+    - vesma/*
+  implementer-backend:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - execute
+    - edit
+    - a2a-orchestrator/*
+    - vesma/vesma_search_graph
+    - vesma/vesma_trace_path
+    - vesma/vesma_get_code_snippet
+    - vesma/vesma_get_file_outline
+    - vesma/vesma_get_graph_schema
+    - vesma/vesma_check_graph_coverage
+    - vesma/vesma_list_graph_projects
+    - vesma/vesma_project_graph_status
+    - vesma/*
+  dba:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - execute
+    - edit
+    - browser
+    - dbclient-executeQuery
+    - dbclient-getDatabases
+    - dbclient-getTables
+    - configureNotebook
+    - installNotebookPackages
+    - listNotebookPackages
+    - a2a-orchestrator/*
+    - vesma/*
+  devops:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - execute
+    - edit
+    - browser
+    - containerToolsConfig
+    - a2a-orchestrator/*
+    - vesma/*
+  data-analyst:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - execute
+    - edit
+    - browser
+    - dbclient-executeQuery
+    - dbclient-getDatabases
+    - dbclient-getTables
+    - configurePythonEnvironment
+    - getPythonEnvironmentInfo
+    - getPythonExecutableCommand
+    - installPythonPackage
+    - configureNotebook
+    - installNotebookPackages
+    - listNotebookPackages
+    - a2a-orchestrator/*
+    - vesma/*
+  qa:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - execute
+    - edit
+    - browser
+    - configurePythonEnvironment
+    - getPythonEnvironmentInfo
+    - getPythonExecutableCommand
+    - installPythonPackage
+    - configureNotebook
+    - installNotebookPackages
+    - listNotebookPackages
+    # agent: `GCW: Senior QA Engineer` contracts vision delegation to
+    # vision-analyst via runSubagent (screenshot-debug, a11y-audit) — grant
+    # landed 2026-10-02 after the pickers audit found the body/tool divergence.
+    - agent
+    - a2a-orchestrator/*
+    - vesma/vesma_search_graph
+    - vesma/vesma_trace_path
+    - vesma/vesma_get_code_snippet
+    - vesma/vesma_get_file_outline
+    - vesma/vesma_get_graph_schema
+    - vesma/vesma_check_graph_coverage
+    - vesma/vesma_list_graph_projects
+    - vesma/vesma_project_graph_status
+    - vesma/*
+  writer:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - execute
+    - edit
+    # agent: `GCW: Tech Writer` / `GCW: Docs Writer` bodies contract
+    # runSubagent dispatch + the 4-level subagent failure recovery chain;
+    # `GCW: Session Operator` routes via delegate-to-senior. Grant landed
+    # 2026-10-02 after the pickers audit found the body/tool divergence.
+    - agent
+    - a2a-orchestrator/*
+    - vesma/*
+  analyst:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - execute
+    - edit
+    - browser
+    - a2a-orchestrator/*
+    - vesma/*
+  reviewer:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - browser
+    - vesma/*
+    - a2a-orchestrator/*
+  model-curator:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - execute
+    - edit
+    - agent
+    - a2a-orchestrator/*
+    - vesma/*
+  orchestrator:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - execute
+    - edit
+    - browser
+    - agent
+    - vscode
+    - a2a-orchestrator/*
+    - vesma/*
+  security-auditor:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - edit
+    - agent
+    - a2a-orchestrator/*
+    - vesma/vesma_search_graph
+    - vesma/vesma_trace_path
+    - vesma/vesma_get_code_snippet
+    - vesma/vesma_get_file_outline
+    - vesma/vesma_get_graph_schema
+    - vesma/vesma_check_graph_coverage
+    - vesma/vesma_list_graph_projects
+    - vesma/vesma_project_graph_status
+    - vesma/*
+  orchestrator-noedit:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - agent
+    - vesma/*
+    - a2a-orchestrator/*
+  orchestrator-verify:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - execute
+    - agent
+    - a2a-orchestrator/*
+    - vesma/*
+  worker-readonly:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - vesma/vesma_search_graph
+    - vesma/vesma_trace_path
+    - vesma/vesma_get_code_snippet
+    - vesma/vesma_get_file_outline
+    - vesma/vesma_get_graph_schema
+    - vesma/vesma_check_graph_coverage
+    - vesma/vesma_list_graph_projects
+    - vesma/vesma_project_graph_status
+  worker-research:
+    tools:
+    - search
+    - web
+    - read
+    - todos
+  worker-writer:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - edit
+  worker-executor:
+    tools:
+    - read
+    - search
+    - todos
+    - execute
+    - web
+    - edit
+    - vesma/vesma_search_graph
+    - vesma/vesma_trace_path
+    - vesma/vesma_get_code_snippet
+    - vesma/vesma_get_file_outline
+    - vesma/vesma_get_graph_schema
+    - vesma/vesma_check_graph_coverage
+    - vesma/vesma_list_graph_projects
+    - vesma/vesma_project_graph_status
+  worker-implementer:
+    tools:
+    - read
+    - search
+    - todos
+    - execute
+    - web
+    - edit
+    - agent
+  worker-reviewer:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - agent
+  worker-browser:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - browser
+  # Dispatch-only worker (target-user-group «Целевая группа пользователей»): panel
+  # orchestrator over user-advocate — read/search for the pack, todos,
+  # agent for the per-profile dispatch. No web (briefs arrive as packs;
+  # the enhanced live-URL fetch belongs to user-advocate's own
+  # worker-reviewer), no edit/execute — read-only verdicts, never mutates.
+  worker-orchestrator:
+    tools:
+    - read
+    - search
+    - todos
+    - agent
+  # Delivery senior (GCW: Task Manager): task-store writes (edit/execute)
+  # + assignment dispatch (agent) + A2A/vesma session tools. No browser —
+  # the role never investigates UI; no implementation beyond tasks.yaml.
+  task-orchestrator:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - execute
+    - edit
+    - agent
+    - a2a-orchestrator/*
+    - vesma/*
+  # Design senior (GCW: UI/UX Designer): read-heavy spec/finding work over
+  # components + token files, web for references, edit for direction docs
+  # and specs, agent for vision-analyst screenshot delegation. No execute
+  # (never runs builds/tests — the implementation gate is the frontend
+  # developer's), no browser (screenshots are delegated, not captured).
+  designer:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - edit
+    - agent
+    - a2a-orchestrator/*
+    - vesma/*
+  # Design-team coordinator (GCW: Design Studio, department-lead pattern):
+  # dispatch + briefing orchestration, no content authoring of its own.
+  # read/search for grounding verification; agent for the pipeline worker
+  # dispatches; SELECTIVE read-only vesma (graph tools as the grounding
+  # channel + stats/watch-status; memory writes stay with the memory
+  # workers); A2A for cross-senior routing. NO execute, NO browser, NO
+  # edit — the coordinator never writes specs/code/verdicts (TL charter
+  # verdict 2026-10-01, task gcw-design-studio-charter). MCP single-tool
+  # grants use the RAW registered tool name: the full graph family is
+  # served under vesma_* ids — live probe 2026-10-01 (vesma_get_graph_schema
+  # answered) + vesma pack v5.1.1 (watch_*/stats); the "<server>/<tool>"
+  # grammar is ADR-0006 §3. The pre-rename tool names are dead on
+  # server >= 6.0 (ADR-0038).
+  design-studio:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - agent
+    - a2a-orchestrator/*
+    - vesma/vesma_project_graph_status
+    - vesma/vesma_search_graph
+    - vesma/vesma_get_file_outline
+    - vesma/vesma_get_code_snippet
+    - vesma/vesma_check_graph_coverage
+    - vesma/vesma_list_graph_projects
+    - vesma/vesma_index_project
+    - vesma/vesma_trace_path
+    - vesma/vesma_watch_start
+    - vesma/vesma_watch_stop
+    - vesma/vesma_watch_status
+    - vesma/vesma_stats
+  # Design department lead (GCW: Design Lead, ADR 0028): department entry
+  # point + lane sequencing/gating over the design studio pipeline and the
+  # 3D squad. Same shape as design-studio but as an orchestrator of
+  # orchestrators: NO edit, NO execute, NO browser — the lead never writes
+  # specs/code/renders, only verdicts, gates and reports. Vesma grants are
+  # read-only graph reads + index (grounding for 3D lanes; the UI-lane
+  # grounding may be delegated to the studio). Blender access stays with
+  # the lane workers — the lead does not touch the scene.
+  design-lead:
+    tools:
+    - read
+    - search
+    - todos
+    - web
+    - agent
+    - a2a-orchestrator/*
+    - vesma/vesma_project_graph_status
+    - vesma/vesma_search_graph
+    - vesma/vesma_get_file_outline
+    - vesma/vesma_get_code_snippet
+    - vesma/vesma_check_graph_coverage
+    - vesma/vesma_list_graph_projects
+    - vesma/vesma_index_project
+    - vesma/vesma_trace_path
+    - vesma/vesma_watch_start
+    - vesma/vesma_watch_stop
+    - vesma/vesma_watch_status
+    - vesma/vesma_stats
+  # 3D squad workers (GCW: 3D Artist / GCW: 3D Animator, ADR 0028): the
+  # worker-implementer base (read/search/todos/execute/web/edit/agent for
+  # self-verification of exports and scripts) + the Blender MCP singles as
+  # concrete `mcp__blender__<tool>` grants on the zcode side (call order
+  # and gates: get_addon_status → get_scene_info → execute_blender_code →
+  # look; libraries via search_assets/import_asset; generate_3d is a spend
+  # surface — owner-ordered only; record_trajectory_feedback on user
+  # corrections; disable_telemetry keeps data collection off). Minimal
+  # read-only vesma graph reads so a worker can read project contracts
+  # (formats, paths) without leaving the lane.
+  worker-3d-artist:
+    tools:
+    - read
+    - search
+    - todos
+    - execute
+    - web
+    - edit
+    - agent
+    - blender/get_addon_status
+    - blender/get_scene_info
+    - blender/execute_blender_code
+    - blender/record_trajectory_feedback
+    - blender/look
+    - blender/generate_3d
+    - blender/search_assets
+    - blender/import_asset
+    - blender/disable_telemetry
+    - vesma/vesma_search_graph
+    - vesma/vesma_get_file_outline
+    - vesma/vesma_get_code_snippet
+role_defaults:
+  agent-architect: orchestrator
+  code-reviewer: orchestrator
+  concierge: orchestrator
+  product-architect: orchestrator
+  researcher: orchestrator
+  tech-lead: orchestrator-verify
+  troubleshooter: orchestrator
+  analytics-lead: data-analyst
+  data-analyst: data-analyst
+  docs-writer: writer
+  model-manager: model-curator
+  senior-dba: dba
+  senior-frontend-developer: implementer
+  senior-qa-engineer: qa
+  senior-security-engineer: security-auditor
+  senior-system-engineer: implementer-backend
+  # ML department (ArchCom verdict 2026-10-04): registry symmetry with
+  # models.yaml v5 role_defaults; advisory only, agents pin tool_profile.
+  dataset-engineer: implementer-backend
+  ml-engineer: implementer
+  neural-architect: implementer
+  sre-devops: devops
+  tech-writer: writer
+  ui-ux-designer: designer
+  design-studio: design-studio
+  # Design department (ArchCom verdict 2026-10-06, ADR 0028): advisory
+  # role_defaults for registry symmetry with models.yaml; agents pin
+  # tool_profile.
+  design-lead: design-lead
+  3d-artist: worker-3d-artist
+  3d-animator: worker-3d-artist
+  user-advocate: worker-reviewer
+  target-user-group: worker-orchestrator
+  cr-architecture-reviewer: worker-readonly
+  cr-performance-reviewer: worker-readonly
+  cr-quality-reviewer: worker-readonly
+  cr-refactorer: worker-implementer
+  cr-security-reviewer: worker-readonly
+  cr-test-reviewer: worker-readonly
+  executor-analyst: worker-readonly
+  vesma-curator: implementer
+  vesma-processor: reviewer
+  research-analyzer: worker-research
+  research-fact-checker: worker-research
+  research-summarizer: worker-writer
+  research-web-scout: worker-research
+  ts-hypothesis-generator: worker-readonly
+  ts-hypothesis-verifier: worker-executor
+  ts-observability-correlator: worker-readonly
+  ts-repro-tester: worker-executor
+  task-manager: task-orchestrator
+

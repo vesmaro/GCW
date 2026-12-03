@@ -1,0 +1,35 @@
+# gitleaks config for the GCW release payload scan (Ф3 step 4).
+# Extends the gitleaks default ruleset (pinned binary ships it); scanner
+# version pin lives in scripts/release/pins.env — version and config move
+# together, a bump requires re-verifying this config against the new binary.
+
+[extend]
+useDefault = true
+
+# Release-payload allowlist — canonical TEACHING examples that legitimately
+# ship in the release zip (incident 2026-11-24, first real-payload scan on
+# the v0.44.0 train: 3 findings, all fake examples, zero real secrets).
+#
+# Scope note: the pinned gitleaks (8.30.1) accepts ONE allowlist table, so
+# the path and rule conditions form a cross product — for THESE two canon
+# files and THESE two rule ids only. Residual window: a curl-auth-user or
+# generic-api-key hit in the "wrong" one of the two files is also skipped;
+# both files are registry-reviewed canon teaching docs where fake shapes
+# are expected. Any other file, any other rule: hard stop, as before.
+
+# engineering-verification.instructions.md: ghcr.io probe template — pure
+# placeholders (USER, OWNER/REPO, TAG); the token value is read from
+# ~/.secrets/ at runtime, never inlined (that is the point of the example).
+# terminal-safety-examples/SKILL.md: deliberately fake PAT shapes
+# (ghp_abc123def456…) marking what a leak looks like — the skill exists to
+# teach recognition and masking; weakening the example degrades the lesson.
+[allowlist]
+  description = "canonical teaching examples in the release payload (fake shapes by design)"
+  paths = [
+    '''(^|/)instructions/engineering-verification\.instructions\.md$''',
+    '''(^|/)skills/terminal-safety-examples/SKILL\.md$''',
+  ]
+  rules = [
+    '''^curl-auth-user$''',
+    '''^generic-api-key$''',
+  ]

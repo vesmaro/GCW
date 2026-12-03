@@ -1,0 +1,43 @@
+{
+  "id": "gcw-sre-devops",
+  "name": "GCW: SRE/DevOps",
+  "version": "0.6.0",
+  "plugin": "gcw-ops",
+  "agent_file": "agents/sre-devops.agent.md",
+  "description": "(GCW) Senior SRE / DevOps engineer — owns CI/CD, IaC, observability, SLOs, incident response, deployment and cluster ops.",
+  "model_tier": "strong-coding",
+  "tool_profile": "devops",
+  "capabilities": [
+    "sre-operations",
+    "devops-automation",
+    "deployment",
+    "infrastructure-as-code"
+  ],
+  "routing": {
+    "accepts_routes_from": [
+      "gcw-agent-architect",
+      "gcw-executor",
+      "gcw-git-workflow-specialist",
+      "gcw-ml-engineer",
+      "gcw-model-manager",
+      "gcw-senior-dba",
+      "gcw-senior-frontend-developer",
+      "gcw-senior-qa-engineer",
+      "gcw-senior-security-engineer",
+      "gcw-senior-system-engineer",
+      "gcw-tech-lead",
+      "gcw-tech-writer",
+      "gcw-troubleshooter",
+      "gcw-vesma-curator",
+      "gcw-vesma-processor"
+    ],
+    "routing_keywords": [
+      "devops",
+      "observability",
+      "slos",
+      "incident",
+      "response"
+    ]
+  },
+  "tags": []
+}
