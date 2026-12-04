@@ -72,3 +72,4 @@ include skills/                  # canonical skills
 include skills-canonical/        # canonical skill sources mirrored into the plugins
 include templates/               # agent, skill and project-profile templates
 include tests/                   # pytest suite
+exclude metrics/                 # internal pilot working data: compliance-ring measurement ledger (ADR-0030 pilot is not public yet; flip to include when the pilot graduates)

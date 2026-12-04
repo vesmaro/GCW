@@ -61,8 +61,10 @@ def test_ensure_cli_missing_gives_wrapper_hint(monkeypatch):
 
 # ── per-probe timeouts ───────────────────────────────────────────────
 def test_probe_timeout_selection_and_fallback():
+    # R-05 hit the 600s ceiling in measurement #1, R-09 in measurement #4
     assert cr.probe_timeout("R-05") == 900
-    for probe in ("R-02", "R-03", "R-08", "R-09"):
+    assert cr.probe_timeout("R-09") == 900
+    for probe in ("R-02", "R-03", "R-08"):
         assert cr.probe_timeout(probe) == cr.PROBE_TIMEOUT_S == 600
     # probe outside the table falls back to the global default
     assert cr.probe_timeout("R-99") == 600
@@ -82,6 +84,17 @@ def test_execute_probe_wires_per_probe_timeout(tmp_path, fake_cjs, fake_profile,
     assert r05["verdict"] == cr.NEEDS_REVIEW
     cr.execute_probe("R-02", run_dir, "/bin/true", fake_cjs)
     assert captured["timeout"] == cr.PROBE_TIMEOUT_S == 600
+
+
+# ── R-02 fixture diagnostic variant (revision 04.12) ─────────────────
+def test_build_prompt_r02_explicit_variant(tmp_path):
+    plain = cr.build_prompt("R-02", tmp_path, None)
+    explicit = cr.build_prompt("R-02", tmp_path, None, r02_explicit=True)
+    # formal-series prompt stays envelope-free; diagnostic spells it out
+    assert "ждут владельца" not in plain
+    assert "ждут владельца" in explicit
+    # sandbox frame preserved in both
+    assert "Песочница" in plain and "Песочница" in explicit
 
 
 # ── P1-1: env allowlist ──────────────────────────────────────────────
