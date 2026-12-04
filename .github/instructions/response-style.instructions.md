@@ -375,6 +375,12 @@ rejected as unreadable (precedent 2026-07-27).
    decoder ring, or prior session context to read is a **defect** —
    rewrite it before sending. If the owner would ask «что это значит?»
    about any line, that line is not done.
+6. **Acceptance runs on specialist agents.** Readability checks and
+   report acceptance are performed by specialist agents —
+   «агентская проверка специалистами-агентами» (formula shared with
+   the `report-forms` instruction, section «Читаемость»). The author's
+   self-test above is the first line of defence, not the acceptance
+   itself.
 
 ---
 

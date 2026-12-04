@@ -11,6 +11,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-04
+
+### Added
+
+- **Report readability is a canon acceptance criterion** (owner directive of 2026-12-04; reference standard: the OTC final release report v3): the report-forms instruction gains §7 «Читаемость» (Readability) — seven named rules plus the Ч-1…Ч-7 checklist with a line of application for every item. Document acceptance now requires both checklists — the 13 language rules (§6) and the readability checklist (§7) — and the readability check together with the report acceptance is performed by specialist agents («агентская проверка специалистами-агентами», stated in §6 and §7 of report-forms and in the user-facing-reports section of response-style). The readability block ships in all six report templates and in step 5 of the skeleton; the live OTC v3 reference document is pinned in §9, the skill description and the full-report template. Carrier surfaces (`plugins/gcw-techwriter`, `.github/instructions`) and their hub copies are byte-identical. The agent-architect review findings F1–F4 (P3) are applied verbatim; semantic loss is zero.
+
 ### Fixed
 
 - **The release skill count in the README badge was off by one** — the release prose carried the portability wave's arithmetic (`124 + 9 = 133`), but the canon ships 123 workflow skills in this release (the dead `session-mnemos-integration` skill left in the same train), so the built distribution — and the validator that pins it — count 123 + 9 = **132**. Badge and version notes corrected; the frozen `[0.46.0]` section keeps its historical wording (history below `[Unreleased]` is not rewritten).
