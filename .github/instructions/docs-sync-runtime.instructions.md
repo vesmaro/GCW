@@ -74,6 +74,30 @@ sources.
 `make verify` will FAIL with a "stale" / "drift" message naming the file.
 This closes the gap where a slice was reported done with stale generated docs.
 
+### Topology: carrier → hub (byte-exact mirror copies)
+
+Two kinds of runtime files exist as **carrier → hub** pairs. The carrier is
+the single source of truth; the hub copy is a byte-exact mirror of it:
+
+| Carrier (source of truth) | Hub copy (byte-exact mirror) |
+| --- | --- |
+| `skills-canonical/*.SKILL.md`, else first `plugins/*/skills/<name>/` in the installer's canonical plugin order | `skills/<name>/` |
+| `.github/instructions/*.instructions.md` | `instructions/*.instructions.md` |
+| `plugins/*/agents/*.agent.md` | `agents/*.agent.md` |
+
+Rule: canonical text is edited **in the carrier** and mirrored to its hub
+copy in the same change — either by copying the file byte-for-byte or by
+running the regenerator:
+
+```bash
+python3 scripts/build_hub_sections.py           # build: create missing copies
+python3 scripts/build_hub_sections.py --check   # verify only, no writes
+```
+
+**Hub-copy drift is a gate failure:** `make verify` runs the `--check` form
+of the regenerator and fails on a diverged, missing, or extra hub file.
+A slice that edits a carrier without syncing its hub copy is NOT done.
+
 ## Behavior
 
 - Use docs-writer workflow for post-slice sync.

@@ -116,14 +116,21 @@ Every leg must exit 0; a failing leg's output tail goes to stderr.
 Fixture mode skips the gate BY DESIGN (a fixture payload carries no
 engine package) and says so.
 
-**Known red on the current tree — issue #113.** `installer/profiles/
-_legacy.py` imports modules that are not in the release payload, so the
-three `install --dry-run` legs fail with `ModuleNotFoundError:
-manage_customizations` (provenance and `verify` are green). This is the
-gate working as intended and it stays red until the engine is
-self-sufficient: it is not bypassed, skipped or downgraded to a warning.
-`tests/test_release_producer_hardening.py` pins it as a strict xfail that
-fails on any other reason and on the fix (then remove the marker).
+**History — issue #113 (fixed in v0.46.0).** The engine used to import
+modules outside the release composition (`installer/profiles/_legacy.py`
+pulling `manage_customizations`, `install_zcode` and the pi bridge), so
+the three `install --dry-run` legs failed with `ModuleNotFoundError:
+manage_customizations` while provenance and `verify` stayed green. Since
+the profile translations were ported into `installer/` (commit
+`a30637dc`), the payload ships everything the engine imports and all
+three legs are expected GREEN; a red leg is a REAL failure and still
+blocks the attach — never bypassed, skipped or downgraded to a warning.
+The gate is pinned by `tests/test_release_producer_hardening.py`
+(`test_real_payload_engine_is_installable` runs it on a payload cut from
+HEAD exactly as the pipeline cuts it) and by
+`tests/test_engine_translations.py` (structurally: no `installer/**`
+module may import the legacy paths, manipulate `sys.path` or reach
+through `profiles._legacy`).
 
 ## Release-object ownership (hard rule)
 

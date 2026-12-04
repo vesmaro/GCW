@@ -11,6 +11,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-04
+
+### Added
+
+- **Hub-copy drift is now a `make verify` gate** (card hub-drift-gate; ratifying the review cf6500b recommendation): `make verify` runs `scripts/build_hub_sections.py --check` next to the same-name skill copy parity check, so a diverged, missing, or extra hub copy (`skills/`, `instructions/`, `agents/` vs their carriers in `skills-canonical/` / `plugins/*/skills/`, `.github/instructions/`, `plugins/*/agents/`) fails the gate. The `docs-sync-runtime` instruction documents the carrier → hub topology: canonical text is edited in the carrier and mirrored byte-for-byte, or regenerated; hub drift is caught by `make verify`.
+
+### Fixed
+
+- **`build_hub_sections.py --check` no longer false-greens on an absent hub copy** (finding F3 of the 2026-11-24 whole-project cascade review): in `--check` mode a hub copy the carrier plan expects but that is missing was only counted in the summary and the script exited 0; it is now an error and exits 1 (byte divergence and extra hub files already failed). Demonstrated side by side on a tree with a removed hub copy: HEAD exits 0, this change exits 1. `gcw.lock` refreshed for the changed `docs-sync-runtime` digest.
+- **The release runbook still carried the «known red» status of the payload-engine installability gate (issue #113)** — docs drift, not a code defect: the gate has been green since v0.46.0 (the profile-translation port `a30637dc` removed the out-of-composition imports) and both pin tests (`test_real_payload_engine_is_installable`, AST scan `test_engine_translations`) hold on this release tree. The `scripts/release/README.md` paragraph is rewritten as history; issue #113 is closed. The 4 `xfail` markers in `make test` track a separate live defect (`split_frontmatter` in `integrations/zcode/install_zcode.py`) and stay in place.
+
 ## [0.47.0] - 2026-12-04
 
 ### Added

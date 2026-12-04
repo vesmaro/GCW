@@ -34,14 +34,17 @@ timestamps, and a re-run over an in-sync tree performs zero writes ("already
 in sync"). An existing hub file that diverges byte-wise from its canonical
 carrier is an ERROR — never silently overwritten (fail-closed, spec VG-09
 spirit). Extra files inside a hub skill dir that the carrier does not have
-are reported as drift as well (reported, never deleted).
+are reported as drift as well (reported, never deleted). A hub copy the
+carrier plan expects but that is ABSENT is an error in --check mode too
+(in build mode it is simply created) — `make verify` runs the --check form,
+so either kind of drift fails the gate.
 
 Usage:
   python3 scripts/build_hub_sections.py           # build: create missing files
   python3 scripts/build_hub_sections.py --check   # verify only, no writes
 
 Exit codes: 0 = hub in sync (or build completed), 1 = divergence / missing
-carrier / drift, 2 = usage error.
+carrier / missing or diverging hub copy / extra hub file, 2 = usage error.
 """
 from __future__ import annotations
 
@@ -195,19 +198,28 @@ def sync_file(src: Path, dst: Path, *, check_only: bool) -> str:
     return "created"
 
 
+def _missing_error(dst: Path) -> str:
+    """Error text for a hub copy the carrier plan expects but that is absent."""
+    return f"missing hub copy (run the regenerator): {dst.relative_to(REPO)}"
+
+
 def sync_dir_carrier(src: Path, dst: Path, *, check_only: bool) -> tuple[dict[str, int], list[str]]:
     """Sync a directory-form carrier: every carrier file, byte-exact.
 
-    Returns (status counter, [extra-file drift messages]). Files present in
-    the hub dir but absent from the carrier are reported as drift — the hub
-    copy must mirror the carrier exactly (reported, never deleted).
+    Returns (status counter, [findings]). Findings: extra files present in
+    the hub dir but absent from the carrier (drift — reported, never
+    deleted), and in check_only mode also missing hub copies (errors — the
+    hub copy must mirror the carrier exactly).
     """
     counts = {"created": 0, "in-sync": 0, "missing": 0}
     drift: list[str] = []
     carrier_files = sorted(p for p in src.rglob("*") if p.is_file())
     for f in carrier_files:
-        status = sync_file(f, dst / f.relative_to(src), check_only=check_only)
+        hub_path = dst / f.relative_to(src)
+        status = sync_file(f, hub_path, check_only=check_only)
         counts[status] += 1
+        if check_only and status == "missing":
+            drift.append(_missing_error(hub_path))
     if dst.is_dir():
         carrier_rel = {f.relative_to(src) for f in carrier_files}
         for p in sorted(dst.rglob("*")):
@@ -280,13 +292,19 @@ def main() -> int:
                     counts[k] += c[k]
                 files_total += sum(c.values())
             elif form == "flat-skill":
-                status = sync_file(carrier, hub_dir / name / "SKILL.md", check_only=args.check)
+                dst = hub_dir / name / "SKILL.md"
+                status = sync_file(carrier, dst, check_only=args.check)
                 counts[status] += 1
                 files_total += 1
+                if args.check and status == "missing":
+                    errors.append(_missing_error(dst))
             else:  # "file" — instruction / agent
-                status = sync_file(carrier, hub_dir / carrier.name, check_only=args.check)
+                dst = hub_dir / carrier.name
+                status = sync_file(carrier, dst, check_only=args.check)
                 counts[status] += 1
                 files_total += 1
+                if args.check and status == "missing":
+                    errors.append(_missing_error(dst))
         summary[section] = {"names": len(plan[section]), "files": files_total, **counts}
 
     mode = "CHECK" if args.check else "BUILD"

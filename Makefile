@@ -66,7 +66,7 @@ help:
 	@echo "  make lint               - quick syntax check for scripts"
 	@echo "  make lint-docs          - check Markdown files for common issues"
 	@echo "  make audit-markdown     - authoritative markdown audit (CRITICAL/HIGH/MEDIUM)"
-	@echo "  make verify             - verify repo integrity (manifests, skills, agents, links, lock freshness, public-readiness blocklist)"
+	@echo "  make verify             - verify repo integrity (manifests, skills, agents, links, lock freshness, hub-copy parity, public-readiness blocklist)"
 	@echo "  make health-check       - check installed agents for canonical VS Code tool names"
 	@echo "  make agent-test         - full mechanical test: instructions + agents + skills + verify"
 	@echo "  make test               - run pytest test suite (auto-installs deps if missing)"
@@ -316,6 +316,8 @@ verify:
 	@$(PY) scripts/gen_agent_docs.py --check
 	@echo "Checking same-name skill copy parity (issue #97)..."
 	@$(PY) scripts/check_skill_parity.py --quiet
+	@echo "Checking hub sections carrier parity (carrier -> hub drift)..."
+	@$(PY) scripts/build_hub_sections.py --check
 	@echo "Checking memory handoff (canon-free repo, pack atom namespace clean)..."
 	@$(PY) scripts/check_memory_handoff.py
 	@echo "Checking component-lock freshness (VG-14)..."
