@@ -91,7 +91,7 @@ invented. When a frontmatter `agents:` list exists, it is reflected in
 
 ### GCW: Task Manager
 
-- **Role:** Delivery senior that cuts approved goals and issues into sized tasks with acceptance criteria, dispatches assignments to specialists on Tech Lead's request, and tracks state with the kanban view. Task store: vesma-first (memory records with `task:queue` + `owner:` tags, workflow-state transitions); filesystem fallback at `${GCW_TASKS_DIR:-$HOME/.gcw/tasks}/<project-slug>/tasks.yaml` (legacy `~/.copilot/state/tasks/` remains readable for migration).
+- **Role:** Delivery senior that cuts approved goals and issues into sized tasks with acceptance criteria, dispatches assignments to specialists on Tech Lead's request, and tracks state with the kanban view. Task store: vesma-first (memory records with `board:queue` + `owner:` tags, workflow-state transitions); filesystem fallback at `${GCW_TASKS_DIR:-$HOME/.gcw/tasks}/<project-slug>/tasks.yaml` (legacy `~/.copilot/state/tasks/` remains readable for migration).
 - **When to invoke:** Directly by the owner, or via `/gcw-tasks`, or commissioned by Tech Lead — to cut a plan into tasks, assign, track state, or render the kanban/WIP picture.
 - **Coordinates with:** Tech Lead (commissions), all specialists (assignment targets), Product Manager / Product Architect (scope escalations).
 - **Profile:** `task-orchestrator` / `strong` / tier 1 / user-invocable.

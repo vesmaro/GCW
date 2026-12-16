@@ -81,7 +81,7 @@ artifacts exist:
    duplicating their content. The final closure report is TERMINAL per
    canon CR-082: the work is done and the session is closeable, the
    report carries ZERO asks to the owner — residual ideas and follow-ups
-   route to the `task:queue` board and surface as at most one neutral
+   route to the `board:queue` board and surface as at most one neutral
    backlog line with pointers; the GATED shape with a «ждут владельца»
    ask exists only when a genuine blocking decision prevents the
    declared completion (the ask is part of the completion statement,

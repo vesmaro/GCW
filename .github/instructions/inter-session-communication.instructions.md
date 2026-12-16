@@ -17,7 +17,7 @@ version: 0.2.0
 
 All the infrastructure for cross-session work already exists: the harness
 session tools (List/Read/Send/Wait/Create/Fork/Interrupt), vesma memory
-(recall, search, awareness, the `task:queue` board), handoff files and G3
+(recall, search, awareness, the `board:queue` board), handoff files and G3
 checkpoints. This canon does not build the infrastructure — it sets the
 RULES for using it together. Skipping a rule is an operational failure,
 not a style issue.
@@ -58,7 +58,7 @@ Does NOT govern (neighboring canons own these; referenced, not duplicated):
 | `WaitSessions` | confirms create/send operations; a timeout ≠ a refusal (precedent 05.12: the target was `running` at timeout, the message was processed later); `running` ≠ hung |
 | `CreateSession` | spawns a successor session; the heir's prompt is self-sufficient (precedent 05.12: sess_72d384c5); `RenameSession` immediately under a functional name — owner visibility and `ListSessions` findability; a cross-project spawn — the CR-058 gate first, and at 4.2.0+ structurally refused by the harness itself (CR-063); the closure mandate — section H |
 | `ForkSession` / `InterruptSession` | semantics per the tool descriptions (documentary, never live-probed); **probe-required** — the first bet comes only after a section-M probe; `InterruptSession` requires `expectedExecutionId` (protection against interrupting someone else's/newer run); a foreign-project target — the CR-058 gate first |
-| Memory and board | vesma awareness (`pre_flight` / `ambient_brief`), the `task:queue` board (vesma tags), handoff files, G3 checkpoints — the `vesma-memory-ops` canon |
+| Memory and board | vesma awareness (`pre_flight` / `ambient_brief`), the `board:queue` board (vesma tags), handoff files, G3 checkpoints — the `vesma-memory-ops` canon |
 
 Harness-level facts at 4.2.0 (probed 10.12, CR-063):
 
@@ -96,7 +96,7 @@ skipped:
 4. **`sessionNotFound`** → `ListSessions` with `archived: only` → the
    target is archived: OWN project — spawn a `CreateSession` heir with a
    self-sufficient brief + `RenameSession`; FOREIGN project — do NOT
-   spawn (structural harness refusal, CR-063): the `task:queue`
+   spawn (structural harness refusal, CR-063): the `board:queue`
    board + a handoff file in the own repo, or the owner's word. A
    foreign archived session is never un-archived — someone else's work
    area is not raised on my initiative.
@@ -124,7 +124,7 @@ Mandatory elements of every cross-session message:
   the envelope line or next to it) — a notification, never the carrier
   of truth.
 - **Receipt:** state explicitly where the answer is awaited — «answer on
-  the `task:queue` board (project:<slug>), tag `task:<slug>`» — or «no
+  the `board:queue` board (project:<slug>), tag `task:<slug>`» — or «no
   answer required».
 - For task briefs and hand-offs: the sections **«что не трогалось»**
   (what was not touched) and **«правила в силе»** (rules in force) — the
@@ -147,7 +147,7 @@ Template block (Russian) — an envelope example (task brief):
 Рекомендация: собрать хаб-секции до установки, а не после.
 Доказательства: docs/en/registry/instructions.md (генерируется),
   scripts/build_hub_sections.py --check в make verify.
-Receipt: ответ на доску task:queue (project:gcw), тег task:hub-sections-order.
+Receipt: ответ на доску board:queue (project:gcw), тег task:hub-sections-order.
 Что не трогалось: ветки wt/*, чужие лейны каскада.
 Правила в силе: релизы только через GWS; make verify зелёный перед отчётом.
 ```
@@ -155,7 +155,7 @@ Receipt: ответ на доску task:queue (project:gcw), тег task:hub-se
 ## E. Delivery semantics
 
 - **fire-and-forget for briefs:** the decision lives in a durable
-  artifact — a file in `handoff/` + a card on the `task:queue` board.
+  artifact — a file in `handoff/` + a card on the `board:queue` board.
   The message is a trigger, not a source of truth: if the receiving
   session dies or gets archived, the artifact survives.
 - **Wait (`WaitSessions`) only for genuinely blocking questions** (the
@@ -180,7 +180,7 @@ Receipt: ответ на доску task:queue (project:gcw), тег task:hub-se
 
 - `awareness` `pre_flight` before risky operations on shared components
   (shared files, branches, store).
-- The `task:queue` board is the lanes' asynchronous mailbox; one
+- The `board:queue` board is the lanes' asynchronous mailbox; one
   `task:` tag per entry.
 - **Disclaimer 1 — presence is self-reported:** awareness claims about
   neighbors are self-reported and unverified; they are data for a
@@ -193,7 +193,7 @@ Receipt: ответ на доску task:queue (project:gcw), тег task:hub-se
   in `recall_context`), while `pre_flight` at 07:10:15 returned
   `agents:[]` for the same project. Awareness is a **best-effort signal,
   never a verdict**. Before risky operations on shared components the
-  neighbor check = **awareness + the `task:queue` board + memory (fresh
+  neighbor check = **awareness + the `board:queue` board + memory (fresh
   project checkpoints)** — never one source.
 
 ## G. Intra-project work between sessions
@@ -205,11 +205,11 @@ are handled by discipline, not by banning parallelism.
 The «застолбить перед работой» (stake before you work) discipline:
 
 - Before touching the project's shared components (shared files,
-  branches, store, board area) — a **claim card on the `task:queue`
+  branches, store, board area) — a **claim card on the `board:queue`
   board** (tag `task:<slug>`): what I take, for how long, where the
   result lives.
 - Before touching — the **3-source neighbor check**: awareness + the
-  `task:queue` board + fresh project checkpoints (section F disclaimers:
+  `board:queue` board + fresh project checkpoints (section F disclaimers:
   an empty awareness picture ≠ no neighbors; presence self-reported).
 - **A task hand-off between sessions** = the «передача» kind (section
   D): envelope + handoff file + board receipt. The recipient starts by
@@ -267,7 +267,7 @@ itself, CR-063). Two lawful grounds — there are no others:
    whom, why, recommendation) and **WAITING for confirmation** — the
    send happens only after the «ok». The owner is silent within the
    current turn — the send does NOT happen; the question moves to the
-   `task:queue` board or the final report — no hanging wait.
+   `board:queue` board or the final report — no hanging wait.
 
 Free and limited:
 
@@ -403,7 +403,7 @@ Procedure (strict order):
    ready start message — it becomes the heir's mandate input, memory
    fixation both channels (G3 + file card); the final report is drafted
    here and sent at step 5 — with the rotation facts already in.
-   The brief/mandate enumerates the session's active `task:queue`
+   The brief/mandate enumerates the session's active `board:queue`
    claims; the heir re-stakes them first (section G). When the session
    is the chain-MAIN, the mandate also enumerates the chain's open
    cards (🔄/📦) and includes the custody line «кастодия цепочки:
@@ -449,7 +449,7 @@ Every session of an inter-session chain carries a **session card**
 («талон») — a vesma record tagged `session:card` under the CHAIN's
 project slug (the main's project). The card is the identity/status layer
 of the chain for the owner's map; the board claim stays where it was —
-on the `task:queue` board (CR-064, section G). The formal record is
+on the `board:queue` board (CR-064, section G). The formal record is
 ADR-0041.
 
 Card format (a secondary carries the SHORT card — role, mandate, main,

@@ -17,11 +17,11 @@ separate, final acceptance gate, never by these tests:
   at the pinned repo_sha (documented F2 interim);
 - MUST-5b rollback removes own entries added since the target (strictly
   along ownership records);
-- С1/А-3: two writers on the shared ~/.agents/skills root (zcode mirror
-  vs pi native) in BOTH orders — verdict E (archcom 24.11): pi excludes
-  zcode-owned names before render (skip-with-consumption); the hard Г-1
-  refusal stays as the backstop on the writer that attempts an unequal
-  foreign write (zcode side);
+- С1/А-3 (post-SY-98): the shared ~/.agents/skills root is RETIRED —
+  zcode no longer deploys the mirror surface, so both orders install
+  without contention and each profile leaves the other's bytes
+  untouched; the dormant-record consumption machinery lives in
+  test_hub_f2_pi_exclusions.py;
 - CLI smoke: python3 -m installer resolve/install/lock entry points.
 """
 
@@ -46,7 +46,6 @@ support = importlib.util.module_from_spec(_spec)
 assert _spec and _spec.loader
 _spec.loader.exec_module(support)
 
-from installer.errors import OWNERSHIP_CONFLICT, InstallerError  # noqa: E402
 from installer.lock import check_g2, load as load_lock  # noqa: E402
 from installer.maintenance import rollback, update  # noqa: E402
 from installer.plan import Seed  # noqa: E402
@@ -85,7 +84,9 @@ def test_must_1_new_profile_install_all(tmp_path, profile):
     if profile == "zcode":
         assert (tmp_path / ".zcode" / "skills" / "dep-skill" / "SKILL.md").is_file()
         assert (tmp_path / ".zcode" / "AGENTS.md").is_file()
-        assert (tmp_path / ".agents" / "skills" / "dep-skill" / "SKILL.md").is_file()  # mirror
+        assert not (tmp_path / ".agents" / "skills" / "dep-skill").exists(), (
+            "the mirror surface is retired (SY-98): no ~/.agents write"
+        )
     elif profile == "copilot":
         assert (tmp_path / ".copilot" / "skills" / "dep-skill" / "SKILL.md").is_file()
         assert (tmp_path / ".copilot" / "installed-plugins" / "_local").is_dir()
@@ -200,8 +201,10 @@ def test_must_4_update_delta_and_a4(tmp_path, profile):
     changed_paths = {p for p in before if before.get(p) != after_update.get(p)}
     assert changed_paths, "the delta must have swapped real bytes"
     if profile == "zcode":
-        assert any(p.endswith(".agents/skills/base-skill") for p in changed_paths)
         assert any(p.endswith(".zcode/skills/base-skill") for p in changed_paths)
+        assert not any(".agents/" in p for p in changed_paths), (
+            "the mirror surface is retired (SY-98): no ~/.agents churn"
+        )
 
     # verbose path renders without error and carries the outcome
     verbose_lines = update(engine, verbose=True).render()  # second update = no changes
@@ -300,7 +303,9 @@ def test_must_5b_rollback_removes_added_components(tmp_path):
     rep = update(engine)
     assert "skill:late-arrival" in rep.added
     assert (tmp_path / ".zcode" / "skills" / "late-arrival").is_dir()
-    assert (tmp_path / ".agents" / "skills" / "late-arrival").is_dir()
+    assert not (tmp_path / ".agents" / "skills" / "late-arrival").exists(), (
+        "the mirror surface is retired (SY-98): the addition is domain-only"
+    )
 
     rb = rollback(engine, previous=True)
     assert "skill:late-arrival" in rb.removed
@@ -331,67 +336,66 @@ def test_must_5_rollback_refuses_without_pointer(tmp_path):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("first_second", (("zcode", "pi"), ("pi", "zcode")))
-def test_must_c1_a3_shared_root_equal_bytes_both_orders(tmp_path, first_second):
-    """Verdict E (archcom 24.11): pi excludes zcode-owned shared names from
-    its write-set BEFORE render — when pi is second, the equal-bytes case
-    is skip-with-consumption (no write attempted), not an ownership
-    arbitration skip; zcode (no exclusions — they are pi-side data) keeps
-    the foreign-equal no-op refresh."""
+def test_must_c1_a3_no_shared_root_both_orders(tmp_path, first_second):
+    """С1/А-3 after the mirror retirement (SY-98): zcode and pi share no
+    root, so both orders install cleanly — a zcode run deploys its own
+    domain only (no ~/.agents write, no consumption, no ownership
+    warnings) and pi deploys the shelf name itself."""
+    from installer.atomic import digest_of_path
+
     src = support.make_source(tmp_path, history=False)
     outcomes = {}
+    agents_root = tmp_path / ".agents"
     for profile in first_second:
         engine = engine_for(profile, tmp_path, src)
+        shelf_before = digest_of_path(agents_root) if agents_root.exists() else None
         outcomes[profile] = engine.install(Seed.component("skill", "dep-skill"))
+        if profile == "zcode":
+            shelf_after = digest_of_path(agents_root) if agents_root.exists() else None
+            assert shelf_after == shelf_before, (
+                "a zcode run must not write the retired mirror root"
+            )
     shared = tmp_path / ".agents" / "skills" / "dep-skill" / "SKILL.md"
-    assert shared.is_file(), "the shared root carries the bytes"
-    second_profile = first_second[1]
-    second = outcomes[second_profile]
-    if second_profile == "pi":
-        assert second.consumed_foreign and "dep-skill" in second.consumed_foreign[0], (
-            "pi consumes the zcode-owned name (E/Г-4), no write attempted"
-        )
-        assert second.skipped_foreign == []
-    else:
-        assert second.skipped_foreign, f"{second_profile} must skip the foreign-equal surface"
-    assert not any("OWNERSHIP" in (w or "") for w in second.warnings)
+    assert shared.is_file(), "pi deploys the shelf name itself"
+    for outcome in outcomes.values():
+        assert outcome.consumed_foreign == [] and outcome.skipped_foreign == []
+        assert not any("OWNERSHIP" in (w or "") for w in outcome.warnings)
+    reg = json.loads((tmp_path / "state" / "ownership.json").read_text(encoding="utf-8"))
+    assert not any(
+        r["profile"] == "zcode" and r["surface"] == "mirror" for r in reg["records"]
+    ), "a zcode run writes no mirror-surface records (SY-98)"
 
 
 @pytest.mark.parametrize("first_second", (("zcode", "pi"), ("pi", "zcode")))
-def test_must_c1_a3_shared_root_collision_both_orders(tmp_path, first_second):
-    """Verdict E (archcom 24.11), А-3 fixture: the Г-1 refusal is asserted
-    where a write is actually ATTEMPTED — not byte equality.
+def test_must_c1_a3_divergent_bytes_no_conflict(tmp_path, first_second):
+    """С1/А-3 after the mirror retirement (SY-98): divergent bytes no
+    longer collide — zcode deploys v2 into its own domain only and never
+    attempts a shelf write, so the Г-1 refusal (incident #100 class,
+    formerly fired on the mirror write) is structurally unreachable; the
+    first writer's bytes stay byte-identical."""
+    from installer.atomic import digest_of_path
 
-    - zcode first, unequal bytes: pi excludes the zcode-owned name before
-      render and consumes the shelf (no refusal, no write; zcode bytes
-      untouched).
-    - pi first, unequal bytes: zcode attempts the mirror write against a
-      foreign pi record -> hard OWNERSHIP-CONFLICT (incident #100 class,
-      the backstop); the whole zcode batch rolls back, pi bytes intact.
-    """
     src = support.make_source(tmp_path, history=True)
     first, second = first_second
     first_engine = engine_for(first, tmp_path, src)
     first_engine.install(Seed.component("skill", "base-skill"))
     before = support.ownership_digests(tmp_path / "state", first)
+    agents_root = tmp_path / ".agents"
+    shelf_before = digest_of_path(agents_root) if agents_root.exists() else None
 
     support.mutate_v2(src)  # base-skill bytes change
     second_engine = engine_for(second, tmp_path, src)
-    if second == "pi":
-        outcome = second_engine.install(Seed.component("skill", "base-skill"))
-        assert outcome.consumed_foreign and "base-skill" in outcome.consumed_foreign[0], (
-            "pi consumes the zcode-owned name instead of refusing (E/Г-4)"
+    outcome = second_engine.install(Seed.component("skill", "base-skill"))
+    assert outcome.rolled_back == [], "no shared root: no writer collision"
+    after = support.ownership_digests(tmp_path / "state", first)
+    assert after == before, "the first writer's bytes stay untouched"
+    shelf_after = digest_of_path(agents_root) if agents_root.exists() else None
+    if first == "pi":
+        assert shelf_after == shelf_before, (
+            "the zcode run must not resurrect or rewrite the shelf (SY-98)"
         )
-        after = support.ownership_digests(tmp_path / "state", first)
-        assert after == before, "zcode's bytes stay untouched"
     else:
-        with pytest.raises(InstallerError) as e:
-            second_engine.install(Seed.component("skill", "base-skill"))
-        assert e.value.code == OWNERSHIP_CONFLICT
-        after = support.ownership_digests(tmp_path / "state", first)
-        assert after == before, "the refusal leaves the first writer's bytes intact"
-        assert not (tmp_path / ".zcode" / "skills" / "base-skill").exists(), (
-            "the refused batch rolls back its own-domain deployment"
-        )
+        assert shelf_after is not None, "pi is the only .agents writer now"
 
 
 # ---------------------------------------------------------------------------

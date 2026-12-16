@@ -38,7 +38,6 @@ import support  # noqa: E402
 # public-readiness guard tests).
 FX_DEAD_SKILL = "mn" + "emos" + "-core"
 
-from installer.errors import OWNERSHIP_CONFLICT, InstallerError  # noqa: E402
 from installer.profiles.copilot import CopilotTargets  # noqa: E402
 from installer.profiles.pi import PiTargets  # noqa: E402
 from installer.profiles.zcode import ZcodeTargets  # noqa: E402
@@ -156,7 +155,12 @@ def dual_run(tmp_path_factory):
     return {
         "tmp": tmp,
         "copilot": (legacy / "copilot-home", engine / "copilot-home"),
-        "zcode": (legacy / "zc-home", engine / "zc-home"),
+        # SY-98 / mirror retirement: the zcode comparison scopes to the
+        # .zcode deploy root — the mirror surface ~/.agents/skills is
+        # retired on BOTH legs now (engine-side in f01764d4, legacy
+        # installer in this slice), so there is nothing to parity-compare
+        # outside the .zcode subtrees.
+        "zcode": (legacy / "zc-home" / ".zcode", engine / "zc-home" / ".zcode"),
         "pi": (legacy / "pi-home", engine / "pi-home"),
     }
 
@@ -168,6 +172,9 @@ def test_dual_run_copilot(dual_run):
 
 
 def test_dual_run_zcode(dual_run):
+    """Domain-scope parity (SY-98): the zcode write-set is the .zcode root
+    only on BOTH legs — the mirror surface is retired — so the comparison
+    roots are the .zcode subtrees."""
     legacy_root, engine_root = dual_run["zcode"]
     diffs = support.compare_trees(legacy_root, engine_root)
     assert diffs == [], "\n".join(diffs)
@@ -197,11 +204,17 @@ def test_dual_run_translations_actually_exercised(dual_run):
     assert "gcw/instructions/global-instruction.md" in skill
     # HANDOFF_SKILLS guard only the live vesma-pack atom names; the
     # fixture's dead-name skill is an ORDINARY plugin skill now and
-    # deploys on both zcode surfaces (domain + mirror). The skip
-    # contract itself is unit-tested in test_install_zcode.py with a
-    # live vesma-core sentinel.
+    # deploys into the .zcode domain root on the legacy leg. The mirror
+    # surface is retired on BOTH legs (SY-98) — the legacy installer no
+    # longer creates ~/.agents at all, which the absence assert below
+    # pins for the legacy leg (the engine-side counterpart lives in
+    # test_hub_f2_must.py MUST-1). The skip contract itself is
+    # unit-tested in test_install_zcode.py with a live vesma-core
+    # sentinel.
     assert (zc_home / "skills" / FX_DEAD_SKILL / "SKILL.md").exists()
-    assert (zc_home.parent / ".agents" / "skills" / FX_DEAD_SKILL / "SKILL.md").exists()
+    assert not (zc_home.parent / ".agents").exists(), (
+        "the legacy installer must not create the retired mirror root"
+    )
     # AGENTS.md managed block written with the fixture CR record
     agents_md = (zc_home / "AGENTS.md").read_text(encoding="utf-8")
     assert "CR-001" in agents_md and "gcw:begin" in agents_md
@@ -229,17 +242,16 @@ def test_dual_run_translations_actually_exercised(dual_run):
     assert (cp_home / ".copilot" / "skills" / FX_DEAD_SKILL / "SKILL.md").exists()  # fixture skill deployed
 
 
-def test_a3_shared_root_both_orders(tmp_path):
-    """А-3: zcode (mirror surface) and pi share the ~/.agents root.
-
-    Both profiles run against ONE engine state root (production shape:
-    a machine-wide ownership registry is what makes cross-profile
-    collisions visible - Г-1/К-6). Verdict E (archcom 24.11): pi excludes
-    zcode-owned names from its write-set BEFORE render and consumes the
-    shelf bytes; the hard Г-1 refusal (incident #100 class) stays as the
-    backstop on the writer that attempts an unequal foreign write —
-    zcode, which never excludes.
-    """
+def test_a3_mirror_retired_no_shared_root(tmp_path):
+    """А-3, post-SY-98: the shared ~/.agents root is GONE — the zcode
+    profile no longer deploys the mirror surface, so zcode and pi have
+    no common write path and the Г-1 writer collision on the shelf is
+    structurally unreachable. Both orders install cleanly against one
+    engine state root and each profile leaves the other's bytes
+    untouched (regression for the 2026-12-15 10:16 incident, where an
+    engine run resurrected mirror skills over the plugin channel).
+    Dormant-record consumption stays covered in
+    test_hub_f2_pi_exclusions.py via crafted registries."""
     src = SOURCETREE.resolve()
     home = tmp_path / "home"
     state = tmp_path / "state"  # SHARED registry for both profiles
@@ -249,26 +261,17 @@ def test_a3_shared_root_both_orders(tmp_path):
         agent_dir=home / ".pi" / "agent",
         exclusions=support.PI_EXCLUSIONS,
     )
-    shared = home / ".agents" / "skills" / "shared-skill" / "SKILL.md"
     conflict = home / ".agents" / "skills" / "conflict-skill" / "SKILL.md"
 
-    # order 1: pi first, zcode second
+    # order 1: pi first, zcode second — zcode never touches the shelf
     support.run_engine("pi", src, pt, state, Seed.all())
-    pi_conflict_bytes = conflict.read_bytes()
-    with pytest.raises(InstallerError) as exc:
-        support.run_engine("zcode", src, zt, state, Seed.all())
-    assert exc.value.code == OWNERSHIP_CONFLICT
-    # the pi-owned file was NOT clobbered (guard fires before backup/swap)
-    assert conflict.read_bytes() == pi_conflict_bytes
+    pi_bytes = conflict.read_bytes()
+    outcome = support.run_engine("zcode", src, zt, state, Seed.all())[1]
+    assert outcome.rolled_back == [], "no shared root: zcode must not refuse"
+    assert conflict.read_bytes() == pi_bytes, "zcode must leave pi's bytes intact"
+    assert outcome.consumed_foreign == [] and outcome.skipped_foreign == []
 
-    # coexistence: reference-free skill is foreign-equal -> skipped, no error
-    outcome = support.run_engine(
-        "zcode", src, zt, state, Seed.component("skill", "shared-skill")
-    )[1]
-    assert outcome.skipped_foreign and "shared-skill" in outcome.skipped_foreign[0]
-    assert shared.is_file()
-
-    # order 2: zcode first, pi second — pi consumes, never refuses (E/Г-4)
+    # order 2: zcode first, pi second — no mirror records, pi deploys itself
     home2 = tmp_path / "home2"
     state2 = tmp_path / "state2"
     zt2 = ZcodeTargets(zhome=home2 / ".zcode")
@@ -278,14 +281,12 @@ def test_a3_shared_root_both_orders(tmp_path):
         exclusions=support.PI_EXCLUSIONS,
     )
     support.run_engine("zcode", src, zt2, state2, Seed.all())
+    assert not (home2 / ".agents").exists(), "the mirror root must stay absent"
     outcome2 = support.run_engine("pi", src, pt2, state2, Seed.all())[1]
-    assert outcome2.rolled_back == [], "pi must not refuse the shared shelf"
-    consumed = " ".join(outcome2.consumed_foreign)
-    assert "conflict-skill" in consumed and "shared-skill" in consumed, (
-        "both zcode-owned names are excluded from pi's write-set (consumption)"
+    assert outcome2.rolled_back == []
+    assert outcome2.consumed_foreign == [], (
+        "no zcode shelf ownership: nothing for pi to consume"
     )
-    assert not (home2 / ".agents" / "skills" / "conflict-skill").is_dir() or (
-        home2 / ".agents" / "skills" / "conflict-skill" / "SKILL.md"
-    ).read_bytes() == (home2 / ".zcode" / "skills" / "conflict-skill" / "SKILL.md").read_bytes(), (
-        "the shelf keeps zcode's bytes (pi did not write)"
+    assert (home2 / ".agents" / "skills" / "shared-skill" / "SKILL.md").is_file(), (
+        "pi deploys the shared name itself now"
     )

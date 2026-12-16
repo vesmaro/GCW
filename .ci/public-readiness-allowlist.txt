@@ -38,3 +38,41 @@ integrations/zcode-plugin/templates/marketplace-entry.json | raw\.githubusercont
 integrations/zcode-plugin/templates/marketplace-entry.json | raw\.githubusercontent\.com/Korrnals | public marketplace asset: hero image served from the public agent-plugins repo (anonymous 200 verified)
 tests/test_zcode_plugin_build.py | raw\.githubusercontent\.com/Korrnals | test fixture mirroring the marketplace template's public icon URL
 tests/test_zcode_plugin_build.py | raw\.githubusercontent\.com/Korrnals | test fixture mirroring the marketplace template's public hero URL
+# ── sync-w3 surface: public hub product names ────────────────────────────
+# bathys and jira-tempo-mcp are PUBLIC hub products: their repos, install.sh
+# and the icon answer anonymous 200 (verified 2026-12-16). The sync-w3 wave
+# exists to watch their upstreams — the names are the wave's subject, not a
+# de-identification regression. Retirement: a product goes private → the
+# entry is removed by the same wave (header rule above).
+installer/upstream_watch.py | bathys | public hub product name (Korrnals/bathys, anonymous 200 2026-12-16)
+installer/upstream_watch.py | jira-tempo | public hub product name (Korrnals/jira-tempo-mcp; the blocklist needle is jira-tempo; anonymous 200 2026-12-16)
+installer/cache_prune.py | jira-tempo | public hub product name (Korrnals/jira-tempo-mcp; the blocklist needle is jira-tempo; anonymous 200 2026-12-16)
+installer/zcode_plugin_build.py | bathys | public hub product name; MCP_CARRIER_REGISTRY keys are the same public pair names
+installer/zcode_plugin_build.py | jira-tempo | public hub product name; MCP_CARRIER_REGISTRY keys are the same public pair names
+tests/test_upstream_watch.py | bathys | public hub product name — fixtures exercise the public-upstream watchers (sync-w3)
+tests/test_upstream_watch.py | jira-tempo | public hub product name — fixtures exercise the public-upstream watchers (sync-w3)
+tests/test_zcode_plugin_profile.py | bathys | public hub product name — MCP_CARRIER_REGISTRY profile tests
+tests/test_zcode_plugin_profile.py | jira-tempo | public hub product name — MCP_CARRIER_REGISTRY profile tests
+tests/test_cache_prune.py | bathys | public hub product name — cache-path fixtures mirror the hub layout
+tests/test_cache_prune.py | jira-tempo | public hub product name — cache-path fixtures mirror the hub layout
+
+# ── public marketplace asset URLs (mirror the shipped template) ──────────
+tests/test_zcode_plugin_profile.py | raw\.githubusercontent\.com/Korrnals | fixture mirrors the marketplace-entry.json asset template (icon/hero); donor repo public, anonymous 200 2026-12-16
+
+# ── synthetic credential-shaped fixtures (fake-canary-token-0001 precedent) ──
+# Retire these entries if the tokens are ever assembled at runtime (see the
+# rename-wave guards pattern: no literal remains in source).
+tests/test_drift_board.py | ghs_test_token_do_not_leak_1234567890 | synthetic fixture, self-labeled do_not_leak — exercises auth-header parsing
+tests/test_upstream_watch.py | ghs_test_token_do_not_leak_1234567890 | same as above
+
+# ── memory-store record id in a source comment (ADR-0018 precedent) ──────
+installer/zcode_plugin_build.py | e3c74fdd-c16d-44c9-9de9-0a22ab7a8a84 | comment cites the naming-rule memory card behind MCP_CARRIER_REGISTRY — references the team-local memory store by design (ADR-0039/0040/charter precedent)
+
+# ── machine-local default of GCW_JTM_DEV_REPO (fix-preferred, fallback entry) ──
+# The machine-neutral default (empty default → loud refusal hinting at
+# $GCW_JTM_DEV_REPO) is specced for its own fix wave (see the wave handoff);
+# when it lands, this entry is removed in the same change (header rule
+# above). Until then: the class-a needle of the pinned default line is the
+# /var/home/<user> prefix, so the entry allows exactly that shape, scoped
+# to this one file.
+installer/upstream_watch.py | /var/home/abyss | machine-local default fallback of env GCW_JTM_DEV_REPO (dev checkout layout, no secret) — fix-preferred, fallback entry

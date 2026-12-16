@@ -150,7 +150,8 @@ class LockConsumedForeign:
     # quoted from the ownership-registry record — a stale registry record
     # must not bake into the Г-6 pin (the divergence surfaces as a
     # SHELF-STALE warning at consumption and a SHELF-STALE verdict in
-    # VG-09', with the zcode-install resync instruction).
+    # VG-09'; post-SY-98 the zcode profile auto-prunes the stale record on
+    # its next install — an install is no longer a shelf resync).
     digest: str = ""
     owner: str = ""  # owning profile (zcode)
     owner_surface: str = ""  # owning surface (mirror)

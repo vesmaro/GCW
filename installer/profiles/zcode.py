@@ -1,7 +1,7 @@
 """zcode profile: path mapping + translations (design §1.2, §1.4).
 
 Paths (install_zcode.py:8-13):
-    skill       <zhome>/skills/<name>/          (+ mirror <home>/.agents/skills/<name>/)
+    skill       <zhome>/skills/<name>/
     agent       <zhome>/agents/gcw-<slug>.md
     instruction <zhome>/gcw/instructions/<stem>.md
     prompt      <zhome>/commands/<name>.md      (slash command)
@@ -18,9 +18,14 @@ from integrations/zcode/install_zcode.py:
     canon    render_agents_md (:1412-1416) + canon_digest (:707-767)
     handoffs HANDOFF_SKILLS skipped (:141-149)
 
-The mirror surface (~/.agents/skills, issue #98) is the SECOND
-deployment of every skill component with surface="mirror" (К-6/Г-1);
-same bytes as the zcode-domain deployment (install_zcode.py:1277-1290).
+The mirror surface (~/.agents/skills) is RETIRED (SY-98, issue #98):
+per the owner directive 2026-12-15 (a separate isolated catalog per
+harness channel, no shared roots between channels) the zcode profile
+no longer deploys a second skill copy there. Cross-harness surfaces
+are served by their own channel profiles (pi profile -> PI home,
+vscode_plugin profile -> VS Code clone); the retirement trigger was
+the 2026-12-15 10:16 incident (an engine run resurrected 127 mirror
+skills on top of the gcw@agent-plugins plugin channel).
 """
 
 from __future__ import annotations
@@ -59,19 +64,12 @@ class ZcodeTargets:
     def agents_md(self) -> Path:
         return self.zhome / "AGENTS.md"
 
-    @property
-    def mirror_skills(self) -> Path:
-        """Managed mirror: <home>/.agents/skills next to the zhome
-        (install_zcode.py:1230-1235)."""
-        return self.zhome.parent / ".agents" / "skills"
-
     def target_dirs(self) -> list[Path]:
         return [
             self.skills_dir,
             self.agents_dir,
             self.instructions_dir,
             self.commands_dir,
-            self.mirror_skills,
         ]
 
 
@@ -79,6 +77,16 @@ class ZcodeProfile:
     name = "zcode"
 
     # -- engine protocol -----------------------------------------------------
+
+    def retired_surfaces(self) -> frozenset:
+        """The mirror surface (~/.agents/skills) is RETIRED (SY-98, issue
+        #98; owner word 2026-12-16 «хвост закрываем» closes the tail): the
+        profile stopped deploying it (f01764d4), so its dormant records in
+        existing registries are retired-surface residue. The engine prunes
+        THIS profile's mirror records at the persist point — records only,
+        never files (old homes keep their bytes; shared homes are pi-shelf
+        territory)."""
+        return frozenset({SURFACE_MIRROR})
 
     def patch_sources(self, source_root: Path, repo_canonical: str | None):
         return patch_sources(source_root, repo_canonical)
@@ -138,14 +146,6 @@ class ZcodeProfile:
                     files=files,
                     is_dir=True,
                     surface=SURFACE_ZCODE,
-                    label=label,
-                ),
-                Deployment(
-                    final=targets.mirror_skills / comp.id,
-                    target_dir=targets.mirror_skills,
-                    files=dict(files),  # same bytes as .zcode (:1277-1290)
-                    is_dir=True,
-                    surface=SURFACE_MIRROR,
                     label=label,
                 ),
             ]
@@ -221,9 +221,8 @@ class ZcodeProfile:
 
 
 def _skill_files_with_rewrite(comp, instr_dir: Path) -> dict[str, bytes]:
-    """SKILL.md gets the instruction-path rewrite (install_zcode.py:1119-1125
-    and the mirror expectation builder :1277-1290); every other file is
-    verbatim."""
+    """SKILL.md gets the instruction-path rewrite (install_zcode.py:1119-1125);
+    every other file is verbatim."""
     out: dict[str, bytes] = {}
     for rel, data in comp.files.items():
         if rel == "SKILL.md":

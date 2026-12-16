@@ -329,9 +329,11 @@ def vg09_parity(
         first slice; drift = the dedicated CONSUMED-DRIFT code, P3-2)
         AND the zcode registry record for the consumed name still hashes
         to the shelf bytes — a divergence is the dedicated SHELF-STALE
-        verdict with the resync instruction (cutover finding B,
-        2026-11-24: the lock pins observed bytes, so a stale registry is
-        no longer misreported as consumed drift); pi's own shelf records
+        verdict (cutover finding B, 2026-11-24: the lock pins observed
+        bytes, so a stale registry is no longer misreported as consumed
+        drift; post-SY-98 wording: retired-surface residue, auto-pruned
+        by the next zcode-profile install — an install is no longer a
+        shelf resync); pi's own shelf records
         still hash to their recorded render digest (deployed == render,
         per surface); pi's own deployed AGENTS still hash to their
         recorded render digest AND to the render oracle — since the Ф3
@@ -436,8 +438,9 @@ def _vg09_surface_findings(
     # OBSERVED at consumption time (cutover finding B), so lock-vs-shelf
     # drift stays the CONSUMED-DRIFT class; a zcode registry record that
     # no longer hashes to the shelf bytes is the separate SHELF-STALE
-    # verdict (stale registry — off-engine shelf write) with the resync
-    # instruction, machine-distinguishable from consumed drift.
+    # verdict (stale registry — off-engine shelf write / retired-surface
+    # residue: auto-pruned by the next zcode-profile install),
+    # machine-distinguishable from consumed drift.
     lock_path = state_root / "pi" / "gcw.lock"
     if lock_path.is_file():
         try:
@@ -473,8 +476,11 @@ def _vg09_surface_findings(
                             SHELF_STALE,
                             f"shared-shelf skill:{entry.id} ownership-registry record is "
                             f"STALE: registry pins {reg_rec.digest}, shelf carries {actual} "
-                            f"({reg_rec.path}) — off-engine shelf write suspected; run the "
-                            "zcode install to resync the registry",
+                            f"({reg_rec.path}) — off-engine shelf write suspected; this is "
+                            "retired-surface residue (since SY-98 the zcode profile no "
+                            "longer deploys the mirror): the stale record is pruned "
+                            "automatically by the next zcode-profile install (records "
+                            "only — running an install is no longer a shelf resync)",
                         )
                     )
     # pi's own shelf records: deployed bytes == the recorded render digest

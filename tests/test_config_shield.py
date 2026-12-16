@@ -138,8 +138,8 @@ def test_parser_fails_closed(bad):
 
 def test_parser_accepts_valid_yaml_shapes_from_the_surface():
     # plain scalars may contain colons NOT followed by whitespace
-    doc = parse("description: primary store is vesma (tag task:queue)\n")
-    assert doc == {"description": "primary store is vesma (tag task:queue)"}
+    doc = parse("description: primary store is vesma (tag board:queue)\n")
+    assert doc == {"description": "primary store is vesma (tag board:queue)"}
     # single-quoted '' escaping
     doc = parse("description: 'from the user''s perspective'\n")
     assert doc == {"description": "from the user's perspective"}

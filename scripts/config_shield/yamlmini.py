@@ -10,7 +10,7 @@ Supports exactly what the GCW config surface uses (verified against
   are folded to the join rule of the header; ``+`` keep-chomping is
   refused — unused on this surface);
 * scalar values: plain strings (may contain colons NOT followed by
-  whitespace — ``task:queue`` is valid), single-quoted strings with
+  whitespace — ``board:queue`` is valid), single-quoted strings with
   the YAML ``''`` escape, double-quoted strings, integers,
   true/false/null;
 * full-line ``#`` comments and trailing comments after unquoted values
@@ -231,7 +231,7 @@ def _parse_mapping(lines: list[tuple[int, int, str]], i: int, indent: int,
             continue
         if _COLON_SPACE.search(value) and value[:1] not in "\"'":
             # a plain scalar may contain a colon only when NOT followed by
-            # whitespace ("task:queue" is valid YAML; "a: b: c" is not)
+            # whitespace ("board:queue" is valid YAML; "a: b: c" is not)
             raise ParseError(lineno, f"{source}: plain value with ': ' "
                                      "is invalid YAML (quote the value)")
         out[key] = _scalar(value, lineno)

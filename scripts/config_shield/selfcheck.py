@@ -36,8 +36,8 @@ def _check_parser(checks: list[tuple[str, bool]]) -> None:
                    parse("d: >\n  a\n  b\n") == {"d": "a b\n"}))
     checks.append(("parser: literal block scalar",
                    parse("d: |\n  a\n  b\n") == {"d": "a\nb\n"}))
-    checks.append(("parser: plain scalar with task:queue colon",
-                   parse("d: tag task:queue x\n") == {"d": "tag task:queue x"}))
+    checks.append(("parser: plain scalar with board:queue colon",
+                   parse("d: tag board:queue x\n") == {"d": "tag board:queue x"}))
     checks.append(("parser: single-quote '' escape",
                    parse("d: 'user''s'\n") == {"d": "user's"}))
     try:

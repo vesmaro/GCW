@@ -466,7 +466,13 @@ def test_verify_accepts_run_host_provenance_from_make_deploy(
 
 
 # ---------------------------------------------------------------------------
-# Managed mirror surface — ~/.agents/skills (issue #98)
+# Retired mirror surface — ~/.agents/skills (issue #98, ArchCom D-MH1).
+# The legacy installer no longer WRITES the mirror: no deploys, no
+# refreshes, manifest["mirror"] stops accumulating new records. The
+# manifest-driven CLEANUP half stays — recorded leftovers converge DOWN
+# (orphan removal when a name leaves the GCW set, record prune when the
+# dir vanished, uninstall of recorded leftovers), foreign entries are
+# never touched.
 # ---------------------------------------------------------------------------
 
 def _skills_repo(izc, tmp_path, monkeypatch, names, *, with_reference=False):
@@ -499,7 +505,8 @@ def _skills_repo(izc, tmp_path, monkeypatch, names, *, with_reference=False):
 
 
 def _foreign_mirror_fixture(mirror_root):
-    """Non-GCW content the mirror sync must never touch (the guard)."""
+    """Non-GCW content a retired mirror root can carry; the cleanup half
+    must never touch it (the ownership guard)."""
     foreign_skill = mirror_root / "vesma-core"
     foreign_skill.mkdir(parents=True)
     (foreign_skill / "SKILL.md").write_text("vesma owned\n", encoding="utf-8")
@@ -509,39 +516,73 @@ def _foreign_mirror_fixture(mirror_root):
     (mirror_root / "keepme.txt").write_text("stray operator note\n", encoding="utf-8")
 
 
-def test_mirror_sync_refreshes_stale_gcw_copy_and_adopts_it(
-    izc, tmp_path, monkeypatch, capsys
-):
-    # The #98 fixture: a stale GCW-named copy already sits in ~/.agents/
-    # skills (written by an older deployment), missing the fresh rules.
-    sources = _skills_repo(izc, tmp_path, monkeypatch, ["docs-style-guide"])
+def _seed_mirror_manifest(zhome, names):
+    """Persist a manifest carrying mirror records — the pre-retirement
+    state an older install could have left behind (the cleanup input)."""
+    manifest_file = zhome / "gcw" / "manifest.json"
+    manifest_file.parent.mkdir(parents=True, exist_ok=True)
+    manifest_file.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "skills": [],
+                "agents": [],
+                "commands": [],
+                "instructions": [],
+                "mirror": list(names),
+            }
+        ),
+        encoding="utf-8",
+    )
+    return manifest_file
+
+
+def _mirror_skill_dir(mirror_root, name):
+    """A leftover GCW-named mirror dir with stale (pre-retirement) bytes."""
+    d = mirror_root / name
+    d.mkdir(parents=True)
+    (d / "SKILL.md").write_text(f"# {name}\nstale bytes\n", encoding="utf-8")
+    return d
+
+
+def test_deploy_writes_no_mirror_surface(izc, tmp_path, monkeypatch, capsys):
+    _skills_repo(izc, tmp_path, monkeypatch, ["demo-skill"])
     zhome = tmp_path / "zcode-home"
     zhome.mkdir()
-    mirror_root = tmp_path / ".agents" / "skills"
-    mirror_root.mkdir(parents=True)
-    stale = mirror_root / "docs-style-guide"
-    stale.mkdir()
-    (stale / "SKILL.md").write_text("# old\nno 13 rules here\n", encoding="utf-8")
 
     izc.install_all(zhome, dry_run=False, force=False)
+    izc.install_all(zhome, dry_run=False, force=False)  # idempotent re-run
 
-    zcode_form = (zhome / "skills" / "docs-style-guide" / "SKILL.md").read_text(
-        encoding="utf-8"
-    )
-    mirrored = (stale / "SKILL.md").read_text(encoding="utf-8")
-    assert "fresh rules content" in mirrored
-    # the mirror carries the same converted bytes as the .zcode deployment
-    assert mirrored == zcode_form
+    # the retired surface is never created — no deploys, no refreshes
+    assert not (tmp_path / ".agents").exists()
     manifest = json.loads((zhome / "gcw" / "manifest.json").read_text(encoding="utf-8"))
-    assert "docs-style-guide" in manifest["mirror"]
+    assert manifest["mirror"] == []  # no new records accumulate
+    # no mirror action lines in the report (refresh/remove mirror skill ...)
+    assert "mirror skill" not in capsys.readouterr().out
+    # the .zcode deployment itself is intact
+    assert (zhome / "skills" / "demo-skill" / "SKILL.md").exists()
     assert izc.verify(zhome) == 0
-    assert "DRIFT" not in capsys.readouterr().out
 
 
-def test_mirror_sync_never_touches_non_gcw_entries(izc, tmp_path, monkeypatch):
-    # GUARD: only same-named GCW skills are written; foreign dirs and stray
-    # files in ~/.agents/skills survive byte-for-byte.
-    sources = _skills_repo(izc, tmp_path, monkeypatch, ["demo-skill"])
+def test_dry_run_reports_no_mirror_actions(izc, tmp_path, monkeypatch, capsys):
+    _skills_repo(izc, tmp_path, monkeypatch, ["demo-skill"])
+    zhome = tmp_path / "zcode-home"
+    zhome.mkdir()
+
+    izc.install_all(zhome, dry_run=True, force=False)
+
+    assert not (tmp_path / ".agents").exists()  # dry run stays write-free
+    assert "mirror skill" not in capsys.readouterr().out
+    assert not (zhome / "gcw" / "manifest.json").exists()
+
+
+def test_deploy_never_touches_existing_mirror_content(
+    izc, tmp_path, monkeypatch, capsys
+):
+    # GUARD: install neither writes into an existing mirror root nor
+    # adopts its content into the manifest; foreign dirs and stray files
+    # survive byte-for-byte and verify ignores the retired surface.
+    _skills_repo(izc, tmp_path, monkeypatch, ["demo-skill"])
     zhome = tmp_path / "zcode-home"
     zhome.mkdir()
     mirror_root = tmp_path / ".agents" / "skills"
@@ -556,77 +597,57 @@ def test_mirror_sync_never_touches_non_gcw_entries(izc, tmp_path, monkeypatch):
     after = {
         p: p.read_bytes() for p in mirror_root.rglob("*") if p.is_file()
     }
-    for path, data in before.items():
-        assert after.get(path) == data, f"foreign file modified: {path}"
-    # the GCW skill landed next to them
-    assert (mirror_root / "demo-skill" / "SKILL.md").exists()
+    assert after == before, "the mirror root must stay byte-identical"
     manifest = json.loads((zhome / "gcw" / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["mirror"] == ["demo-skill"]
+    assert manifest["mirror"] == []  # no adoption
+    assert izc.verify(zhome) == 0
+    # no mirror action lines (refresh/remove mirror skill ...; the retired
+    # verify label "mirror skills/<name>" contains this substring too)
+    assert "mirror skill" not in capsys.readouterr().out
 
 
-def test_mirror_sync_is_idempotent_and_leaves_no_stage_dirs(
-    izc, tmp_path, monkeypatch
-):
-    sources = _skills_repo(
-        izc, tmp_path, monkeypatch, ["demo-skill"], with_reference=True
-    )
+def test_verify_ignores_retired_mirror_leftovers(izc, tmp_path, monkeypatch, capsys):
+    _skills_repo(izc, tmp_path, monkeypatch, ["demo-skill"])
     zhome = tmp_path / "zcode-home"
     zhome.mkdir()
     izc.install_all(zhome, dry_run=False, force=False)
+
+    # a pre-retirement leftover: stale GCW-named bytes in the mirror,
+    # unrecorded in the manifest (cleanup only ever follows records)
     mirror_root = tmp_path / ".agents" / "skills"
-    skill_md = mirror_root / "demo-skill" / "SKILL.md"
+    mirror_root.mkdir(parents=True)
+    stale = _mirror_skill_dir(mirror_root, "demo-skill")
 
-    mtimes = {
-        p: p.stat().st_mtime_ns
-        for p in mirror_root.rglob("*") if p.is_file()
-    }
-    refreshed = izc.install_all(zhome, dry_run=False, force=False)
-    assert {
-        p: p.stat().st_mtime_ns for p in mirror_root.rglob("*") if p.is_file()
-    } == mtimes
-    leftovers = [
-        p.name for p in mirror_root.iterdir()
-        if ".gcw-stage-" in p.name or ".gcw-old-" in p.name or ".gcw-tmp" in p.name
-    ]
-    assert leftovers == []
-    # the rewrite made it into the mirrored form (same as .zcode)
-    assert "response-style.instructions.md" not in skill_md.read_text(encoding="utf-8")
+    assert izc.verify(zhome) == 0
+    assert "mirror skill" not in capsys.readouterr().out  # no demand, no heal report
+
+    # an install does not heal the stale copy either — the write path is
+    # gone; only manifest-recorded cleanup may remove mirror content
+    izc.install_all(zhome, dry_run=False, force=False)
+    assert (stale / "SKILL.md").read_text(encoding="utf-8").startswith("# demo-skill")
 
 
-def test_verify_flags_mirror_drift_and_install_heals_it(
+def test_uninstall_removes_recorded_mirror_leftovers_spares_foreign(
     izc, tmp_path, monkeypatch, capsys
 ):
-    sources = _skills_repo(izc, tmp_path, monkeypatch, ["demo-skill"])
-    zhome = tmp_path / "zcode-home"
-    zhome.mkdir()
-    izc.install_all(zhome, dry_run=False, force=False)
-    assert izc.verify(zhome) == 0
-
-    mirror_skill = tmp_path / ".agents" / "skills" / "demo-skill"
-    (mirror_skill / "SKILL.md").write_text("# stale\nno rules\n", encoding="utf-8")
-    problems = izc.verify(zhome)
-    assert problems >= 1
-    assert "DRIFT   mirror skills/demo-skill" in capsys.readouterr().out
-
-    izc.install_all(zhome, dry_run=False, force=False)
-    assert izc.verify(zhome) == 0
-
-
-def test_uninstall_removes_owned_mirror_entries_spares_foreign(
-    izc, tmp_path, monkeypatch, capsys
-):
-    sources = _skills_repo(izc, tmp_path, monkeypatch, ["demo-skill"])
+    _skills_repo(izc, tmp_path, monkeypatch, ["demo-skill"])
     zhome = tmp_path / "zcode-home"
     zhome.mkdir()
     mirror_root = tmp_path / ".agents" / "skills"
     mirror_root.mkdir(parents=True)
     _foreign_mirror_fixture(mirror_root)
-    izc.install_all(zhome, dry_run=False, force=False)
-    assert (mirror_root / "demo-skill").exists()
+    owned = _mirror_skill_dir(mirror_root, "demo-skill")
+    _seed_mirror_manifest(zhome, ["demo-skill"])
+
+    # dry-run preview removes nothing
+    izc.uninstall_all(zhome, dry_run=True)
+    assert owned.exists()
+    assert "[dry-run] would remove mirror skill demo-skill" in capsys.readouterr().out
 
     izc.uninstall_all(zhome)
 
-    assert not (mirror_root / "demo-skill").exists()
+    assert not owned.exists()
+    # foreign entries survive byte-for-byte
     assert (mirror_root / "vesma-core" / "SKILL.md").read_text(
         encoding="utf-8"
     ) == "vesma owned\n"
@@ -640,39 +661,49 @@ def test_mirror_orphan_removed_when_name_leaves_repo_set(
     sources = _skills_repo(izc, tmp_path, monkeypatch, ["demo-skill", "doomed"])
     zhome = tmp_path / "zcode-home"
     zhome.mkdir()
-    izc.install_all(zhome, dry_run=False, force=False)
     mirror_root = tmp_path / ".agents" / "skills"
-    assert (mirror_root / "doomed").exists()
+    mirror_root.mkdir(parents=True)
+    _foreign_mirror_fixture(mirror_root)
+    _seed_mirror_manifest(zhome, ["demo-skill", "doomed"])
+    doomed = _mirror_skill_dir(mirror_root, "doomed")
+    kept = _mirror_skill_dir(mirror_root, "demo-skill")
 
     # the entity leaves the GCW set; the next install run converges
     monkeypatch.setattr(izc.mc, "list_repo_skills", lambda: ["demo-skill"])
     sources.pop("doomed")
     izc.install_all(zhome, dry_run=False, force=False)
 
-    assert not (mirror_root / "doomed").exists()
-    assert (mirror_root / "demo-skill").exists()
+    assert not doomed.exists()
+    # a name still in the GCW set keeps its recorded leftover — the
+    # retirement removed the write path, it did NOT expand cleanup
+    assert kept.exists()
+    assert (mirror_root / "vesma-core" / "SKILL.md").read_text(
+        encoding="utf-8"
+    ) == "vesma owned\n"
     manifest = json.loads((zhome / "gcw" / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["mirror"] == ["demo-skill"]
 
 
-def test_verify_skips_mirror_on_pre_mirror_profile(izc, tmp_path, monkeypatch):
-    # Back-compat: a profile deployed by the pre-mirror installer has no
-    # ~/.agents and no mirror records — verify must stay green, not demand
-    # the new surface from an old deployment.
-    sources = _skills_repo(izc, tmp_path, monkeypatch, ["demo-skill"])
+def test_prune_mirror_drops_records_for_vanished_dirs(
+    izc, tmp_path, monkeypatch, capsys
+):
+    _skills_repo(izc, tmp_path, monkeypatch, ["demo-skill"])
     zhome = tmp_path / "zcode-home"
     zhome.mkdir()
+    # records without deployed dirs (a fresh profile, no mirror writes)
+    _seed_mirror_manifest(zhome, ["demo-skill", "ghost"])
+
     izc.install_all(zhome, dry_run=False, force=False)
 
-    # rewind the profile to the pre-mirror era
-    import shutil as _sh
-    _sh.rmtree(tmp_path / ".agents")
-    manifest_file = zhome / "gcw" / "manifest.json"
-    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
-    manifest.pop("mirror", None)
-    manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
+    manifest = json.loads((zhome / "gcw" / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["mirror"] == []  # records for absent dirs are pruned
+    assert "stale mirror record: ghost" in capsys.readouterr().out
 
-    assert izc.verify(zhome) == 0
+    # dry-run reports the same prune without mutating the manifest
+    _seed_mirror_manifest(zhome, ["demo-skill", "ghost"])
+    izc.install_all(zhome, dry_run=True, force=False)
+    manifest = json.loads((zhome / "gcw" / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["mirror"] == ["demo-skill", "ghost"]
 
 
 # ---------------------------------------------------------------------------

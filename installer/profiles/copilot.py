@@ -70,6 +70,12 @@ class CopilotProfile:
 
     # -- engine protocol -----------------------------------------------------
 
+    def retired_surfaces(self) -> frozenset:
+        """No retired surfaces: copilot deploys every surface it ever did
+        (the engine's retired-surface prune, SY-98 tail, is a per-profile
+        declaration — copilot records are never pruned)."""
+        return frozenset()
+
     def patch_sources(self, source_root: Path, repo_canonical: str | None):
         return patch_sources(source_root, repo_canonical)
 

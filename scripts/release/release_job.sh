@@ -12,12 +12,22 @@
 # Step 9 (post-attach) repeats the contour on the re-downloaded assets AND
 # the engine check: "attached" must mean "installable", not just "intact".
 #
+# Channel packs (sync-automation S2, gates P1..P10 of the GWS position):
+#   step 6d build + validate BOTH channel packs from the pinned commit
+#          (offline, right after the digest manifest); step 10 — publish +
+#          verify, ONLY with --attach-live and STRICTLY after the step 9
+#          verdicts (P1/P2); FC-7 secret scan over the exact pack byte
+#          sets immediately before any push. Fixture mode has NO step 10
+#          BY DESIGN (a fixture publishes nothing).
+#
 # DRY-REGISTRATION (TL directive 2026-11-24): the job is NOT wired to any
 # trigger; attach defaults to --dry-run; enabling = after TL E2E verdict.
 #
 # Usage (real):
 #   release_job.sh --tag <vX.Y.Z> --commit <sha> --repo <OWNER/NAME>
-#                  [--attach-live]        # default attach is dry-run
+#                  [--attach-live]        # default attach is dry-run; the
+#                                         # channel-packs step 10 shares
+#                                         # this one live switch (P2)
 #                  [--chain-from <previous-manifest>]
 #                  [--chain-previous-tag <tag>] [--chain-repo <OWNER/NAME>]
 # Chain arguments build the manifest's chain provenance (forwarded to
@@ -138,6 +148,7 @@ if [ -n "$FIXTURE" ]; then
   run_gate "8F/attach-plan" "fixture attach PLAN ONLY (hard no-network)" \
     python3 "${LIB_DIR}/attach_release_assets.py" \
       --repo "${REPO:-Korrnals/GCW}" --tag "$TAG" --assets-dir "$ASSETS_DIR" --plan-only
+  _log "FIXTURE MODE: step 10 (channel packs publish) ABSENT BY DESIGN — a fixture publishes NOTHING (P2)"
   _log "fixture pipeline green: scan → build → rehearsal(negatives caught) → attach plan"
   exit 0
 fi
@@ -179,6 +190,13 @@ run_gate "6/build-assets" "deterministic zip + ratified digest manifest" \
   bash "${LIB_DIR}/build_release_assets.sh" --payload "$PAYLOAD" --out "$ASSETS_DIR" \
     --tag "$TAG" --commit "$COMMIT" "${CHAIN_ARGS[@]}"
 
+# Step 6d (sync-automation P1): channel packs build + validate — offline and
+# deterministic, right after the digest manifest. The publish half of the
+# stage is step 10, strictly after the step 9 verdicts: the marketplace must
+# never see a pack of a release whose object is not complete (CR-020).
+run_gate "6d/pack-build" "channel packs: build + validate from the pinned commit" \
+  bash "${LIB_DIR}/build_channel_packs.sh" --commit "$COMMIT" --out "${WORK}/packs"
+
 # Step 6c: BLOCKING GATE — the engine that ships IN the zip must be able to
 # plan an install from its own tree (install --dry-run for every profile,
 # lock --check and verify). The digest contour proves bytes, never that the
@@ -211,11 +229,35 @@ if [ "$ATTACH_LIVE" = 1 ]; then
       --repo "$REPO" --tag "$TAG" --assets-dir "$ASSETS_DIR" --verify-only
   run_gate "9/post-verify-engine" "attached zip is installable by its own engine" \
     python3 -I "${LIB_DIR}/payload_engine_check.py" --zip "${ASSETS_DIR}/${TAG}.zip"
+
+  # Step 10 (sync-automation S2): channel packs publish + verify — STRICTLY
+  # after the step 9 verdicts (P1: CR-020 complete first). FC-7 before any
+  # push: the release payload strips plugins/*/skills + integrations/, so
+  # step 4 never scanned the pack bytes — step 10 scans the EXACT published
+  # byte sets (pinned gitleaks, redacted). One commit per channel, own
+  # entries only (P6); ff-push or refuse (P7); version monotonicity (P8);
+  # fail-loud VERDICT[pack-zcode]/[pack-vscode] (P5). A red leg after a
+  # green release object is the SY-08 runbook playbook, not a rollback.
+  run_gate "10/fc7-pack-zcode" "FC-7 secret scan over the exact zcode pack bytes" \
+    bash "${LIB_DIR}/secret_scan.sh" --path "${WORK}/packs/dist-zcode" \
+      --gate-id "10/fc7-pack-zcode"
+  run_gate "10/fc7-pack-vscode" "FC-7 secret scan over the exact vscode pack bytes" \
+    bash "${LIB_DIR}/secret_scan.sh" --path "${WORK}/packs/dist-vscode" \
+      --gate-id "10/fc7-pack-vscode"
+  run_gate "10/pack-publish" "publish channel packs + VERDICTS[pack-zcode|pack-vscode] (LIVE)" \
+    python3 "${LIB_DIR}/publish_channel_packs.py" \
+      --tag "$TAG" --commit "$COMMIT" --packs "${WORK}/packs" --live
 else
   run_gate "8/attach-dry" "attach PLAN ONLY (dry-registration)" \
     python3 "${LIB_DIR}/attach_release_assets.py" \
       --repo "$REPO" --tag "$TAG" --assets-dir "$ASSETS_DIR" --dry-run
   _log "step 9 skipped: nothing attached (dry-registration); run with --attach-live after TL E2E"
+  # Step 10 dry half (P2): the packs stage runs PLAN-ONLY — offline
+  # rebuild + byte-compare + lockstep + a printed plan; no scan, no network,
+  # nothing published.
+  run_gate "10/pack-plan" "channel packs PLAN ONLY (offline; publishes nothing)" \
+    python3 "${LIB_DIR}/publish_channel_packs.py" \
+      --tag "$TAG" --commit "$COMMIT" --packs "${WORK}/packs" --plan-only
 fi
 
 _log "pipeline complete: tag=${TAG} commit=${COMMIT} assets=${ASSETS_DIR} (workdir ${WORK} is temp and self-cleans)"

@@ -32,6 +32,9 @@ a license to improvise.
 | `release_rehearsal.sh` | step 7 BLOCKING: clean leg via the validator + negative legs N1/N2 |
 | `attach_release_assets.py` | steps 8-9: idempotent attach (retry/replace, draft-only guard), `--verify-only` |
 | `payload_engine_check.py` | step 6c + step 9: unpacks the built zip and runs the engine FROM that payload — `install all --dry-run` for copilot/zcode/pi (hermetic targets, scrubbed env), `lock --check`, `verify`; fail-closed |
+| `build_channel_packs.sh` | step 6d (sync-automation S2): build + validate BOTH channel packs from the pinned commit — its own `git archive` cut (the payload strips `plugins/*/skills` + `integrations/`, FC-7) built BY the engine in the cut (same-commit rule); offline, publishes nothing |
+| `publish_channel_packs.py` | step 10 (sync-automation S2): rebuild-compare → FC-7 scans → publish + verify per channel, fail-loud `VERDICT[pack-zcode]/[pack-vscode]`; `--live` only under the job's `--attach-live` (P2), strictly after step 9 (P1); playbook in `runbook-channel-packs.md` |
+| `runbook-channel-packs.md` | the channel-packs stage runbook: P1..P10 as execution order, the SY-08 failure playbook (two red legs = escalation) and the SY-07 re-sync note |
 | `release_assets.py` | shared producer library: engine-of-the-tree loading, manifest assembly, contour verification, deterministic zip, guarded unpack |
 | `lib_release.sh`, `pins.env` | helpers + tool pins (single source of truth) |
 
@@ -183,6 +186,8 @@ The fixture payload MUST carry `canon/registry.md` + `canon/manifest.json`
 mode runs scan → build (pinned epoch; the commit is not a real git object)
 → rehearsal (with negative tamper legs) → attach PLAN ONLY (network
 hard-disabled), skipping repo gates 0-3,5 BY DESIGN with explicit notice.
+The channel-packs step 10 is ABSENT in fixture mode BY DESIGN — a fixture
+publishes NOTHING (P2).
 
 ## Token handling
 

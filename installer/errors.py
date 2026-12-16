@@ -49,8 +49,9 @@ CONSUMED_DRIFT = "CONSUMED-DRIFT"
 # shared-shelf name diverges from the OBSERVED shelf bytes — the registry
 # entry is stale (e.g. a legacy pi redeploy rewrote the shelf outside the
 # engine on 18.11 while the registry kept the 17.11 digests). Consumption
-# pins the observed bytes; the STALE REGISTRY is the separate loud verdict
-# with a resync instruction — never silently papered over.
+# pins the observed bytes; the STALE REGISTRY is the separate loud verdict —
+# never silently papered over (post-SY-98: retired-surface residue, pruned
+# by the next zcode-profile install; an install is no longer a resync).
 SHELF_STALE = "SHELF-STALE"
 # Cutover finding A gate-hole (2026-11-24): a deployed pi agent no longer
 # matches the render oracle — since the Ф3 decommit that oracle is a FRESH
@@ -73,6 +74,17 @@ VSP_BUILD = "VSP-BUILD"
 VSP_PUBLISH = "VSP-PUBLISH"
 VSP_CONSUMER = "VSP-CONSUMER"
 VSP_REGISTRY = "VSP-REGISTRY"
+# ── zcode channel pack publish surface (sync-automation S2, 2026-12-15) ─────
+# installer/profiles/zcode_plugin.py: the S1 builder refusals (BuildRefused)
+# are wrapped as ZPL-BUILD, git publish failures are ZPL-PUBLISH (the
+# vscode_plugin._publish precedent), the SHARED agent-plugins
+# marketplace.json surface is ZPL-MARKET (fail-closed shared JSON — the
+# VSP-REGISTRY precedent), and the post-publish P5 verdicts (version +
+# byte re-check, SY-10 normalization) are ZPL-VERIFY.
+ZPL_BUILD = "ZPL-BUILD"
+ZPL_PUBLISH = "ZPL-PUBLISH"
+ZPL_MARKET = "ZPL-MARKET"
+ZPL_VERIFY = "ZPL-VERIFY"
 # P3-3 (review 2026-11-24): the Г-1 refusal message carries an explicit
 # resolution hint — the most common cause is post-self-heal ownership
 # (pi owns the name after a zcode uninstall; the re-installing profile

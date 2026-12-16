@@ -336,10 +336,15 @@ def main(argv: list[str] | None = None) -> int:
     p_lock.add_argument("--quiet", action="store_true")
 
     p_ver = sub.add_parser("verify", help="VG-01..14 gates (see python3 -m installer.verify -h); "
-                                           "--profile vscode-plugin runs the marketplace surface checks instead")
-    p_ver.add_argument("--profile", default=None, choices=("vscode-plugin",),
-                       help="surface verify: only vscode-plugin is wired")
+                                           "--profile vscode-plugin|zcode-plugin runs a marketplace "
+                                           "surface check instead")
+    p_ver.add_argument("--profile", default=None, choices=("vscode-plugin", "zcode-plugin"),
+                       help="surface verify: vscode-plugin (marketplace checks) | zcode-plugin "
+                            "(published-vs-installed drift board, sync S3)")
     p_ver.add_argument("--home", default=None, help="vscode-plugin: the user-home root to verify")
+    p_ver.add_argument("--state-root", default=None,
+                       help="zcode-plugin: vendor plugin-state root for the drift board "
+                            "(default: the vendor's ~/.zcode/cli/plugins)")
     p_ver.add_argument("--source", default=str(REPO_DEFAULT),
                        help="source tree root (forwarded as verify --root)")
     p_ver.add_argument("--gate", action="append",
@@ -386,6 +391,18 @@ def main(argv: list[str] | None = None) -> int:
                 source_root=args.source,
                 state_root=_default_state_root(),
             )
+        if args.profile == "zcode-plugin":
+            from installer.drift_board import main as drift_main
+
+            # The drift board reads the VENDOR plugin state and defaults to
+            # ~/.zcode/cli/plugins on its own — the engine's
+            # _default_state_root() (~/.gcw) is a different root and must
+            # not leak here. VG-flags stay with the VG gate family and are
+            # not forwarded (sync S3, §3.6 wiring).
+            board_args = []
+            if args.state_root:
+                board_args.extend(["--state-root", args.state_root])
+            return drift_main(board_args)
         from installer.verify import main as verify_main
 
         # Forward the full verify CLI (mirror of the lock dispatch above):

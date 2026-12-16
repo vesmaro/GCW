@@ -98,7 +98,7 @@ record it with:
 - **Who can unblock** — the owner of the upstream item.
 - **ETA or escalation** — when does the upstream item land, or when do we escalate.
 
-Dependencies feed back into `task:queue` vesma entries — see
+Dependencies feed back into `board:queue` vesma entries — see
 the tag contract lives in the Vesma pack memory canon
 (`vesma integration setup`).
 
@@ -138,7 +138,7 @@ directly. For complex tasks, Tech Lead:
 1. Builds WBS (or delegates breakdown to `task-breakdown` skill).
 2. Identifies critical path.
 3. Sets milestones with owner.
-4. Tracks dependencies via vesma `task:queue` entries.
+4. Tracks dependencies via vesma `board:queue` entries.
 5. Reports status using the structured format.
 6. Allocates specialists by the priority rules.
 
@@ -169,7 +169,7 @@ engineering-unit level.
 - **PM doing implementation WBS.** PM owns feature-level WBS; Tech Lead
   owns implementation WBS. Mixing them breaks authority boundaries.
 - **Tracking dependencies in chat only.** Dependencies go into vesma
-  `task:queue` entries — chat vanishes, vesma survives.
+  `board:queue` entries — chat vanishes, vesma survives.
 
 ## Relationship to other skills
 

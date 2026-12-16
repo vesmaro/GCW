@@ -125,6 +125,12 @@ class Profile(Protocol):
     ) -> list[MarkerWrite]:
         ...
 
+    def retired_surfaces(self) -> frozenset[str]:
+        """Surfaces this profile has RETIRED (no longer deploys; SY-98).
+        The engine prunes the CURRENT profile's records on these surfaces
+        at the registry persist point — records only, never files. A
+        profile with no retirement returns an empty frozenset."""
+
     def target_dirs(self, targets: object) -> list[Path]:
         """All dirs that can receive deployments (for crash sweeps)."""
 
@@ -139,6 +145,9 @@ class InstallOutcome:
     skipped_no_churn: list[str] = field(default_factory=list)  # own bytes already present
     consumed_foreign: list[str] = field(default_factory=list)  # shelf names consumed, not written (E)
     removed: list[str] = field(default_factory=list)  # F2 rollback removals
+    # SY-98 tail: retired-surface record prunes (records ONLY — no file is
+    # touched; only the current profile's retired surfaces are pruned)
+    pruned_retired: list[str] = field(default_factory=list)
     rolled_back: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     lock_path: Path | None = None
@@ -154,6 +163,8 @@ class InstallOutcome:
             parts.append(f"consumed-foreign={len(self.consumed_foreign)}")
         if self.removed:
             parts.append(f"removed={len(self.removed)}")
+        if self.pruned_retired:
+            parts.append(f"pruned-retired={len(self.pruned_retired)}")
         if self.recovered:
             parts.append(f"recovered={len(self.recovered)}")
         if self.skipped_foreign:
@@ -318,6 +329,15 @@ class Engine:
                 # and registry never describe a half-done batch).
                 for mw in self.profile.post_install(plan, self.targets, ctx):
                     self._write_marker(mw, ownership, outcome, marker_journal)
+                # Retired-surface prune (SY-98 tail, 2026-12-16): the
+                # CURRENT profile's records on surfaces it declared retired
+                # converge away at the persist point — records ONLY (no
+                # file is ever touched), so old homes keep their bytes and
+                # shared homes stay the shelf owner's territory. The prune
+                # participates in the no-op decision below: a prune of N>0
+                # records is a real registry change and saves; a converged
+                # registry (second run) prunes 0 and stays a no-op.
+                self._prune_retired_surfaces(ownership, outcome)
                 # The no-op doctrine (MUST-4, 2026-12-03): a run that
                 # swapped nothing, removed nothing, wrote no marker block
                 # and adopted no state change must not touch the lock or
@@ -392,6 +412,22 @@ class Engine:
             with patch:
                 self.profile.begin_run(ctx, self.targets)
             consumed = _consumed_in_plan(ctx.state.get("consumed_foreign") or {}, plan)
+        # SY-98 tail dry-run discipline: the dry run never prunes — it
+        # reports the would-be prune count as a warning, the same loud
+        # channel the mutating run's real prune is summarized through.
+        retired = self.profile.retired_surfaces()
+        if retired and ownership is not None:
+            dormant = sum(
+                1
+                for rec in ownership.records.values()
+                if rec.profile == self.profile.name and rec.surface in retired
+            )
+            if dormant:
+                outcome.warnings.append(
+                    f"SY-98 dry-run: {dormant} dormant {self.profile.name!r} record(s) "
+                    f"on retired surfaces {sorted(retired)} would be pruned by a "
+                    "mutating run (records only — no file is touched)"
+                )
         for step in plan:
             label = step.plugin_name if step.is_plugin else f"{step.node[0]}:{step.node[1]}"
             if not step.is_plugin and step.comp_key in consumed:
@@ -405,6 +441,33 @@ class Engine:
     def _sweep_stages(self, ctx: RunContext) -> None:
         for d in self.profile.target_dirs(self.targets):
             atomic.sweep_dead_stages(d)
+
+    def _prune_retired_surfaces(self, ownership: Ownership, outcome: InstallOutcome) -> None:
+        """SY-98 tail: converge the current profile's retired-surface
+        records (Ownership.prune_retired) and report each pruned record.
+        Deliberately placed at the registry persist point (Phase 2), not
+        beside the plan-phase flows: it is a state-only mutation with no
+        deployment semantics, and its effect lands through the regular
+        commit-stage save (snapshot restore covers the failure path)."""
+        retired = self.profile.retired_surfaces()
+        if not retired:
+            return
+        doomed = sorted(
+            (
+                rec
+                for rec in ownership.records.values()
+                if rec.profile == self.profile.name and rec.surface in retired
+            ),
+            key=lambda r: r.path,
+        )
+        if not doomed:
+            return
+        ownership.prune_retired(self.profile.name, retired)
+        for rec in doomed:
+            outcome.pruned_retired.append(
+                f"{rec.kind}:{rec.id} -> {rec.path} (surface {rec.surface}; "
+                "record only — file untouched)"
+            )
 
     def _install_component_step(
         self,
@@ -838,7 +901,9 @@ class Engine:
         # registry (e.g. the 18.11 legacy pi redeploy rewrote shelf bytes
         # outside the engine while the registry kept the 17.11 digests)
         # must not bake into the Г-6 pin; the divergence is reported as a
-        # loud SHELF-STALE warning with the resync instruction instead.
+        # loud SHELF-STALE warning instead (post-SY-98 wording: retired-
+        # surface residue, auto-pruned by the next zcode-profile install —
+        # running an install is no longer a shelf resync).
         # Г-1 semantics untouched: pi still writes nothing to the shared
         # shelf — this only changes WHICH digest the consumption pins.
         consumed = _consumed_in_plan(state_ctx.state.get("consumed_foreign") or {}, plan)
@@ -850,8 +915,11 @@ class Engine:
                     f"{SHELF_STALE}: shared-shelf {comp_key[0]}:{comp_key[1]} "
                     f"observed {observed} but the ownership registry pins {rec.digest} "
                     f"({rec.path}) — the registry record is stale (off-engine shelf "
-                    "write); consumption pinned the OBSERVED bytes; resync the "
-                    "registry by running the zcode install"
+                    "write, or retired-surface residue: since SY-98 the zcode profile "
+                    "no longer deploys the mirror); consumption pinned the OBSERVED "
+                    "bytes; the stale record is pruned automatically by the next "
+                    "zcode-profile install (records only — running an install is no "
+                    "longer a shelf resync)"
                 )
             prev = cur_consumed.get(comp_key)
             stamp_equal = (
@@ -1071,7 +1139,10 @@ def _observed_shelf_digest(rec) -> str:
             SHELF_SOURCE,
             f"consumed-foreign {rec.kind}:{rec.id} source vanished from the shelf "
             f"({path}) — the ownership registry still lists it, but there are no "
-            "bytes to consume; refusing to guess (Г-4, fail-closed) — resync the "
-            "shelf by running the owner profile's install",
+            "bytes to consume; refusing to guess (Г-4, fail-closed). Post-SY-98 "
+            "this is retired-surface residue: the stale record is pruned by the "
+            "next zcode-profile install (records only), after which pi no longer "
+            "excludes the name and deploys its own form (self-heal) — an install "
+            "is no longer a shelf resync",
         )
     return atomic.digest_of_path(path)

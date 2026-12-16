@@ -786,12 +786,10 @@ def test_engine_version_update_passes_without_sediment(tmp_path):
     state = tmp_path / "state"
     support.run_engine("zcode", src, targets, state, Seed.component("skill", "legacy-skill"))
     deployed = targets.skills_dir / "legacy-skill" / "SKILL.md"
-    mirror = targets.mirror_skills / "legacy-skill" / "SKILL.md"
-    assert deployed.exists() and mirror.exists()
+    assert deployed.exists()
 
-    # Wipe ALL crash sediment for the component (both surfaces).
-    for d in (targets.skills_dir, targets.mirror_skills):
-        shutil.rmtree(d / ".gcw-backup", ignore_errors=True)
+    # Wipe ALL crash sediment for the component.
+    shutil.rmtree(targets.skills_dir / ".gcw-backup", ignore_errors=True)
 
     # Change the source bytes (a new generation of the component).
     skill_md = src / "plugins" / "gcw-alpha" / "skills" / "legacy-skill" / "SKILL.md"
@@ -803,14 +801,70 @@ def test_engine_version_update_passes_without_sediment(tmp_path):
     )
     assert not outcome.rolled_back
     assert b"generation 2" in deployed.read_bytes()
-    assert b"generation 2" in mirror.read_bytes()
 
-    # The registry now carries the new digest for both surfaces.
+    # The registry now carries the new digest on the single (zcode-domain)
+    # record — no mirror-surface record exists since the mirror retirement.
     import json as _json
 
     reg = _json.loads((state / "ownership.json").read_text(encoding="utf-8"))
-    digests = {r["digest"] for r in reg["records"] if "legacy-skill" in r["path"]}
-    assert len(digests) == 1  # both records agree on the new generation
+    records = [r for r in reg["records"] if "legacy-skill" in r["path"]]
+    assert len(records) == 1
+    assert records[0]["surface"] != "mirror"
+    assert all(".agents" not in r["path"] for r in reg["records"])
+
+
+# ---------------------------------------------------------------------------
+# SY-98: the mirror surface (~/.agents/skills) is retired
+# ---------------------------------------------------------------------------
+
+def test_zcode_mirror_retired_single_surface_deployment(tmp_path):
+    """SY-98 retirement regression: a zcode skill component renders
+    EXACTLY ONE Deployment (surface=SURFACE_ZCODE, under <zhome>/skills),
+    the profile's target set carries no .agents path, an engine run
+    creates no ~/.agents root and writes no mirror-surface ownership
+    record. The mirror deployment (issue #98) died with the owner
+    directive 2026-12-15 (isolated catalog per channel, no shared roots)."""
+    from installer.engine import RunContext
+    from installer.ownership import SURFACE_ZCODE
+    from installer.plan import PlanStep
+    from installer.profiles.zcode import ZcodeProfile, ZcodeTargets
+
+    src = make_source(tmp_path)
+    targets = ZcodeTargets(zhome=tmp_path / "home" / ".zcode")
+    state = tmp_path / "state"
+
+    # render level: one deployment, zcode surface only
+    profile = ZcodeProfile()
+    assert ".agents" not in {str(p) for p in targets.target_dirs()}
+    ctx = RunContext(index=build_index(src), source_root=src, repo_canonical="x")
+    comp = ctx.index.component("skill", "legacy-skill")
+    assert comp is not None
+    deps = profile.render_component(
+        PlanStep(node=comp.key, reason="requested", installed_via="standalone"),
+        targets,
+        ctx,
+    )
+    assert len(deps) == 1, "the mirror deployment must be gone (SY-98)"
+    dep = deps[0]
+    assert dep.surface == SURFACE_ZCODE
+    assert dep.final == targets.skills_dir / "legacy-skill"
+    assert ".agents" not in str(dep.final) and ".agents" not in str(dep.target_dir)
+
+    # engine level: no ~/.agents root appears, no mirror record is written
+    sys.path.insert(0, str(TESTS / "fixtures" / "hub_f1"))
+    import support
+
+    support.run_engine("zcode", src, targets, state, Seed.component("skill", "legacy-skill"))
+    assert (targets.skills_dir / "legacy-skill" / "SKILL.md").is_file()
+    assert not (tmp_path / "home" / ".agents").exists(), (
+        "the retired mirror root must not be resurrected by a zcode run"
+    )
+    import json as _json
+
+    reg = _json.loads((state / "ownership.json").read_text(encoding="utf-8"))
+    assert not any(
+        r["profile"] == "zcode" and r["surface"] == "mirror" for r in reg["records"]
+    )
 
 
 # ---------------------------------------------------------------------------

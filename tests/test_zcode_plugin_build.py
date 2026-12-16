@@ -1073,7 +1073,15 @@ In your harness plugin management → Refresh / Update.
 MIT (included as `LICENSE`).
 """
 
-REAL_TECH_LEAD_TOOLS = "[Read, Grep, Glob, TodoWrite, WebFetch, WebSearch, Bash, Edit, Write, ApplyPatch, Agent]"
+# W4 (archcom 149def1f): the orchestrator profile carries the five memory
+# singles explicitly (installer/memory_fragment.py), so the tech-lead pack
+# agent materializes them after Agent — profile source order.
+REAL_TECH_LEAD_TOOLS = (
+    "[Read, Grep, Glob, TodoWrite, WebFetch, WebSearch, Bash, Edit, Write, ApplyPatch, Agent, "
+    "mcp__plugin_vesma_vesma__vesma_recall_context, mcp__plugin_vesma_vesma__vesma_search, "
+    "mcp__plugin_vesma_vesma__vesma_save_context, mcp__plugin_vesma_vesma__vesma_add, "
+    "mcp__plugin_vesma_vesma__vesma_assemble_context]"
+)
 REAL_CASCADE_QUALITY_TOOLS = (
     "[Read, Grep, Glob, TodoWrite, Bash, WebFetch, WebSearch, Edit, Write, ApplyPatch, "
     "mcp__plugin_vesma_vesma__vesma_search_graph, mcp__plugin_vesma_vesma__vesma_trace_path, "

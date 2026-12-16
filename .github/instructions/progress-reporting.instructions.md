@@ -19,7 +19,7 @@ description: Progress reporting — checkpoint-board reports to the owner, the f
 > owner-facing report ends in exactly one of two shapes (TERMINAL /
 > GATED); the «ждут владельца» block survives GATED-only; the
 > «done-хвост» anti-pattern is banned; residuals route to the
-> `task:queue` board.
+> `board:queue` board.
 
 ## Trigger phrases
 
@@ -69,7 +69,7 @@ Every owner-facing report ends in EXACTLY ONE of two shapes:
   to the owner: no trailing «ждут владельца» block, no follow-up
   suggestions, no open questions addressed to the owner. Residual ideas,
   follow-ups and observations found during the work are routed
-  AUTOMATICALLY to the backlog/task store (the `task:queue` board, per
+  AUTOMATICALLY to the backlog/task store (the `board:queue` board, per
   the owner-idea-pipeline mechanism) and may surface as at most ONE
   neutral line — «N пунктов вынесено на борд, действий не требуется» —
   with pointers.

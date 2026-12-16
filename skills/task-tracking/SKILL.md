@@ -1,6 +1,6 @@
 ---
 name: task-tracking
-description: (GCW Engineering) Persist, query, and update the engineering task backlog. Primary store is vesma (tasks as memory records, task:queue + owner tags); filesystem YAML is the fallback, path declared via GCW_TASKS_DIR.
+description: (GCW Engineering) Persist, query, and update the engineering task backlog. Primary store is vesma (tasks as memory records, board:queue + owner tags); filesystem YAML is the fallback, path declared via GCW_TASKS_DIR.
 user-invocable: false
 ---
 
@@ -18,13 +18,13 @@ the enhancement; the filesystem YAML is the certified baseline (canon
 §2a: detect → prefer → baseline). A hard dependency on vesma is a bug;
 a silent filesystem dump when vesma exists is the same bug in the
 other direction — the owner's memory tool already has a task mechanism
-(`vesma:open-question` + `task:queue` + `owner:<slug>` tags, workflow
+(`vesma:open-question` + `board:queue` + `owner:<slug>` tags, workflow
 lifecycle), so use it.
 
 ### Detection (once per session, before the first store read/write)
 
 1. Probe vesma with ONE cheap call: `vesma_stats()` or
-   `vesma_search(query="task queue", tags=["task:queue"], limit=1)`.
+   `vesma_search(query="task queue", tags=["board:queue"], limit=1)`.
    Resolve the runtime tool name by scanning the available tool list
    for the tool-name suffix (`mcp__vesma__vesma_stats`, and so on) —
    never construct the prefixed name by rule
@@ -46,8 +46,8 @@ vesma_add(
     "project:<project-slug>",       # exactly 1
     "agent:gcw-task-manager",       # store owner
     "vesma:open-question",         # task = open item until done
-    "task:queue",                   # workflow-state marker
-    "owner:<specialist-slug>"       # REQUIRED for task:queue entries
+    "board:queue",                   # board shelf: the task queue
+    "owner:<specialist-slug>"       # REQUIRED for board:queue entries
     # optional: "priority:P0".."priority:P3", "severity:..." as needed
   ],
   title="task <ID>: <title>"
@@ -63,14 +63,20 @@ vesma_add(
   before overriding. `blocked → done` is forbidden — resolve the
   blocker first (the state machine enforces this).
 - **Kanban / list / status** = `vesma_search` scoped by tags:
-  `tags=["project:<slug>", "task:queue"]`, narrowed with
+  `tags=["project:<slug>", "board:queue"]`, narrowed with
   `owner:<slug>` or status. Render from the search results.
+- **Tag migration (read fallback).** Until the vesma release with the
+  store-tag migration ships and its observation week closes, records
+  written earlier still carry the legacy shelf tag `task:queue` — read
+  the queue with a fallback: query `tags=["project:<slug>", "board:queue"]`
+  first, retry with `tags=["project:<slug>", "task:queue"]`, and merge
+  the two result sets. New records are written with `board:queue` only.
 - **Update** = edit the entry (re-`vesma_add` the delta referencing
   the prior entry) or transition via `vesma_workflow`; never duplicate
   — search first (`vesma_search` by task ID) and update in place.
 - Tag discipline follows the Vesma pack memory canon
   (`vesma integration setup`; contract is mandatory; `owner:` is REQUIRED
-  on every `task:queue` entry).
+  on every `board:queue` entry).
 
 ### Fallback store — filesystem YAML
 
@@ -101,7 +107,7 @@ ${GCW_TASKS_DIR:-$HOME/.gcw/tasks}/<project-slug>/
 
 The FIRST response that creates a task (or the first fallback read)
 must state, in one line: **which store is in use and where the backlog
-lives** — e.g. `Task store: vesma (memory records, tag task:queue)`
+lives** — e.g. `Task store: vesma (memory records, tag board:queue)`
 or `Task store: filesystem YAML at ~/.gcw/tasks/<slug>/tasks.yaml (override: GCW_TASKS_DIR)`.
 Every subsequent status/kanban render carries a one-line store header
 (`source: vesma | source: tasks.yaml <path>`) so the reader always

@@ -172,12 +172,122 @@ ZCODE_BUILTIN_OK = {
 
 # ── the GCW→zcode pack tool conversion tables ───────────────────────────────
 
+# ── SY-01: the MCP-carrier registry (pinned fact-base, NOT live reading) ────
+
+# The registry of MCP-server carriers, the fact-base behind
+# ``_MCP_PLUGIN_PREFIXES`` below. PINNED DATA (FC-1 discipline: module data
+# + pinned source; the build NEVER reads a live marketplace clone or plugin
+# manifest). Provenance — TL cross-silo sweep 2026-12-15, wave
+# sync-automation (open point SY-01):
+# - Harness naming rule (memory card e3c74fdd-c16d-44c9-9de9-0a22ab7a8a84,
+#   verified against the zcode.cjs bundle and live 2026-12-14): the session
+#   tool name is ``mcp__plugin_<pluginId>_<serverName>__<tool>``, matched
+#   by prefix; bare ``mcp__<server>__`` names exist only for servers
+#   registered BY HAND in config.json (none today).
+# - Carrier/consumer doctrine (one-organism W2, memory card 3f68d9f8,
+#   project:vesma): a CARRIER is a plugin whose manifest declares/raises an
+#   MCP server; a CONSUMER is a plugin whose agents reference a carrier's
+#   tools through the plugin namespace. gcw is a consumer of
+#   vesma/blender and carries no MCP server itself; the CLI registers bare
+#   ``mcp__`` names only when the carrier is dead (carrier-skip, lesson
+#   9e3d363f).
+# The ``<pluginId>_<serverName>`` pair is NOT derivable from the pluginId
+# (jira-tempo-mcp carries the server ``jira-tempo``): the table is data,
+# never inference.
+# Update rule: a carrier change (new plugin, renamed server) updates THIS
+# registry in the wave/review that changes the referenced canon set;
+# refuse-on-unclassified (``zcode_tools``) keeps unreferenced carriers and
+# non-carriers out of the pack.
+MCP_CARRIER_REGISTRY: dict[str, dict[str, str]] = {
+    "vesma_vesma": {
+        "plugin": "vesma",
+        "server": "vesma",
+        "market": "agent-plugins",
+        "carrier_form": "hub plugin.json mcpServers, stdio command-form (one-organism W2)",
+        "live_proof": "mcp__plugin_vesma_vesma__* resolves in live sessions (2026-12-15)",
+        "referenced_by_gcw": "yes",
+    },
+    "blender_blender": {
+        "plugin": "blender",
+        "server": "blender",
+        "market": "zcode-plugins-official (official market; the hub does not carry it)",
+        "carrier_form": "official plugin manifest, stdio command-form",
+        "live_proof": "mcp__plugin_blender_blender__* resolves in live sessions (2026-12-15)",
+        "referenced_by_gcw": "yes (gcw = consumer)",
+    },
+    "jira-tempo-mcp_jira-tempo": {
+        "plugin": "jira-tempo-mcp",
+        "server": "jira-tempo",
+        "market": "agent-plugins",
+        "carrier_form": "hub plugin.json mcpServers",
+        "live_proof": "pair != pluginId — proves the registry is pinned data, not derived",
+        "referenced_by_gcw": "no",
+    },
+    "bathys_bathys": {
+        "plugin": "bathys",
+        "server": "bathys",
+        "market": "agent-plugins",
+        "carrier_form": "hub plugin.json mcpServers, stdio command-form "
+        "${ZCODE_PLUGIN_ROOT}/mcp/run.sh",
+        "live_proof": "registered pair in the hub plugin manifest",
+        "referenced_by_gcw": "no",
+    },
+    # A carrier of the official market (6 stdio servers, command-form) the
+    # gcw canon deliberately does NOT reference: it stays OUT of
+    # ``_MCP_PLUGIN_PREFIXES`` — the canon carries no ``google-workspace/*``
+    # grant, and refuse-on-unclassified must keep it that way until a canon
+    # change names one of its servers (then: registry review first).
+    # Schema note (review F-4): every registry entry carries the SAME field
+    # set; a multi-server carrier names its servers in ``server``, its key
+    # is the pluginId alone (no ``_`` pair suffix — nothing to compose).
+    "google-workspace": {
+        "plugin": "google-workspace",
+        "server": "6 stdio servers (command-form)",
+        "market": "official market",
+        "carrier_form": "official plugin manifest, stdio command-form",
+        "live_proof": "carrier of record; no gcw canon grant names its servers",
+        "referenced_by_gcw": "no — outside _MCP_PLUGIN_PREFIXES by design",
+    },
+}
+
+
+def _check_mcp_registry_wiring() -> None:
+    """Preflight invariant over the SY-01 data (FC-1 wiring discipline):
+    EVERY pair-shaped registry entry (key carries ``_``) must be
+    self-consistent — ``plugin`` + ``_`` + ``server`` == the key — including
+    the pairs the canon does not reference yet (bathys_bathys,
+    jira-tempo-mcp_jira-tempo: a stale pair would mis-namespace a future
+    canon grant); and every conversion-table entry must resolve to a pinned
+    carrier of the registry. Runs at the top of ``build_dist`` — before any
+    file is read; a wiring typo dies as a BuildRefused instead of silently
+    mis-namespacing MCP tools."""
+    for key, entry in MCP_CARRIER_REGISTRY.items():
+        if "_" not in key:
+            continue  # a multi-server carrier id (google-workspace): not a pair
+        composed = f"{entry.get('plugin', '')}_{entry.get('server', '')}"
+        if composed != key:
+            raise BuildRefused(
+                f"MCP_CARRIER_REGISTRY['{key}']: plugin/server fields compose to "
+                f"'{composed}', not '{key}' — fix the registry entry (SY-01)"
+            )
+    for server, pair in _MCP_PLUGIN_PREFIXES.items():
+        if pair not in MCP_CARRIER_REGISTRY:
+            raise BuildRefused(
+                f"_MCP_PLUGIN_PREFIXES['{server}'] = '{pair}' is not pinned in "
+                "MCP_CARRIER_REGISTRY (SY-01) — classify the carrier in "
+                "installer/zcode_plugin_build.py first"
+            )
+
+
 # Plugin-namespaced MCP singles (protocol finding 2 / SY-01): `<server>/<tool>`
 # canon grants → `mcp__plugin_<plugin>_<server>__<tool>` — the form the live
 # pack carries (agents/gcw-cascade-quality.md, agents/gcw-3d-animator.md of
-# 0.52.0). The `<plugin>_<server>` pairs are a hand table over the live pack
-# until the MCP-carrier registry lands (SY-01, before S2); a single whose
-# server is not in this table is UNCLASSIFIED and refuses the build.
+# 0.52.0). The `<plugin>_<server>` pairs are the SUBSET of the MCP-carrier
+# registry above whose servers the canon actually references (SY-01
+# resolved: the registry is the fact-base, this table the referenced
+# subset — wiring is checked at build preflight by
+# `_check_mcp_registry_wiring`); a single whose server is not in this table
+# is UNCLASSIFIED and refuses the build.
 _MCP_PLUGIN_PREFIXES: dict[str, str] = {
     "vesma": "vesma_vesma",
     "blender": "blender_blender",
@@ -838,6 +948,7 @@ def build_dist(source_root: Path, *, int_dir: Path | None = None) -> BuildResult
 
     # -- preflight (models.yaml deliberately absent: not read, spec §3.2) ----
     _require_yaml()
+    _check_mcp_registry_wiring()  # SY-01: conversion table ⊆ pinned carriers
     _need(src / "agents", f"GCW canon not found: {src}/agents (pass the canon repo root as --src)")
     _need(src / "plugins", f"GCW plugins not found: {src}/plugins")
     _need(

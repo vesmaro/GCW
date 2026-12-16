@@ -16,6 +16,20 @@
 # get_code_snippet, get_file_outline, get_graph_schema, check_graph_coverage,
 # list_graph_projects, project_graph_status.
 #
+# Memory-tool grants (archcom 149def1f, wave W4): the 5 `vesma/vesma_*`
+# memory singles below — recall_context, search, save_context, add,
+# assemble_context — are deliberately listed EVEN WHERE a `vesma/*`
+# wildcard is also present, the same rule as the graph set above. Both
+# zcode channels materialize ONLY singles as concrete tools (the plugin
+# pack build → `mcp__plugin_vesma_vesma__*`, the install bridge →
+# `mcp__vesma__*`) and drop wildcards, so removing a single silently
+# revokes subagent memory access. The grant set is the managed fragment
+# of installer/memory_fragment.py (MEMORY_TOOLS); the contract gate
+# scripts/check_memory_fragment.py against the committed snapshot
+# schemas/vesma-memory-tools.json fails the build loudly when vesma
+# renames or removes one of these tools. Keep the singles enumerated
+# explicitly — their removal must stay a loud edit.
+#
 # Blender MCP single-tool grants (design-department wave, ADR 0028): the
 # `blender/<tool>` singles follow the same rule — wildcards (`blender/*`) are
 # NOT materialized by the zcode bridge (adapter-note-covered), only concrete
@@ -53,6 +67,11 @@ profiles:
     - vesma/vesma_check_graph_coverage
     - vesma/vesma_list_graph_projects
     - vesma/vesma_project_graph_status
+    - vesma/vesma_recall_context
+    - vesma/vesma_search
+    - vesma/vesma_save_context
+    - vesma/vesma_add
+    - vesma/vesma_assemble_context
     - vesma/*
   implementer-backend:
     tools:
@@ -71,6 +90,11 @@ profiles:
     - vesma/vesma_check_graph_coverage
     - vesma/vesma_list_graph_projects
     - vesma/vesma_project_graph_status
+    - vesma/vesma_recall_context
+    - vesma/vesma_search
+    - vesma/vesma_save_context
+    - vesma/vesma_add
+    - vesma/vesma_assemble_context
     - vesma/*
   dba:
     tools:
@@ -88,6 +112,11 @@ profiles:
     - installNotebookPackages
     - listNotebookPackages
     - a2a-orchestrator/*
+    - vesma/vesma_recall_context
+    - vesma/vesma_search
+    - vesma/vesma_save_context
+    - vesma/vesma_add
+    - vesma/vesma_assemble_context
     - vesma/*
   devops:
     tools:
@@ -100,6 +129,11 @@ profiles:
     - browser
     - containerToolsConfig
     - a2a-orchestrator/*
+    - vesma/vesma_recall_context
+    - vesma/vesma_search
+    - vesma/vesma_save_context
+    - vesma/vesma_add
+    - vesma/vesma_assemble_context
     - vesma/*
   data-analyst:
     tools:
@@ -151,6 +185,11 @@ profiles:
     - vesma/vesma_check_graph_coverage
     - vesma/vesma_list_graph_projects
     - vesma/vesma_project_graph_status
+    - vesma/vesma_recall_context
+    - vesma/vesma_search
+    - vesma/vesma_save_context
+    - vesma/vesma_add
+    - vesma/vesma_assemble_context
     - vesma/*
   writer:
     tools:
@@ -166,6 +205,11 @@ profiles:
     # 2026-10-02 after the pickers audit found the body/tool divergence.
     - agent
     - a2a-orchestrator/*
+    - vesma/vesma_recall_context
+    - vesma/vesma_search
+    - vesma/vesma_save_context
+    - vesma/vesma_add
+    - vesma/vesma_assemble_context
     - vesma/*
   analyst:
     tools:
@@ -210,6 +254,11 @@ profiles:
     - agent
     - vscode
     - a2a-orchestrator/*
+    - vesma/vesma_recall_context
+    - vesma/vesma_search
+    - vesma/vesma_save_context
+    - vesma/vesma_add
+    - vesma/vesma_assemble_context
     - vesma/*
   security-auditor:
     tools:
@@ -228,6 +277,11 @@ profiles:
     - vesma/vesma_check_graph_coverage
     - vesma/vesma_list_graph_projects
     - vesma/vesma_project_graph_status
+    - vesma/vesma_recall_context
+    - vesma/vesma_search
+    - vesma/vesma_save_context
+    - vesma/vesma_add
+    - vesma/vesma_assemble_context
     - vesma/*
   orchestrator-noedit:
     tools:
@@ -338,6 +392,11 @@ profiles:
     - edit
     - agent
     - a2a-orchestrator/*
+    - vesma/vesma_recall_context
+    - vesma/vesma_search
+    - vesma/vesma_save_context
+    - vesma/vesma_add
+    - vesma/vesma_assemble_context
     - vesma/*
   # Design senior (GCW: UI/UX Designer): read-heavy spec/finding work over
   # components + token files, web for references, edit for direction docs
@@ -506,31 +565,41 @@ role_defaults:
 # grants live in `profiles:` above. Every live profile must have a cap
 # here: `check` refuses uncapped profiles fail-closed (an uncapped
 # profile could grow arbitrarily and silently pass the gate).
+# W4 re-baseline (2026-12-16, archcom 149def1f): the 9 memory-grant
+# profiles below were re-baselined from their post-grant weight when the
+# W4 fragment landed — see derived_from.
 budget:
   version: 1
   units: words×1.3
-  derived_from: tool_budget_audit first run 2026-12-10 (commit ac70327afd15)
+  derived_from: >-
+    tool_budget_audit first run 2026-12-10 (commit ac70327afd15);
+    re-baselined 2026-12-16 per the W4 memory-fragment grants (archcom
+    149def1f): 9 caps (dba, devops, implementer, implementer-backend,
+    orchestrator, qa, security-auditor, task-orchestrator, writer)
+    recalculated = ceil(1.2 × post-grant weight) = budget-suggest output;
+    the original 2026-12-10 baseline (commit ac70327afd15) stands for all
+    other profiles
   warning_at_pct: 100
   critical_at_pct: 125
   profiles:
     analyst: 19
     context-only: 7
     data-analyst: 39
-    dba: 33
+    dba: 61
     design-lead: 94
     design-studio: 94
     designer: 18
-    devops: 21
-    implementer: 80
-    implementer-backend: 77
+    devops: 49
+    implementer: 108
+    implementer-backend: 105
     model-curator: 19
-    orchestrator: 22
+    orchestrator: 50
     orchestrator-noedit: 16
     orchestrator-verify: 18
-    qa: 91
+    qa: 119
     reviewer: 16
-    security-auditor: 77
-    task-orchestrator: 19
+    security-auditor: 105
+    task-orchestrator: 47
     worker-3d-artist: 80
     worker-browser: 8
     worker-executor: 69
@@ -540,5 +609,5 @@ budget:
     worker-research: 7
     worker-reviewer: 8
     worker-writer: 8
-    writer: 19
+    writer: 47
 

@@ -79,6 +79,13 @@ class PiProfile:
 
     # -- engine protocol -----------------------------------------------------
 
+    def retired_surfaces(self) -> frozenset:
+        """No retired surfaces: pi deploys every surface it ever did. The
+        hook exists so the engine's retired-surface prune (SY-98 tail) is
+        a per-profile declaration — a pi install must never prune another
+        profile's dormant records (conservative shared-home behavior)."""
+        return frozenset()
+
     def patch_sources(self, source_root: Path, repo_canonical: str | None):
         return patch_sources(source_root, repo_canonical)
 

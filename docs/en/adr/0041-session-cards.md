@@ -218,8 +218,8 @@ From the archcom protocol (`session-cards-q2`, 2026-12-15):
 
 **Canonization and follow-ups.**
 
-- Canon registry gains CR-072 (session cards) and CR-073 (the archive hybrid
-  + buffer); the З4 release-gates reservation shifts to the next free block (TL collision
+- Canon registry gains CR-072 (session cards) and CR-073 (the archive
+  hybrid + buffer); the З4 release-gates reservation shifts to the next free block (TL collision
   ruling 2026-12-15).
 - Instruction `inter-session-communication` gains section O — the
   session-card protocol (card format, archive field, buffer, ЦЕПОЧКА block,

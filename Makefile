@@ -331,6 +331,10 @@ verify:
 	@$(PY) scripts/build_hub_sections.py --check
 	@echo "Checking memory handoff (canon-free repo, pack atom namespace clean)..."
 	@$(PY) scripts/check_memory_handoff.py
+	@echo "Checking subagent memory fragment (W4: 15 roles x 9 profiles x 5 vesma tools, snapshot contract)..."
+	@$(PY) scripts/check_memory_fragment.py
+	@echo "Checking tool budget caps (W4 MM-review follow-up: every tool profile stays within its cap; module needs scripts/ on sys.path for config_shield imports)..."
+	@PYTHONPATH=$(CURDIR)/scripts $(PY) -m scripts.tool_budget_audit check
 	@echo "Checking component-lock freshness (VG-14)..."
 	@$(PY) -m installer lock --check
 	@echo "Checking public-readiness blocklist (wave 78401f8c)..."

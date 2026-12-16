@@ -10,7 +10,7 @@
 
 **English** | [Русский](README.ru.md)
 
-**Version:** `v0.52.0` (2026-12-11) — the org-structure epoch: plugin manifests become a typed, gated surface (schema gate; departments declare the base unit `gcw-core` — rule R1), the bundle link matrix is generated from manifests + agent bodies and consumed by the engine (rule R2 — the degradation report names the losses; rule R3 — uninstall refuses while dependents live), the catalog gate canonizes seven multi-plugin skills into `gcw-core` and enforces the wired-or-marked rule, the PLN canon lands (CR-065–CR-071: plan-point closure, one living roadmap, the session-closure gate, the project charter, wired-or-marked, the proposal registry), roadmap freshness + the project registry ship, and the public-mirror readiness gates are green again; the full suite runs green.
+**Version:** `v0.55.0` (2026-12-16) — the memory-and-gates wave: subagent memory grants (15 key roles carry the five vesma memory tools as a managed fragment, pinned by a loud contract gate), the board shelf renamed `task:queue` → `board:queue` across the canon (read-fallback for older records), the zcode mirror surface (`~/.agents/skills`) retired by removal — the installer deploys exactly one surface, the tool-budget audit and the sync-w3 public-readiness allowlist join `make verify` as hard gates, and the registry views are re-synced with the rename; the full suite runs green.
 
 > **🎯 Reference baseline:** `v0.19.0` (2026-08-12) is the project's designated
 > **reference / rollback baseline**. If a future release breaks, roll back to
@@ -113,6 +113,11 @@ slash commands, instruction canon + an always-on core in `AGENTS.md`):
 make install-zcode ZCODE_HOME=/path/to/<home>/.zcode   # then restart the zcode session
 make verify-zcode  ZCODE_HOME=/path/to/<home>/.zcode
 ```
+
+> The `~/.agents/skills` mirror surface is retired (2026-12-16,
+> per-channel isolation): the installer no longer writes there; leftover
+> skills recorded in past manifests are cleaned up by the next install
+> run or `uninstall-zcode`.
 
 Details: [docs/en/zcode_integration.md](docs/en/zcode_integration.md).
 

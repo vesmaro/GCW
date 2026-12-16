@@ -6,6 +6,14 @@
 - **Participants:** `@GCW: Tech Lead`, `@GCW: Agent Architect`, `@GCW: Product Architect`, `@GCW: Senior System Engineer`, `@GCW: Senior Security Engineer`, `@GCW: Product Analyst`
 - **Related:** ADR 0007 (context loading architecture), ADR 0008 (RLM patterns in GCW), `mnemos-operations.instructions.md`, `architectural-committee.instructions.md`
 
+> **Amendment (2026-12-16).** The board shelf tag `task:queue` referenced
+> throughout this record was renamed to `board:queue` (vesma W2/W3
+> attribution migration — archcom session `149def1f`; GCW canon wave
+> `feat/board-queue-canon`): the board shelf now lives on `board:queue`,
+> the task axis stays on `task:<slug>`. The composition decision below —
+> a workflow tag over a new subtype — is unchanged; the `task:queue`
+> mentions are kept verbatim as the dated record of what was accepted.
+
 ## Context
 
 GCW agents have three sources of behavioural rules (per ADR 0007):

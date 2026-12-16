@@ -10,11 +10,16 @@ zcode equivalents:
     instructions  .github/instructions/*.md     →  <zhome>/gcw/instructions/*.md  (verbatim reference canon)
     prompts       plugins/<p>/prompts/*.md      →  <zcode>/commands/<name>.md     (slash commands)
     AGENTS.md     generated managed block with the always-on core + canon index
-    mirror        <home>/.agents/skills/<name>/ refreshed with the same bytes
-                  as .zcode on install-all (issue #98: a harness session can
-                  load GCW skills from either discovery root; only same-named
-                  GCW skills are written — foreign mirror entries, e.g.
-                  vesma-* or native Pi skills, are never touched)
+
+The ~/.agents/skills mirror surface is RETIRED (owner directive
+2026-12-16; ArchCom D-MH1, the one ungated writer on the retired surface):
+this installer no longer creates or refreshes anything under
+~/.agents/skills — each harness channel keeps its own isolated catalog.
+Cleanup of PAST writes stays manifest-driven: recorded mirror skills whose
+name left the GCW set are removed by the next install run, records whose
+deployed dir vanished are pruned, and uninstall removes every recorded
+leftover. Foreign mirror entries (e.g. vesma-* or native Pi skills) are
+never touched.
 
 zcode facts this translation relies on (verified against the zcode client):
     user skills      <storage>/skills/<name>/SKILL.md          (storage default: ~/.zcode)
@@ -29,8 +34,7 @@ Ownership is tracked in <zhome>/gcw/manifest.json: files not owned by GCW
 (e.g. zcode-native vesma-<atom> skills from the memory pack) are never
 overwritten unless --force and never deleted. Entities that leave the repo
 set are removed by the next install run (manifest-driven removal cycle —
-the mirror of prune_manifest, same semantics as the Copilot installer's
-manifest-driven orphan purge).
+same semantics as the Copilot installer's manifest-driven orphan purge).
 
 Usage (via Makefile):
   make install-zcode [ZCODE_HOME=dir] [DRY_RUN=1] [FORCE=1]
@@ -1032,8 +1036,9 @@ def repo_command_names() -> set[str]:
 def remove_orphans(zhome: Path, manifest: dict, *, dry_run: bool = False) -> int:
     """Delete GCW-owned deployments whose source entity left the repo set.
 
-    The mirror case of prune_manifest. Prune handles phantom records (the
-    manifest lists a file that is already gone from disk); this handles the
+    The removal counterpart of prune_manifest. Prune handles phantom
+    records (the manifest lists a file that is already gone from disk);
+    this handles the
     reverse: the file IS on disk per our manifest, but the repo no longer
     ships the entity. The file is deleted and the record dropped, so removing
     e.g. an agent from the plugin set converges with a single install run —
@@ -1239,44 +1244,31 @@ def install_commands(zhome: Path, manifest: dict, *, dry_run: bool = False, forc
 
 
 # ---------------------------------------------------------------------------
-# Mirror surface — ~/.agents/skills (issue #98)
+# Retired mirror surface — ~/.agents/skills (issue #98, ArchCom D-MH1)
 #
 # ~/.agents is ALSO a harness skill-discovery root on this box: the Pi
 # bridge (integrations/pi/install.sh, `make pi-install`) and the Vesma
-# pack both deploy there, and a harness session can load a GCW skill from
-# either ~/.zcode/skills or ~/.agents/skills. A stale GCW-named copy in
-# the mirror serves pre-13-rule content to those sessions (the #98
-# symptom). The installer therefore owns a MANAGED mirror: on install-all
-# it refreshes every same-named GCW skill with the freshly converted
-# bytes it just deployed to .zcode, atomically (gate 11: stage + fsync +
-# rename), idempotently, and never touches names outside the GCW set
-# (vesma-*, native Pi skills, anything else) — ownership records live in
-# manifest["mirror"] (skill NAMES relative to the mirror root).
+# pack both deploy there. Until the retirement (owner directive
+# 2026-12-16) this installer kept a managed mirror of the freshly
+# deployed .zcode skills there. Per-channel isolation retired the WRITE
+# path entirely: install-all no longer creates or refreshes anything
+# under ~/.agents/skills, and manifest["mirror"] stops accumulating new
+# records. What remains is the CLEANUP half of the old cycle, so the
+# surface converges DOWN to empty — never up: manifest-recorded mirror
+# skills whose name left the GCW set are removed by the next install run
+# (remove_mirror_orphans), records whose deployed dir vanished are pruned
+# (prune_mirror), and uninstall removes every recorded leftover.
+# Ownership doctrine unchanged: only manifest["mirror"] recorded names
+# are ever considered; foreign dirs (vesma-*, native Pi skills, anything
+# else) are never touched.
 # ---------------------------------------------------------------------------
 
 MIRROR_DIR_NAME = ".agents"
 
 
 def mirror_skills_dir(zhome: Path) -> Path:
-    """The managed mirror root: <home>/.agents/skills next to the zhome."""
+    """The retired mirror root: <home>/.agents/skills next to the zhome."""
     return zhome.parent / MIRROR_DIR_NAME / "skills"
-
-
-def _fsync_dir(path: Path) -> None:
-    fd = os.open(path, os.O_RDONLY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
-
-
-def _atomic_write_file(path: Path, data: bytes) -> None:
-    tmp = path.parent / (path.name + ".gcw-tmp")
-    with open(tmp, "wb") as fh:
-        fh.write(data)
-        fh.flush()
-        os.fsync(fh.fileno())
-    os.replace(tmp, path)
 
 
 def _remove_path(path: Path) -> None:
@@ -1286,97 +1278,14 @@ def _remove_path(path: Path) -> None:
         path.unlink()
 
 
-def _atomic_replace_dir(stage: Path, dst: Path, root: Path) -> None:
-    """Gate-11 dir swap: the target is either the old or the new complete
-    tree, never a half-written one (a crash between the two renames leaves
-    the old tree in place, since the stage rename is the commit point)."""
-    old: Path | None = None
-    if dst.exists() or dst.is_symlink():
-        old = root / f"{dst.name}.gcw-old-{os.getpid()}"
-        _remove_path(old)
-        os.rename(dst, old)
-    os.rename(stage, dst)
-    _fsync_dir(root)
-    if old is not None:
-        _remove_path(old)
-
-
-def _mirror_expected_files(src: Path, instr_dir: Path) -> dict[str, bytes]:
-    """Expected mirror bytes = the form deployed to .zcode (SKILL.md gets
-    the instruction-path rewrite; every other file is verbatim)."""
-    out: dict[str, bytes] = {}
-    for f in sorted(src.rglob("*")):
-        if not f.is_file():
-            continue
-        rel = f.relative_to(src).as_posix()
-        if f.name == "SKILL.md":
-            text = rewrite_instruction_paths(f.read_text(encoding="utf-8"), instr_dir)
-            out[rel] = text.encode("utf-8")
-        else:
-            out[rel] = f.read_bytes()
-    return out
-
-
-def _dir_matches_files(dst: Path, expected: dict[str, bytes]) -> bool:
-    if not dst.is_dir():
-        return False
-    actual: dict[str, bytes] = {}
-    for f in sorted(dst.rglob("*")):
-        if f.is_file():
-            actual[f.relative_to(dst).as_posix()] = f.read_bytes()
-    return actual == expected
-
-
-def sync_mirror_skills(zhome: Path, manifest: dict, *, dry_run: bool = False) -> int:
-    """Refresh every same-named GCW skill in the ~/.agents/skills mirror.
-
-    Only names in the current GCW set (minus HANDOFF_SKILLS) are written;
-    every other entry in the mirror belongs to another owner and is never
-    touched. A stale GCW-named copy written by an older deployment (the
-    #98 finding) is refreshed and ADOPTED — recorded in manifest["mirror"]
-    — because a stale copy of our own skill in a live discovery root is
-    exactly the defect this surface exists to prevent. Idempotent: a
-    byte-identical mirror dir is skipped without touching mtimes.
-    Returns the number of mirror skills refreshed.
-    """
-    mirror = mirror_skills_dir(zhome)
-    instr_dir = zhome / "gcw" / "instructions"
-    refreshed = 0
-    for name in mc.list_repo_skills():
-        if name in HANDOFF_SKILLS:
-            continue
-        src = mc._find_skill_source(name)
-        if src is None:
-            continue
-        expected = _mirror_expected_files(src, instr_dir)
-        dst = mirror / name
-        if _dir_matches_files(dst, expected):
-            if name not in manifest.get("mirror", []):
-                manifest.setdefault("mirror", []).append(name)
-            continue
-        if dry_run:
-            print(f"  {_action(dry_run, 'refresh')} mirror skill {name}")
-            refreshed += 1
-            continue
-        mirror.mkdir(parents=True, exist_ok=True)
-        stage = mirror / f"{name}.gcw-stage-{os.getpid()}"
-        _remove_path(stage)
-        stage.mkdir(parents=True)
-        for rel, data in expected.items():
-            target = stage / rel
-            target.parent.mkdir(parents=True, exist_ok=True)
-            _atomic_write_file(target, data)
-        _fsync_dir(stage)
-        _atomic_replace_dir(stage, dst, mirror)
-        if name not in manifest.get("mirror", []):
-            manifest.setdefault("mirror", []).append(name)
-        refreshed += 1
-        print(f"  {_action(dry_run, 'refresh')} mirror skill {name}")
-    return refreshed
-
-
 def mirror_repo_set() -> set[str]:
-    """Current GCW mirror-eligible names (deployable set minus handoffs)."""
+    """Names the mirror cycle used to deploy (deployable set minus handoffs).
+
+    Cleanup compares manifest["mirror"] records against this set: a name
+    still in it keeps its recorded leftover (removal semantics unchanged —
+    cleanup covers only names that LEFT the set and dirs recorded by past
+    manifests).
+    """
     return {n for n in mc.list_repo_skills() if n not in HANDOFF_SKILLS}
 
 
@@ -1427,7 +1336,6 @@ def install_all(zhome: Path, *, dry_run: bool = False, force: bool = False) -> N
     install_skills(zhome, manifest, dry_run=dry_run, force=force)
     install_agents(zhome, manifest, dry_run=dry_run, force=force)
     install_commands(zhome, manifest, dry_run=dry_run, force=force)
-    sync_mirror_skills(zhome, manifest, dry_run=dry_run)
     block = render_agents_md(zhome)
     if not dry_run:
         update_agents_md(zhome, block, dry_run=False)
@@ -1507,8 +1415,10 @@ def verify(zhome: Path) -> int:
     block) compare through the /run/host↔canonical path map — a deployment
     made from a context whose python resolved the repo through the
     container host mount verifies green (issue #96), while genuine content
-    drift still fails. The ~/.agents/skills mirror (issue #98) is
-    drift-checked once the surface exists (root dir or manifest records).
+    drift still fails. The retired ~/.agents/skills mirror is not
+    examined: the installer no longer deploys there, so leftover mirror
+    dirs are cleanup inputs (manifest-recorded removals), not drift
+    targets.
     """
     manifest = load_manifest(zhome)
     problems = 0
@@ -1573,30 +1483,11 @@ def verify(zhome: Path) -> int:
                 print(f"  DRIFT   skills/{name}/{f.relative_to(src)}")
                 problems += 1
 
-    # Mirror surface — ~/.agents/skills (issue #98). Checked when the
-    # mirror root exists or the manifest carries mirror records; a
-    # pre-mirror profile (no ~/.agents, no records) stays green until
-    # install-all establishes the surface. Foreign mirror entries are
-    # never examined — same doctrine as the deployment itself.
-    mirror_records = manifest.get("mirror", [])
-    mirror = mirror_skills_dir(zhome)
-    mirror_established = mirror.is_dir()
-    if mirror_records or mirror_established:
-        repo_set = mirror_repo_set()
-        for name in sorted(repo_set):
-            src = mc._find_skill_source(name)
-            if src is None:
-                continue
-            expected = _mirror_expected_files(src, instr_dir)
-            deployed = mirror / name
-            label = f"mirror skills/{name}"
-            if not deployed.is_dir():
-                print(f"  MISSING {label}")
-                problems += 1
-                continue
-            if not _dir_matches_files(deployed, expected):
-                print(f"  DRIFT   {label}")
-                problems += 1
+    # The retired ~/.agents/skills mirror is NOT drift-checked: nothing
+    # deploys there anymore, and manifest-recorded leftovers are cleanup
+    # inputs for the removal cycle (save_manifest / uninstall), not drift
+    # targets — demanding mirror bytes here would send the operator to
+    # `make install-zcode` for a surface no install can heal.
 
     expected_block = render_agents_md(zhome)
     agents_md = zhome / "AGENTS.md"
@@ -1680,7 +1571,7 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
 
     for name, hlp in (
-        ("install-all", "Install instructions, skills, agents, commands and the AGENTS.md block; refresh the ~/.agents/skills mirror"),
+        ("install-all", "Install instructions, skills, agents, commands and the AGENTS.md block"),
         ("install-skills", "Install skills only"),
         ("install-agents", "Install agents only"),
         ("install-instructions", "Install instruction canon only"),

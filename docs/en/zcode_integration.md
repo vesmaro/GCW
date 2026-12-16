@@ -86,20 +86,23 @@ map: deploys record canonical provenance regardless of how the installer
 was invoked, and deployed files carrying the historical `/run/host` form
 verify green (genuine content drift still fails).
 
-## Mirror surface — `~/.agents/skills` (#98)
+## Retired mirror surface — `~/.agents/skills` (#98)
 
 `~/.agents/skills` is a second skill-discovery root on this box (the Pi
-bridge and the Vesma pack deploy there too), so a harness session can load
-a GCW skill from either `.zcode/skills` or `.agents/skills`. On
-`install-all` the installer refreshes every **same-named GCW skill** in the
-mirror with the same converted bytes it deployed to `.zcode` — atomically
-(stage dir + fsync + rename, engineering-verification gate 11) and
-idempotently. Ownership records live in `manifest["mirror"]`; foreign
-mirror entries (`vesma-*`, native Pi skills, stray files) are never touched.
-`uninstall-zcode` removes only the recorded mirror skills. `verify-zcode`
-drift-checks the mirror once the surface exists (root dir present or
-manifest records); a profile deployed before the surface existed stays
-green until the next `install-all`.
+bridge and the Vesma pack deploy there too). Until the 2026-12-16
+retirement (per-channel isolation, owner word + ArchCom D-MH1) the
+installer kept a managed mirror there, refreshing every **same-named GCW
+skill** with the bytes it deployed to `.zcode`. The write path is now
+gone: `install-all` no longer creates or refreshes anything under
+`~/.agents/skills` — each harness channel keeps its own isolated catalog
+— and `verify-zcode` no longer drift-checks the mirror.
+
+The cleanup half of the old cycle stays, so the surface converges down,
+never up: mirror skills recorded in `manifest["mirror"]` whose name left
+the GCW set are removed by the next install run, records whose deployed
+dir vanished are pruned, and `uninstall-zcode` removes every recorded
+leftover. Foreign mirror entries (`vesma-*`, native Pi skills, stray
+files) are never touched.
 
 ## Ownership and safety
 

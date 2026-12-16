@@ -18,6 +18,14 @@ run. Г-4: any unavailability of the name source refuses the pi install
 VG-09' (verdict): per-surface parity (within one profile), ownership
 assert (pi write-set carries no zcode-owned names), the А-3 two-writers
 fixture asserts the Г-1 refusal — not byte equality.
+
+POST-SY-98 (mirror retirement, owner directive 2026-12-15): the zcode
+profile no longer DEPLOYS the mirror surface, so a fresh registry never
+gains zcode-mirror records and the consumption scenarios below are
+exercised via CRAFTED dormant records — the state of existing
+registries until the record-pruning follow-up lands. The zero-record
+paths (vacuous overlap, pi self-sufficiency) carry the retirement
+regressions.
 """
 
 from __future__ import annotations
@@ -44,7 +52,7 @@ from installer import atomic  # noqa: E402
 from installer.engine import RunContext  # noqa: E402
 from installer.errors import OWNERSHIP_CONFLICT, SHELF_SOURCE, InstallerError  # noqa: E402
 from installer.lock import load as load_lock  # noqa: E402
-from installer.ownership import SURFACE_PI, Ownership  # noqa: E402
+from installer.ownership import SURFACE_PI, SURFACE_ZCODE, Ownership  # noqa: E402
 from installer.plan import PlanStep, Seed  # noqa: E402
 from installer.verify import vg09_parity  # noqa: E402
 
@@ -83,18 +91,46 @@ def simulate_zcode_uninstall(state: Path, zhome: Path) -> None:
         shutil.rmtree(zhome)
 
 
+def seed_dormant_mirror_slot(state: Path, shelf_root: Path, comp_id: str) -> str:
+    """Craft a dormant zcode-mirror ownership record plus its shelf bytes.
+
+    Post-SY-98 a fresh zcode run creates no mirror records; this helper
+    reproduces the leftover registry state of pre-retirement machines
+    (dormant records stay until the pruning follow-up), which is the
+    input the consumption machinery below still must serve."""
+    state.mkdir(parents=True, exist_ok=True)
+    slot = shelf_root / comp_id
+    slot.mkdir(parents=True, exist_ok=True)
+    (slot / "SKILL.md").write_text(
+        f"---\nname: {comp_id}\n---\n\nzcode form\n", encoding="utf-8"
+    )
+    digest = atomic.digest_of_path(slot)
+    own = Ownership.load(state / "ownership.json")
+    own.adopt(
+        slot,
+        profile="zcode",
+        surface="mirror",
+        kind="skill",
+        comp_id=comp_id,
+        digest=digest,
+        installed_via="standalone",
+    )
+    own.save()
+    return digest
+
+
 # ---------------------------------------------------------------------------
 # skip-with-consumption (E/Г-4)
 # ---------------------------------------------------------------------------
 
 
 def test_pi_consumes_zcode_owned_skill(tmp_path):
-    """zcode owns dep-skill on the shelf -> pi does not render or write it;
+    """A dormant zcode mirror record owns dep-skill on the shelf (the
+    pre-retirement registry state) -> pi does not render or write it;
     the shelf bytes stay zcode's; the run reports the consumption."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    zengine = engine_for("zcode", tmp_path, src)
-    zengine.install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     rec = zcode_record(state, "dep-skill")
     assert rec is not None and rec.surface == "mirror"
 
@@ -111,7 +147,7 @@ def test_pi_lock_records_consumed_foreign(tmp_path):
     digest, owner profile + surface — bookkeeping, not ownership."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     rec = zcode_record(state, "dep-skill")
     engine_for("pi", tmp_path, src).install(Seed.all())
 
@@ -133,7 +169,7 @@ def test_pi_owns_no_record_for_consumed_name(tmp_path):
     path; uninstall semantics must never remove it via pi."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     engine_for("pi", tmp_path, src).install(Seed.all())
     own = Ownership.load(state / "ownership.json")
     pi_skills = [r for r in own.records.values() if r.profile == "pi" and r.kind == "skill"]
@@ -161,15 +197,16 @@ def test_pi_without_zcode_installs_everything(tmp_path):
 
 def test_consumed_set_is_dynamic_not_static(tmp_path):
     """The exclusion set follows the OWNERSHIP state, not any file: pi
-    installs its own names; later zcode takes a pi-unknown name -> the
-    next pi run consumes it, with no static-list change in between."""
+    installs its own names; later a dormant zcode mirror record appears
+    on the shelf (pre-retirement registry state) -> the next pi run
+    consumes it, with no static-list change in between."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
     pengine = engine_for("pi", tmp_path, src)
     pengine.install(Seed.component("skill", "base-skill"))
     assert not (shelf_of(tmp_path) / "dep-skill").exists()
 
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     outcome = pengine.install(Seed.all())
     assert any("skill:dep-skill" in line for line in outcome.consumed_foreign)
     lock = load_lock(state / "pi" / "gcw.lock")
@@ -222,12 +259,13 @@ def test_g4_missing_registry_object_refuses(tmp_path):
 
 
 def test_self_heal_after_zcode_uninstall(tmp_path):
-    """zcode owns -> pi consumes -> zcode uninstalled -> the name drops out
-    of the dynamic exclusions -> the next pi run deploys it itself (pi
-    form, pi ownership record), and the lock stops listing it as consumed."""
+    """A dormant zcode mirror record owns -> pi consumes -> the record is
+    uninstalled -> the name drops out of the dynamic exclusions -> the
+    next pi run deploys it itself (pi form, pi ownership record), and the
+    lock stops listing it as consumed."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     engine_for("pi", tmp_path, src).install(Seed.all())
     lock = load_lock(state / "pi" / "gcw.lock")
     assert any(c.id == "dep-skill" for c in lock.consumed_foreign)
@@ -252,7 +290,7 @@ def test_self_heal_is_deterministic_across_runs(tmp_path):
     place) — the self-heal does not flap between forms."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     engine_for("pi", tmp_path, src).install(Seed.all())
     simulate_zcode_uninstall(state, tmp_path / ".zcode")
     pengine = engine_for("pi", tmp_path, src)
@@ -295,7 +333,7 @@ def test_legacy_and_dynamic_intersection_single_record(tmp_path):
     excl.parent.mkdir(parents=True, exist_ok=True)
     excl.write_text("# native wins\ndep-skill\n", encoding="utf-8")
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     outcome = engine_for("pi", tmp_path, src).install(Seed.all())
     entries = [line for line in outcome.consumed_foreign if "dep-skill" in line]
     assert len(entries) == 1, "one name, one consumption record"
@@ -310,37 +348,44 @@ def test_legacy_and_dynamic_intersection_single_record(tmp_path):
 
 
 def test_a3_equal_bytes_zcode_then_pi_consumes(tmp_path):
-    """Order zcode->pi, EQUAL bytes: pi does not attempt the write at all —
-    the name is excluded from the write-set before render (consumption),
-    not an ownership arbitration skip."""
+    """Order zcode-record->pi, EQUAL bytes: pi does not attempt the write
+    at all — the name is excluded from the write-set before render
+    (consumption), not an ownership arbitration skip. The zcode side of
+    the pair is a dormant mirror record (post-SY-98 fixtures)."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     outcome = engine_for("pi", tmp_path, src).install(Seed.component("skill", "dep-skill"))
     assert outcome.consumed_foreign, "pi must consume the zcode-owned name"
     assert outcome.skipped_foreign == [], "the write is never attempted (E, Г-4)"
     assert (shelf_of(tmp_path) / "dep-skill" / "SKILL.md").is_file()
 
 
-def test_a3_equal_bytes_pi_then_zcode_skips(tmp_path):
-    """Order pi->zcode, EQUAL bytes: zcode has no exclusions (they are
-    pi-side data); the foreign-equal no-op refresh stays."""
+def test_a3_equal_bytes_pi_then_zcode_domain_only(tmp_path):
+    """Order pi->zcode, EQUAL source bytes, after the mirror retirement
+    (SY-98): zcode has no shelf write anymore — it deploys its own domain
+    and leaves pi's slot byte-identical; the old foreign-equal mirror
+    skip is structurally unreachable."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
     engine_for("pi", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    shelf_digest = atomic.digest_of_path(shelf_of(tmp_path) / "dep-skill")
     outcome = engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
-    assert outcome.skipped_foreign, "foreign-equal stays a skip for zcode"
-    assert outcome.consumed_foreign == []
-    assert (shelf_of(tmp_path) / "dep-skill" / "SKILL.md").is_file()
+    assert outcome.rolled_back == [], "no shared root: no writer collision"
+    assert outcome.skipped_foreign == [] and outcome.consumed_foreign == []
+    assert (tmp_path / ".zcode" / "skills" / "dep-skill" / "SKILL.md").is_file()
+    assert atomic.digest_of_path(shelf_of(tmp_path) / "dep-skill") == shelf_digest, (
+        "zcode must leave pi's slot byte-identical (SY-98)"
+    )
 
 
 def test_a3_unequal_bytes_zcode_then_pi_consumes_no_write(tmp_path):
-    """Order zcode->pi, UNEQUAL bytes (v2 mutation): the old hard Г-1
-    refusal here is replaced by skip-with-consumption — pi never reaches
-    the write, zcode's bytes stay untouched."""
+    """Order dormant-zcode-record->pi, UNEQUAL bytes (v2 mutation): the
+    old hard Г-1 refusal here is replaced by skip-with-consumption — pi
+    never reaches the write, the shelf keeps the record's bytes."""
     src = support.make_source(tmp_path, history=True)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "base-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "base-skill")
     before = support.ownership_digests(state, "zcode")
     support.mutate_v2(src)  # base-skill bytes change
     outcome = engine_for("pi", tmp_path, src).install(Seed.component("skill", "base-skill"))
@@ -353,25 +398,26 @@ def test_a3_unequal_bytes_zcode_then_pi_consumes_no_write(tmp_path):
     )
 
 
-def test_a3_unequal_bytes_pi_then_zcode_g1_refusal(tmp_path):
-    """Order pi->zcode, UNEQUAL bytes: the Г-1 refusal is the backstop on
-    the writer that actually attempts the write (zcode never excludes;
-    incident #100 class). The batch rolls back — zcode's own-domain
-    deployment included — and pi's bytes stay intact."""
+def test_a3_unequal_bytes_pi_then_zcode_domain_only(tmp_path):
+    """Order pi->zcode, UNEQUAL bytes, after the mirror retirement
+    (SY-98): the Г-1 refusal on the shelf write is structurally
+    unreachable — zcode deploys v2 into its own domain and never attempts
+    the shelf write, so pi's v1 slot stays byte-identical (no mirror
+    resurrection; the incident #100 class cannot recur through this
+    path)."""
     src = support.make_source(tmp_path, history=True)
     state = tmp_path / "state"
     engine_for("pi", tmp_path, src).install(Seed.component("skill", "base-skill"))
     before = support.ownership_digests(state, "pi")
     shelf_bytes = (shelf_of(tmp_path) / "base-skill" / "SKILL.md").read_bytes()
     support.mutate_v2(src)
-    with pytest.raises(InstallerError) as e:
-        engine_for("zcode", tmp_path, src).install(Seed.component("skill", "base-skill"))
-    assert e.value.code == OWNERSHIP_CONFLICT
+    outcome = engine_for("zcode", tmp_path, src).install(Seed.component("skill", "base-skill"))
+    assert outcome.rolled_back == []
     assert support.ownership_digests(state, "pi") == before, "pi ownership untouched"
-    assert (shelf_of(tmp_path) / "base-skill" / "SKILL.md").read_bytes() == shelf_bytes
-    assert not (tmp_path / ".zcode" / "skills" / "base-skill").exists(), (
-        "the refused batch must roll back its own-domain deployment too"
+    assert (shelf_of(tmp_path) / "base-skill" / "SKILL.md").read_bytes() == shelf_bytes, (
+        "the shelf keeps pi's v1 bytes (zcode never writes it)"
     )
+    assert (tmp_path / ".zcode" / "skills" / "base-skill" / "SKILL.md").is_file()
 
 
 # ---------------------------------------------------------------------------
@@ -380,12 +426,19 @@ def test_a3_unequal_bytes_pi_then_zcode_g1_refusal(tmp_path):
 
 
 def test_vg09_surface_checks_pass_after_dual_install(tmp_path):
-    """zcode+pi installed over one shelf: ownership assert holds, consumed
-    digests match, own pi records match their recorded render digests."""
+    """zcode+pi installed (post-SY-98: the zcode leg is domain-only, the
+    registry holds ZERO zcode-mirror records): the shared-shelf ownership
+    assert passes VACUOUSLY on the empty mirror record set, the consumed
+    leg is empty, own pi records match their recorded render digests."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
     engine_for("zcode", tmp_path, src).install(Seed.all())
     engine_for("pi", tmp_path, src).install(Seed.all())
+    # SY-98: a fresh zcode registry carries no mirror records at all
+    own = Ownership.load(state / "ownership.json")
+    assert not any(
+        r.profile == "zcode" and r.surface == "mirror" for r in own.records.values()
+    )
     # Ф3: the render-oracle leg needs a reference — fixture trees carry no
     # builder, so the committed-snapshot fallback applies (seeded here).
     _seed_agent_oracle(src, tmp_path / ".agents")
@@ -404,7 +457,7 @@ def test_vg09_slot_replacement_by_pi_is_not_violation(tmp_path):
     shape is unrepresentable in-memory."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     engine_for("pi", tmp_path, src).install(Seed.all())
     # craft the replacement: pi takes over the resolved shelf slot
     own = Ownership.load(state / "ownership.json")
@@ -434,7 +487,7 @@ def test_vg09_consumed_digest_drift_detected(tmp_path):
     check (the Г-6 first slice) — consumption is verified, not assumed."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     engine_for("pi", tmp_path, src).install(Seed.all())
     _seed_agent_oracle(src, tmp_path / ".agents")  # keep the test on-subject
     target = shelf_of(tmp_path) / "dep-skill" / "SKILL.md"
@@ -464,33 +517,55 @@ def test_vg09_args_pair_required(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_pi_update_keeps_consumption_stable(tmp_path):
-    """update() over a consuming pi: consumed names are never rendered or
-    written; the consumed digests follow zcode's updates (the shelf is
-    zcode's to mutate); pi's own surfaces churn normally."""
+def test_pi_update_after_zcode_prune_self_heals(tmp_path):
+    """update() over a consuming pi, post prune-tail (SY-98): a zcode run —
+    even a single-component update — converges its dormant mirror records
+    away (RECORDS ONLY: the dormant shelf bytes stay), so the name drops
+    out of the exclusion set and the next pi update no longer consumes —
+    pi deploys its own form (self-heal). Consumption was stable only for
+    as long as the record lived; the prune ends the transitional state
+    monotonically, and the shelf slot changes hands honestly (backup +
+    swap along Г-1, no foreign bytes overwritten blindly)."""
     src = support.make_source(tmp_path, history=True)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "base-skill"))
+    dormant = seed_dormant_mirror_slot(state, shelf_of(tmp_path), "base-skill")
     pengine = engine_for("pi", tmp_path, src)
     pengine.install(Seed.all())
+    assert atomic.digest_of_path(shelf_of(tmp_path) / "base-skill") == dormant, (
+        "pi never writes the consumed name; the shelf keeps the dormant bytes"
+    )
+    lock = load_lock(state / "pi" / "gcw.lock")
+    assert any(c.id == "base-skill" for c in lock.consumed_foreign)
 
-    support.mutate_v2(src)  # zcode updates its mirror on ITS next run
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "base-skill"))
+    support.mutate_v2(src)  # a new generation exists in the source...
+    outcome = engine_for("zcode", tmp_path, src).install(Seed.component("skill", "base-skill"))
+    assert any(
+        "skill:base-skill" in line and "surface mirror" in line
+        for line in outcome.pruned_retired
+    ), f"the zcode run must prune the dormant record: {outcome.pruned_retired}"
     rec = zcode_record(state, "base-skill")
+    assert rec is not None and rec.surface == SURFACE_ZCODE, (
+        "only the zcode-domain record remains (mirror records are retired)"
+    )
+    # records only: the dormant shelf slot keeps the zcode bytes
+    assert atomic.digest_of_path(shelf_of(tmp_path) / "base-skill") == dormant
 
     from installer.maintenance import update
 
     report = update(pengine)
     assert report.outcome is not None
-    assert any("base-skill" in line for line in report.outcome.consumed_foreign), (
-        "consumed names surface in the update outcome"
+    assert not any("base-skill" in line for line in report.outcome.consumed_foreign), (
+        "the pruned record no longer feeds pi's exclusions"
     )
-    assert atomic.digest_of_path(shelf_of(tmp_path) / "base-skill") == rec.digest, (
-        "pi never writes the consumed name; the shelf stays zcode's v2"
+    # self-heal: pi deploys its own form to the shelf slot
+    assert atomic.digest_of_path(shelf_of(tmp_path) / "base-skill") != dormant
+    own = Ownership.load(state / "ownership.json")
+    assert any(
+        r.profile == "pi" and r.id == "base-skill" and r.surface == SURFACE_PI
+        for r in own.records.values()
     )
     lock = load_lock(state / "pi" / "gcw.lock")
-    entry = next(c for c in lock.consumed_foreign if c.id == "base-skill")
-    assert entry.digest == rec.digest, "the consumed digest follows the owner's update"
+    assert not any(c.id == "base-skill" for c in lock.consumed_foreign)
 
 
 # ---------------------------------------------------------------------------
@@ -596,7 +671,7 @@ def test_p2_1_partial_divergence_still_consumes(tmp_path):
     matched name is still consumed, never written by pi."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     foreign_shelf = tmp_path / "run-host-home" / ".agents" / "skills"
     (foreign_shelf / "ghost-skill").mkdir(parents=True)
     (foreign_shelf / "ghost-skill" / "SKILL.md").write_text(
@@ -651,23 +726,24 @@ def test_p2_1_shared_names_resolves_both_sides(tmp_path):
 
 
 def test_p3_1_domain_only_zcode_copy_is_not_violation(tmp_path):
-    """P3-1 end-to-end: zcode keeps a name ONLY in its own domain (the
-    mirror slot released), pi owns the shelf slot after self-heal — the
-    scoped ownership assert stays green; the pre-fix all-surfaces
-    zcode_names set false-flagged exactly this state."""
+    """P3-1 end-to-end — post-SY-98 this is the DEFAULT geometry: zcode
+    keeps a name ONLY in its own domain (the mirror surface is retired,
+    fresh runs write no mirror records), pi owns the shelf slot itself —
+    the scoped ownership assert stays green; the pre-fix all-surfaces
+    zcode_names set would false-flag exactly this state."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
     engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
-    engine_for("pi", tmp_path, src).install(Seed.all())  # consumes dep-skill
-    _seed_agent_oracle(src, tmp_path / ".agents")  # Ф3 oracle leg reference
-    # release the mirror slot WITHOUT touching zcode's domain copy
-    own = Ownership.load(state / "ownership.json")
-    for rec in list(own.records.values()):
-        if rec.profile == "zcode" and rec.surface == "mirror" and rec.id == "dep-skill":
-            own.drop(Path(rec.path))
-    own.save()
-    # self-heal: pi deploys the name itself on the next run
     engine_for("pi", tmp_path, src).install(Seed.all())
+    own = Ownership.load(state / "ownership.json")
+    assert not any(
+        r.profile == "zcode" and r.surface == "mirror" for r in own.records.values()
+    ), "SY-98: a fresh zcode run writes no mirror records"
+    assert any(
+        r.profile == "pi" and r.id == "dep-skill" and r.surface == SURFACE_PI
+        for r in own.records.values()
+    ), "pi owns the shelf slot itself"
+    _seed_agent_oracle(src, tmp_path / ".agents")  # Ф3 oracle leg reference
     v = vg09_parity(src, state_root=state, pi_agents_dir=tmp_path / ".agents")
     assert v.ok, f"domain-only zcode copy must not flag the shelf slot: {v.message}"
 
@@ -678,7 +754,7 @@ def test_p3_2_consumed_drift_is_distinguishable(tmp_path):
     OWNERSHIP-CONFLICT (precedence when both appear)."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     engine_for("pi", tmp_path, src).install(Seed.all())
     _seed_agent_oracle(src, tmp_path / ".agents")  # keep the codes on-subject
     target = shelf_of(tmp_path) / "dep-skill" / "SKILL.md"
@@ -713,10 +789,25 @@ def test_p3_2_consumed_drift_is_distinguishable(tmp_path):
 
 def test_p3_3_g1_refusal_hints_resolution(tmp_path):
     """P3-3: the Г-1 refusal message names the resolution path — the
-    post-self-heal ownership cause and the reclaim options."""
+    post-self-heal ownership cause and the reclaim options. Post-SY-98
+    the shared-root geometry is retired, so the guard is exercised
+    through a crafted foreign record on a zcode-domain path (the engine
+    contract is geometry-independent: any write over another profile's
+    unequal record refuses)."""
     src = support.make_source(tmp_path, history=True)
     state = tmp_path / "state"
-    engine_for("pi", tmp_path, src).install(Seed.component("skill", "base-skill"))
+    state.mkdir(exist_ok=True)
+    own = Ownership.load(state / "ownership.json")
+    own.adopt(
+        tmp_path / ".zcode" / "skills" / "base-skill",
+        profile="pi",
+        surface=SURFACE_PI,
+        kind="skill",
+        comp_id="base-skill",
+        digest="sha256:fixture",
+        installed_via="standalone",
+    )
+    own.save()
     support.mutate_v2(src)
     with pytest.raises(InstallerError) as e:
         engine_for("zcode", tmp_path, src).install(Seed.component("skill", "base-skill"))
@@ -746,8 +837,10 @@ def test_p3_3_g1_refusal_hints_resolution(tmp_path):
 # observed shelf bytes; a stale registry (18.11 legacy pi redeploy
 # rewrote the shelf off-engine) baked into the Г-6 pin. Fixed: the pin is
 # digest_of_path of the observed bytes; a registry↔shelf divergence is
-# the separate loud SHELF-STALE verdict with the zcode-install resync
-# instruction. Г-1 untouched (pi still writes nothing to the shelf).
+# the separate loud SHELF-STALE verdict (post-SY-98 wording: retired-
+# surface residue, auto-pruned by the next zcode install — an install is
+# no longer a shelf resync). Г-1 untouched (pi still writes nothing to
+# the shelf).
 # ---------------------------------------------------------------------------
 
 _FIXTURE_PLUGIN_SKILLS = (
@@ -902,7 +995,7 @@ def test_f2b_a_render_drift_precedence_over_consumed_drift(tmp_path):
     — the render-regression signal is never masked by bookkeeping drift."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     engine_for("pi", tmp_path, src).install(Seed.all())
     agents_dir = tmp_path / ".agents"
     oracle_dir = _seed_agent_oracle(src, agents_dir)
@@ -924,11 +1017,11 @@ def test_f2b_b_consumption_pins_observed_bytes_not_registry(tmp_path):
     """Finding B: the lock's consumed-foreign digest pins the OBSERVED
     shelf bytes at consumption time — a stale registry record (off-engine
     shelf rewrite) never bakes into the Г-6 pin, and the divergence is a
-    loud SHELF-STALE warning with the resync instruction. Г-1 untouched:
-    pi writes nothing."""
+    loud SHELF-STALE warning naming the retired-surface residue and the
+    auto-prune (post-SY-98 wording). Г-1 untouched: pi writes nothing."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     rec = zcode_record(state, "dep-skill")
     # the 18.11 shape: a legacy pi redeploy rewrites the shelf OFF-engine;
     # the registry keeps the 17.11 digest — stale, but pi must not care
@@ -939,9 +1032,15 @@ def test_f2b_b_consumption_pins_observed_bytes_not_registry(tmp_path):
 
     outcome = engine_for("pi", tmp_path, src).install(Seed.all())
     assert any("skill:dep-skill" in line for line in outcome.consumed_foreign)
-    assert any("SHELF-STALE" in w and "zcode install" in w for w in outcome.warnings), (
-        f"the stale registry must surface loudly: {outcome.warnings}"
+    assert any(
+        "SHELF-STALE" in w and "retired-surface residue" in w and "pruned automatically" in w
+        for w in outcome.warnings
+    ), (
+        f"the stale registry must surface loudly with the post-SY-98 prune guidance: {outcome.warnings}"
     )
+    assert not any(
+        "resync the registry" in w or "resync the shelf" in w for w in outcome.warnings
+    ), f"the false resync instruction must stay dead: {outcome.warnings}"
     lock = load_lock(state / "pi" / "gcw.lock")
     entry = next(c for c in lock.consumed_foreign if c.id == "dep-skill")
     assert entry.digest == observed, "the pin must be the observed bytes"
@@ -954,11 +1053,12 @@ def test_f2b_b_consumption_pins_observed_bytes_not_registry(tmp_path):
 
 def test_f2b_b_vg09_reports_stale_registry_distinctly(tmp_path):
     """Verify triage: the lock pins observed bytes, so a stale registry is
-    the SHELF-STALE verdict (with the resync instruction), distinct from
-    CONSUMED-DRIFT — which keeps firing for shelf drift AFTER consumption."""
+    the SHELF-STALE verdict (post-SY-98 wording: retired-surface residue,
+    auto-pruned by the next zcode install), distinct from CONSUMED-DRIFT
+    — which keeps firing for shelf drift AFTER consumption."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     skill = shelf_of(tmp_path) / "dep-skill" / "SKILL.md"
     skill.write_bytes(skill.read_bytes() + b"\n<!-- legacy pi form -->\n")
     engine_for("pi", tmp_path, src).install(Seed.all())
@@ -966,7 +1066,11 @@ def test_f2b_b_vg09_reports_stale_registry_distinctly(tmp_path):
 
     v = vg09_parity(src, state_root=state, pi_agents_dir=tmp_path / ".agents")
     assert not v.ok and v.code == "SHELF-STALE", f"{v.code}: {v.message}"
-    assert "run the zcode install to resync" in v.message
+    assert "retired-surface residue" in v.message
+    assert "pruned" in v.message and "zcode-profile install" in v.message
+    assert "run the zcode install to resync" not in v.message, (
+        "the false resync instruction must stay dead"
+    )
 
     # shelf drift after consumption stays the CONSUMED-DRIFT class
     skill.write_bytes(skill.read_bytes() + b"\n<!-- drifted again -->\n")
@@ -982,7 +1086,7 @@ def test_f2b_b_vanished_consumption_source_refuses(tmp_path):
     skill entirely) are both forbidden."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     shutil.rmtree(shelf_of(tmp_path) / "dep-skill")
     with pytest.raises(InstallerError) as e:
         engine_for("pi", tmp_path, src).install(Seed.all())
@@ -1001,7 +1105,7 @@ def test_f2b_b_in_sync_consumption_keeps_registry_digest(tmp_path):
     asserting digest == owner's record)."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
-    engine_for("zcode", tmp_path, src).install(Seed.component("skill", "dep-skill"))
+    seed_dormant_mirror_slot(state, shelf_of(tmp_path), "dep-skill")
     rec = zcode_record(state, "dep-skill")
     outcome = engine_for("pi", tmp_path, src).install(Seed.all())
     lock = load_lock(state / "pi" / "gcw.lock")

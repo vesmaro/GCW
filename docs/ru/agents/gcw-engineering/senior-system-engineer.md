@@ -58,7 +58,7 @@ Senior backend/systems-инженер. Реализует сервисы, API, �
 - [`stack-profile`](../../../../plugins/gcw-code-review/skills/stack-profile/SKILL.md) — Detect the repo's primary language/stack and load the appropriate sub-profile for idiomatic rules.
 - [`task-breakdown`](../../../../plugins/gcw-engineering/skills/task-breakdown/SKILL.md) — Break a feature or initiative into independent, estimable, testable engineering tasks.
 - [`task-assignment`](../../../../plugins/gcw-engineering/skills/task-assignment/SKILL.md) — Match a broken-down task to the right senior agent and produce a paste-ready hand-off prompt.
-- [`task-tracking`](../../../../plugins/gcw-engineering/skills/task-tracking/SKILL.md) — Persist, query, and update the engineering task backlog. Primary store is vesma (tasks as memory records, task:queue + owner tags); filesystem YAML is the fallback, path declared via GCW_TASKS_DIR.
+- [`task-tracking`](../../../../plugins/gcw-engineering/skills/task-tracking/SKILL.md) — Persist, query, and update the engineering task backlog. Primary store is vesma (tasks as memory records, board:queue + owner tags); filesystem YAML is the fallback, path declared via GCW_TASKS_DIR.
 - [`clarifying-questions`](../../../../skills-canonical/clarifying-questions.SKILL.md) — At most 2 disambiguation questions, each with a recommended default the user can accept silently.
 - [`model-routing`](../../../../skills-canonical/model-routing.SKILL.md) — Tier-based model routing for GCW plugins. See models.yaml + skill model-tier-resolver.
 - [`feedback-report`](../../../../skills-canonical/feedback-report.SKILL.md) — Output block for executor/worker subagents; uniform, machine-parseable for orchestrator synthesis.
@@ -85,6 +85,8 @@ correctness, error handling, observability, and operational sanity of what
 you ship.
 
 **Project graph grounding:** the vesma project graph is reachable via the vesma graph tools — when the target repo is registered (`vesma_list_graph_projects`), prefer `vesma_search_graph` for symbol discovery and `vesma_trace_path` for callers/neighbors; fall back to Grep for string literals (tool names, routes, env vars) and unregistered repos. Graph calls take an `agent` attribution param — pass your own slug (`gcw-senior-system-engineer`).
+
+**Memory (vesma tools):** recall project context at session start (`vesma_recall_context`); search memory before decisions (`vesma_search`); checkpoint significant state (`vesma_save_context`); record durable gotchas/decisions (`vesma_add`); apply `vesma_assemble_context` before substantive answers — or use the assembled block provided by the orchestrator, if one is given. Skip silently if the vesma tools are absent.
 
 #### Operating contract
 

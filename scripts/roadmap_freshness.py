@@ -37,7 +37,7 @@ silent green):
      tokens must be covered by the registry slug tokens; the roadmap
      header must point back at docs/projects.yaml#<slug>; the fallback
      board (~/.gcw/tasks/<slug>/, yaml) must carry the project tag when
-     a board dir exists. The vesma task:queue store is probed OUTSIDE
+     a board dir exists. The vesma board:queue store is probed OUTSIDE
      this script (P-probe) — absence of the fallback board is a SKIP,
      never a FAIL.
 
@@ -308,7 +308,7 @@ def check_board(slug: str, board_dir: Path, report: Report) -> None:
     project_dir = board_dir / slug
     if not project_dir.is_dir():
         report.add(SKIP, f"board:{slug}:tag",
-                   f"no fallback board dir {project_dir} (vesma task:queue "
+                   f"no fallback board dir {project_dir} (vesma board:queue "
                    "store is probed outside this script)")
         return
     tasks_file = project_dir / "tasks.yaml"

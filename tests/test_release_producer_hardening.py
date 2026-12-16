@@ -1291,7 +1291,7 @@ class TestF_PayloadEngineCheck:
             #!/usr/bin/env bash
             {{ printf 'ARGV'; printf '\\t%s' "$@"; printf '\\n'; }} >> "${{GCW_TEST_ARGV_LOG}}"
             case "$*" in
-              *release_preflight.py*|*attach_release_assets.py*|*post_tag_verdicts.py*) exit 0 ;;
+              *release_preflight.py*|*attach_release_assets.py*|*post_tag_verdicts.py*|*publish_channel_packs.py*) exit 0 ;;
               *payload_engine_check.py*) exit 1 ;;
             esac
             exec "{real}" "$@"
@@ -1313,10 +1313,13 @@ class TestF_PayloadEngineCheck:
             assert step in rc.stderr, (step, rc.stderr[-3000:])
         assert "GATE 6c/payload-engine: FAIL" in rc.stderr
         assert "GATE 7/rehearsal" not in rc.stderr            # the job stopped at the gate
+        assert "GATE 10/pack-publish" not in rc.stderr         # and never reached step 10
         calls = [ln[len("ARGV"):].split("\t")[1:] for ln in log.read_text().splitlines() if ln.startswith("ARGV")]
         assert sum(any(a.endswith("payload_engine_check.py") for a in c) for c in calls) == 1
         assert not any(any(a.endswith("attach_release_assets.py") for a in c) for c in calls), \
             "the attach step was reached although the engine gate failed"
+        assert not any(any(a.endswith("publish_channel_packs.py") for a in c) for c in calls), \
+            "step 10 was reached although the engine gate failed"
         assert leftovers(tmp) == []                            # the real-mode workdir cleaned up too
 
     def test_real_mode_job_passes_the_engine_gate(self, tmp_path: Path) -> None:
@@ -1335,7 +1338,7 @@ class TestF_PayloadEngineCheck:
             #!/usr/bin/env bash
             {{ printf 'ARGV'; printf '\\t%s' "$@"; printf '\\n'; }} >> "${{GCW_TEST_ARGV_LOG}}"
             case "$*" in
-              *release_preflight.py*|*attach_release_assets.py*|*post_tag_verdicts.py*) exit 0 ;;
+              *release_preflight.py*|*attach_release_assets.py*|*post_tag_verdicts.py*|*publish_channel_packs.py*) exit 0 ;;
             esac
             exec "{real}" "$@"
             """), encoding="utf-8")
@@ -1352,9 +1355,12 @@ class TestF_PayloadEngineCheck:
                      timeout=600)
         assert rc.returncode == 0, rc.stdout + rc.stderr[-4000:]
         for step in ("GATE 0/payload: PASS", "GATE 4/secret-scan: PASS", "GATE 5/freeze: PASS",
-                     "GATE 6/build-assets: PASS", "GATE 6c/payload-engine: PASS",
+                     "GATE 6/build-assets: PASS", "GATE 6d/pack-build: PASS",
+                     "GATE 6c/payload-engine: PASS",
                      "GATE 7/rehearsal: PASS", "GATE 8/attach: PASS",
-                     "GATE 9/post-verify-engine: PASS"):
+                     "GATE 9/post-verify-engine: PASS",
+                     "GATE 10/fc7-pack-zcode: PASS", "GATE 10/fc7-pack-vscode: PASS",
+                     "GATE 10/pack-publish: PASS"):
             assert step in rc.stderr, (step, rc.stderr[-3000:])
         assert "pipeline complete" in rc.stderr
         calls = [ln[len("ARGV"):].split("\t")[1:] for ln in log.read_text().splitlines() if ln.startswith("ARGV")]
@@ -1363,6 +1369,10 @@ class TestF_PayloadEngineCheck:
         # both attach invocations (attach + verify-only) were stubbed, never live
         attach_calls = [c for c in calls if any(a.endswith("attach_release_assets.py") for a in c)]
         assert len(attach_calls) == 2
+        # the step-10 producer was reached and stubbed (never live: nothing
+        # is ever published here — the same seam as the attach stubs)
+        pack_calls = [c for c in calls if any(a.endswith("publish_channel_packs.py") for a in c)]
+        assert len(pack_calls) == 1 and "--live" in pack_calls[0]
         assert leftovers(tmp) == []
 
 

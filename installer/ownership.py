@@ -347,6 +347,34 @@ class Ownership:
         self.records.pop(key, None)
         self.tombstones.add(key)
 
+    def prune_retired(self, profile: str, surfaces: frozenset[str] | set[str]) -> int:
+        """Remove ALL of `profile`'s records on any of `surfaces` — the
+        retired-surface convergence (SY-98 tail, 2026-12-16): a surface a
+        profile no longer deploys leaves dormant records in existing
+        registries that still feed exclusion logic and stale-registry
+        verdicts. RECORDS ONLY: the prune never touches a file — an old
+        home's retired-surface bytes stay, a shared home's shelf bytes
+        stay the shelf owner's territory (pi). Each removed path is
+        tombstoned exactly like drop(), so merge-at-save cannot re-adopt
+        a record this run just pruned.
+
+        Returns the number of records removed. Monotone convergence: a
+        retired-surface record can never be legitimately re-created for
+        the profile, so 0 on a second call is the steady state — and a
+        FOREIGN profile's records never match, however equal the surface
+        name (only the current install profile's retired surfaces are
+        pruned, never another profile's).
+        """
+        doomed = [
+            key
+            for key, rec in sorted(self.records.items())
+            if rec.profile == profile and rec.surface in surfaces
+        ]
+        for key in doomed:
+            self.records.pop(key, None)
+            self.tombstones.add(key)
+        return len(doomed)
+
     # -- Г-4 source (archcom 24.11, вариант E) --------------------------------
 
     def shared_names(

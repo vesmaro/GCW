@@ -11,21 +11,27 @@
 # bootstrap is checksum-verified; findings are ALWAYS --redact'ed so no
 # secret value can leak into job logs (sensitive-data canon).
 #
-# Usage: secret_scan.sh --path <payload-dir>
+# Usage: secret_scan.sh --path <payload-dir> [--gate-id <id>]
 # Exit:  0 = no leaks found; 1 = gate FAIL (leaks or scanner error).
+# --gate-id renames the gate in the job log (default "4/secret-scan") —
+# the step-10 FC-7 legs (sync-automation S2) scan the channel-pack byte
+# sets with their own gate ids and share this pinned bootstrap unchanged.
 
 set -euo pipefail
 
-usage() { echo "usage: $0 --path <payload-dir>" >&2; exit 2; }
+usage() { echo "usage: $0 --path <payload-dir> [--gate-id <id>]" >&2; exit 2; }
 
 PAYLOAD_DIR=""
+GATE_ID="4/secret-scan"
 while [ $# -gt 0 ]; do
   case "$1" in
     --path) PAYLOAD_DIR="${2:-}"; shift 2 ;;
+    --gate-id) GATE_ID="${2:-}"; shift 2 ;;
     *) usage ;;
   esac
 done
 [ -n "$PAYLOAD_DIR" ] && [ -d "$PAYLOAD_DIR" ] || usage
+[ -n "$GATE_ID" ] || usage
 
 LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib_release.sh
@@ -38,8 +44,8 @@ REPO_ROOT="$(cd "${LIB_DIR}/../.." && pwd)"
 GITLEAKS_CONFIG="${GCW_GITLEAKS_CONFIG:-${REPO_ROOT}/.ci/gitleaks.toml}"
 [ -f "$GITLEAKS_CONFIG" ] || die "scanner config missing: ${GITLEAKS_CONFIG} (set GCW_GITLEAKS_CONFIG for local runs)"
 
-gate_start "4/secret-scan" \
-  "gitleaks v${GITLEAKS_VERSION} (pinned) over payload ${PAYLOAD_DIR}"
+gate_start "${GATE_ID}" \
+  "gitleaks v${GITLEAKS_VERSION} (pinned) over ${PAYLOAD_DIR}"
 
 # Staging is trap-cleaned on exit (registered in THIS shell — the
 # `X="$(tmpdir_make)"` form loses the registration in the subshell).
@@ -59,7 +65,7 @@ set -e
 
 case "$rc" in
   0)
-    gate_pass "4/secret-scan"
+    gate_pass "${GATE_ID}"
     exit 0
     ;;
   1)
@@ -86,10 +92,10 @@ else:
 PY
 )"
     set -e
-    gate_fail "4/secret-scan" \
-      "leaks detected: ${n} finding(s) in payload; redacted rule/file/line list above — fix before any zip build"
+    gate_fail "${GATE_ID}" \
+      "leaks detected: ${n} finding(s); redacted rule/file/line list above — fix before any publish"
     ;;
   *)
-    gate_fail "4/secret-scan" "scanner error rc=${rc} — fail-loud, no artifacts produced"
+    gate_fail "${GATE_ID}" "scanner error rc=${rc} — fail-loud, no artifacts produced"
     ;;
 esac
