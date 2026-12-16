@@ -31,6 +31,7 @@ TEMPLATES_EXPECTED = {
     "tpl-spec.md",
     "tpl-techdoc.md",
     "tpl-postmortem.md",
+    "tpl-charter.md",
 }
 
 BINDING_AGENTS = [
@@ -109,17 +110,133 @@ def _registry_records():
     return records, registry
 
 
+def _registry_headings() -> list[str]:
+    """CR-NNN of every record heading, in document order (with duplicates)."""
+    registry = (REPO / "canon" / "registry.md").read_text(encoding="utf-8")
+    return re.findall(r"^### (CR-\d{3})\s*$", registry, re.M)
+
+
+def test_registry_ids_not_reused():
+    """Registry schema: «ID (CR-NNN, monotonic, never reused)». Part 1 — a
+    number identifies exactly one record: no heading may repeat in the
+    registry, no matter what body it carries. Gaps are NOT checked here by
+    design: IDs are reserved against fresh origin/main, so a number missing
+    on this ref may live on an unmerged lane (a legal reserve, canon/registry
+    schema «Amendment» section) — a single-ref contiguity assert would be
+    red in every fresh clone (gate c of the public mirror runs the suite in
+    exactly such a clone)."""
+    headings = _registry_headings()
+    assert headings, "registry must define at least one record"
+    duplicates = sorted({h for h in headings if headings.count(h) > 1})
+    assert not duplicates, (
+        f"registry reuses record IDs {duplicates}: a CR number identifies "
+        "exactly one record — a change is a NEW record superseding the old, "
+        "never a second record under a spent number"
+    )
+
+
+def test_registry_ids_monotonic():
+    """Registry schema: «ID (CR-NNN, monotonic, never reused)». Part 2 — the
+    highest spent ID never goes backwards along the first-parent line of
+    this ref: a number, once merged, is never un-spent or re-scoped down.
+    The document itself is append-ordered by merge time (CR-056 precedes
+    CR-055 there), so document order is NOT the invariant. Works on a bare
+    clone: the history of canon/registry.md travels with the ref."""
+    import subprocess
+
+    revs = subprocess.run(
+        ["git", "-C", str(REPO), "rev-list", "--reverse", "--first-parent",
+         "HEAD", "--", "canon/registry.md"],
+        capture_output=True, text=True, check=True).stdout.split()
+    assert revs, "canon/registry.md has no history under HEAD"
+    top = 0
+    for rev in revs:
+        proc = subprocess.run(
+            ["git", "-C", str(REPO), "show", f"{rev}:canon/registry.md"],
+            capture_output=True, text=True, timeout=30)
+        if proc.returncode != 0:
+            continue  # the path is absent in this tree (a deletion commit)
+        numbers = [int(i[3:]) for i in re.findall(r"^### (CR-\d{3})\s*$",
+                                                  proc.stdout, re.M)]
+        if not numbers:
+            continue
+        spent = max(numbers)
+        assert spent >= top, (
+            f"registry at {rev[:12]} carries CR-{spent:03d} as its highest ID, "
+            f"but CR-{top:03d} was already spent earlier on this first-parent "
+            "line — an ID was un-spent or re-scoped, which the schema forbids"
+        )
+        top = spent
+
+
+def _registry_ids_across_refs():
+    """Union of canon record IDs over HEAD and every local branch registry.
+
+    A canonization lane spends its IDs on an UNMERGED branch while main
+    moves past them (2026-12-04: the masking wave spent CR-055 while the
+    cascade lane holds CR-052..054 unmerged). The contiguity invariant is
+    therefore about the UNION across sibling refs: IDs may be scattered
+    across branches, but nowhere may a number be skipped that no sibling
+    registry spends either. On a fresh single-branch checkout the union
+    degenerates to that branch's registry."""
+    import subprocess
+
+    ids = set(_registry_records()[0])
+    refs = subprocess.run(
+        ["git", "-C", str(REPO), "for-each-ref",
+         "--format=%(refname:short)", "refs/heads/"],
+        capture_output=True, text=True, check=True).stdout.split()
+    for ref in refs:
+        proc = subprocess.run(
+            ["git", "-C", str(REPO), "show", f"{ref}:canon/registry.md"],
+            capture_output=True, text=True, timeout=30)
+        if proc.returncode != 0:
+            continue
+        ids.update(re.findall(r"^### (CR-\d{3})\s*$", proc.stdout, re.M))
+    return ids
+
+
+# Documented numbering gaps — released holes, legal per ADR-0040 §A.6
+# (docs/en/adr/0040-pln-org-v2.md); this list moves into the mechanical
+# reservation registry when it lands (backlog).
+DOCUMENTED_GAPS = frozenset({61})
+
+
 def test_registry_ids_contiguous():
-    """Generic registry invariant (i): IDs are contiguous CR-001..max with no
-    gaps. Replaces the per-wave snapshot asserts (pos46<pos47<pos48,
-    «next ID not spent») — every canonization wave spent its ID legitimately,
-    and a positional pin would keep churning wave after wave."""
+    """Generic registry invariant (i): across HEAD and every local branch
+    registry, IDs cover CR-001..max with no gaps — except numbers in
+    DOCUMENTED_GAPS (numbers released unclaimed by a merged wave and
+    ratified in ADR-0040 §A.6); undocumented gaps still fail. Replaces
+    the per-wave snapshot asserts (pos46<pos47<pos48, «next ID not
+    spent») — every canonization wave spends its ID legitimately, and a
+    positional pin would keep churning wave after wave. IDs spent on an
+    unmerged sibling lane (the cascade wave holds CR-052..054 while main
+    carries CR-055) satisfy the invariant through the union; a number
+    skipped NOWHERE is a real gap and fails unless it is a documented
+    gap."""
+    ids = _registry_ids_across_refs()
+    assert ids, "registry must define at least one record"
+    numbers = sorted(int(i[3:]) for i in ids)
+    expected = [n for n in range(1, numbers[-1] + 1) if n not in DOCUMENTED_GAPS]
+    assert numbers == expected, (
+        f"registry IDs must cover CR-001..CR-{numbers[-1]:03d} across "
+        f"local refs with no gaps outside DOCUMENTED_GAPS "
+        f"{sorted(DOCUMENTED_GAPS)}, got {sorted(ids)}"
+    )
+
+
+def test_documented_gaps_are_not_defined():
+    """Anti-rot guard for DOCUMENTED_GAPS: a documented gap must stay a
+    released hole — no record definition (### CR-NNN) on HEAD. The list
+    may never hide live content; when a wave reclaims the number, remove
+    the entry here first (re-ratifying ADR-0040 §A.6)."""
     records, _ = _registry_records()
-    assert records, "registry must define at least one record"
-    ids = sorted(records)
-    expected = [f"CR-{n:03d}" for n in range(1, len(ids) + 1)]
-    assert ids == expected, (
-        f"registry IDs must be contiguous CR-001..{expected[-1]}, got {ids}"
+    defined = {int(i[3:]) for i in records}
+    occupied = DOCUMENTED_GAPS & defined
+    assert not occupied, (
+        f"documented gaps {sorted(occupied)} have record definitions on "
+        "HEAD — remove them from DOCUMENTED_GAPS (and update ADR-0040 "
+        "§A.6) before the contiguity invariant can pass"
     )
 
 
@@ -256,7 +373,7 @@ def test_skill_installs_with_assets(module, tmp_path):
     assert (installed / "SKILL.md").is_file()
     assert (installed / "templates" / "render.sh").is_file()
     assert (installed / "example" / "report-example.html").is_file()
-    assert len(list(installed.glob("templates/tpl-*.md"))) == 6
+    assert len(list(installed.glob("templates/tpl-*.md"))) == 7
 
 
 # ---------------------------------------------------------------------------

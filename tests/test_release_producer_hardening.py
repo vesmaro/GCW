@@ -1291,7 +1291,7 @@ class TestF_PayloadEngineCheck:
             #!/usr/bin/env bash
             {{ printf 'ARGV'; printf '\\t%s' "$@"; printf '\\n'; }} >> "${{GCW_TEST_ARGV_LOG}}"
             case "$*" in
-              *release_preflight.py*|*attach_release_assets.py*) exit 0 ;;
+              *release_preflight.py*|*attach_release_assets.py*|*post_tag_verdicts.py*) exit 0 ;;
               *payload_engine_check.py*) exit 1 ;;
             esac
             exec "{real}" "$@"
@@ -1335,7 +1335,7 @@ class TestF_PayloadEngineCheck:
             #!/usr/bin/env bash
             {{ printf 'ARGV'; printf '\\t%s' "$@"; printf '\\n'; }} >> "${{GCW_TEST_ARGV_LOG}}"
             case "$*" in
-              *release_preflight.py*|*attach_release_assets.py*) exit 0 ;;
+              *release_preflight.py*|*attach_release_assets.py*|*post_tag_verdicts.py*) exit 0 ;;
             esac
             exec "{real}" "$@"
             """), encoding="utf-8")

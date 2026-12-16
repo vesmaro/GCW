@@ -1550,9 +1550,12 @@ def _strip_code_spans(line: str) -> str:
 def check_md049(lines: List[str], path: Path) -> List[Tuple[int, str]]:
     """MD049: Emphasis style should be consistent (asterisk preferred)."""
     violations = []
+    fences = _fence_states(lines)
     for i, line in enumerate(lines, start=1):
-        # Skip code blocks and inline code
-        if "```" in line or line.strip().startswith("```"):
+        # Skip fenced code blocks and inline code. 2026-12-05: fence guard
+        # upgraded from per-line to _fence_states, same defect and fix as
+        # MD050 — content lines inside a fence were scanned as prose.
+        if fences[i - 1] or "```" in line:
             continue
         scrubbed = _strip_code_spans(line)
         # Check for underscore emphasis (outside code spans)
@@ -1564,9 +1567,15 @@ def check_md049(lines: List[str], path: Path) -> List[Tuple[int, str]]:
 def check_md050(lines: List[str], path: Path) -> List[Tuple[int, str]]:
     """MD050: Strong style should be consistent (asterisk preferred)."""
     violations = []
+    fences = _fence_states(lines)
     for i, line in enumerate(lines, start=1):
-        # Skip code blocks and inline code
-        if "```" in line or line.strip().startswith("```"):
+        # Skip fenced code blocks and inline code. 2026-12-05: the guard was
+        # per-line only, so CONTENT lines inside a fence were scanned as
+        # prose — `__main__.py` in a ```bash/```cron block matched the
+        # strong regex and red-lit the release preflight
+        # (scripts/argv_shield/README.md:101,152). Same false-positive class
+        # the 2026-08-23 fence guards fixed for MD001 and the other checks.
+        if fences[i - 1] or "```" in line:
             continue
         scrubbed = _strip_code_spans(line)
         # Check for double-underscore strong (outside code spans)

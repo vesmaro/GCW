@@ -67,7 +67,7 @@ GCW adopts the **hub architecture**:
 
 ## Rationale
 
-- **Industry research** (`drafts/hub-research-2026-11-12.md`: Claude Code
+- **Industry research** (`the hub research draft (team-local drafts archive; path omitted for the public mirror)`: Claude Code
   plugins and marketplace, VS Code `extensionPack`/`extensionDependencies`,
   npm workspaces, Helm `Chart.lock`, lazy.nvim, the zcode official cache)
   converges on one proven pattern: **manifest aggregation over a
@@ -177,8 +177,8 @@ branding coordination with the rebranding session; the placement of the
 - Vesma decision record: id `<decision-record-id>`
   (project `gcw`, tag `vesma:decision`)
 - Vesma contract record: id `<contract-record-id>`
-- Research base: `drafts/hub-research-2026-11-12.md`; structure audit:
-  `drafts/structure-revision-2026-11-12.md` (team-local `drafts/`)
+- Research base: `the hub research draft (team-local drafts archive; path omitted for the public mirror)`; structure audit:
+  `the structure revision draft (team-local drafts archive; path omitted for the public mirror)` (team-local `the team-local drafts archive`)
 - Related: ADR 0029 (`docs/en/adr/0029-canon-registry.md` — the canon store
   this hub's governance layer builds on); ADR 0030
   (`docs/en/adr/0030-compliance-ring.md` — the M/P/T enforceability classes

@@ -10,7 +10,7 @@
 
 [English](README.md) | **Русский**
 
-**Версия:** `v0.46.0` (2026-12-03) — эпоха публичного зеркала: BREAKING-переименование публичных идентификаторов слоя памяти `mnemos` → `vesma` (инструменты, теги, плагин и агентские имена следуют живой поверхности сервера vesma v6.x; ADR 0038); VS Code-плагин портативен — промпты поставляются скиллами (46 агентов, 132 скилла, ноль непортативных пинов `model:`), маркетплейс-дистрибуция детерминированно пересобирается из канона; движок устанавливается из собственного релизного payload (#113 — fail-closed гейт payload'а, шаг 6c, зелёный); механизм публичного зеркала (ADR 0037: классификатор `public-surface.txt` + `scripts/public_mirror.py`); продюсер релизов укреплён (chain-аргументы, chain-fetch на приватном репо, гигиена temp/staging/логов, «зелёный» значит «устанавливаемый»); обезличивание strict-zero — вердикт public-readiness `publishable`; сьют 1080 тестов зелёный.
+**Версия:** `v0.52.0` (2026-12-11) — эпоха орг-структуры: манифесты плагинов становятся типизированной гейтованной поверхностью (schema-gate; департаменты объявляют базовую единицу `gcw-core` — правило R1), матрица связок генерируется из манифестов + тел агентов и потребляется движком (правило R2 — отчёт деградации называет потери поимённо; правило R3 — uninstall отказывает, пока живы зависимые), catalog-gate канонизирует семь мультиплагинных скиллов в `gcw-core` и держит правило wired-or-marked, приземляется PLN-канон (CR-065–CR-071: закрытие по план-ID, один живой роадмап, гейт закрытия сессии, устав проекта, wired-or-marked, реестр предложений), поставляются roadmap-freshness и реестр проектов, гейты готовности публичного зеркала снова зелёные; полный сьют зелёный.
 
 > **🎯 Эталонная версия (reference baseline):** `v0.19.0` (2026-08-12) —
 > назначенная владельцем **эталонная версия для отката**. Если будущий релиз
@@ -24,9 +24,9 @@
 
 | Возможность | Описание |
 |---|---|
-| 🧩 **Плагины и агенты** | 46 агентов в 21 плагине, каждый со своей специализацией |
-| 📝 **Инструкции** | 29 `*.instructions.md` с правилами для всех агентов (`applyTo: '**'`) |
-| 🛠️ **Скиллы** | 123 скилла (канонические + плагин-локальные), зеркалируются в плагины, которые их объявляют |
+| 🧩 **Плагины и агенты** | 51 агентов в 22 плагинах, каждый со своей специализацией |
+| 📝 **Инструкции** | 34 `*.instructions.md` с правилами для всех агентов |
+| 🛠️ **Скиллы** | 124 скилла (канонические + плагин-локальные), зеркалируются в плагины, которые их объявляют |
 | 🔒 **Безопасность** | §11/§11a/§11b/§11c честная отчётность + anti-loop guard, terminal-safety T1–T6, compromise disclosure |
 | 🔄 **Git workflow** | Trunk-based, SemVer, Conventional Commits, release-completion gate |
 | 🧠 **Память (Vesma pack)** | Кросс-сессионная память (recall / search / checkpoint) — возит [Vesma integration pack](https://github.com/vesmaro/vesma), а не GCW |
@@ -198,13 +198,16 @@ make verify-vscode-plugin     # свежесть (--check) + структурн�
   - [`gcw-design`](plugins/gcw-design/) — UI/UX Designer (design lead / design gate)
   - [`gcw-qa`](plugins/gcw-qa/) — Senior QA Engineer
   - [`gcw-ops`](plugins/gcw-ops/) — SRE/DevOps
+  - [`gcw-gitops`](plugins/gcw-gitops/) — Git Workflow Specialist: ветвление, SemVer, релизы
   - [`gcw-ml`](plugins/gcw-ml/) — ML-департамент: Dataset Engineer / ML Engineer / Neural Architect
   - [`gcw-security`](plugins/gcw-security/) — Senior Security Engineer
   - [`gcw-techwriter`](plugins/gcw-techwriter/) — Tech Writer
   - [`gcw-research`](plugins/gcw-research/) — Researcher-оркестратор + воркеры
   - [`gcw-troubleshoot`](plugins/gcw-troubleshoot/) — Troubleshooter-оркестратор + воркеры
   - [`gcw-code-review`](plugins/gcw-code-review/) — Code Reviewer-оркестратор + воркеры
+  - [`gcw-cascade`](plugins/gcw-cascade/) — полнопроектное каскадное ревью, только по слову владельца
   - [`gcw-docs`](plugins/gcw-docs/) — Docs Writer + скиллы авторинга
+  - [`gcw-agent-architect`](plugins/gcw-agent-architect/) — Agent Architect: агенты, скиллы, инструкции, промпты
   - [`gcw-executor`](plugins/gcw-executor/) — дисциплинированный исполнитель задач + аналитик
   - [`gcw-model-ops`](plugins/gcw-model-ops/) — Model Manager (models.yaml / tool-profiles.yaml)
   - [`gcw-vesma`](plugins/gcw-vesma/) — агенты-кураторы памяти (канон памяти передан в Vesma pack)

@@ -60,6 +60,7 @@ Senior application-security-инженер. Threat modeling, OWASP ASVS-ревь
 - [`secrets-hygiene`](../../../../plugins/gcw-security/skills/secrets-hygiene/SKILL.md) — Detect, prevent and remediate secret leakage in code, configs, logs and CI.
 - [`supply-chain-security`](../../../../plugins/gcw-security/skills/supply-chain-security/SKILL.md) — Harden software supply chain — dependencies, build, artifacts, base images.
 - [`iam-review`](../../../../plugins/gcw-security/skills/iam-review/SKILL.md) — Review IAM (roles, policies, bindings) for least privilege and separation of duties.
+- [`oss-release-sanitization`](../../../../plugins/gcw-security/skills/oss-release-sanitization/SKILL.md) — Приёмо-сдаточный аудит артефакта перед внешней публикацией — open-source релиз, передача репозитория или пакета клиенту, публичный архив. Процедура скана по 6 категориям плюс лицензионная чистота, два явных режима сбора доказательств, вердикт PASS / FAIL / PASS-WITH-WARNINGS с таблицей находок.
 - [`clarifying-questions`](../../../../skills-canonical/clarifying-questions.SKILL.md) — At most 2 disambiguation questions, each with a recommended default the user can accept silently.
 - [`model-routing`](../../../../skills-canonical/model-routing.SKILL.md) — Tier-based model routing for GCW plugins. See models.yaml + skill model-tier-resolver.
 - [`feedback-report`](../../../../skills-canonical/feedback-report.SKILL.md) — Output block for executor/worker subagents; uniform, machine-parseable for orchestrator synthesis.
@@ -118,6 +119,12 @@ item.
 Triage a reported vulnerability or incident. Confirm exploitability,
 contain, plan remediation. Coordinate with `@GCW: SRE/DevOps` for
 deployment of the fix.
+
+##### audit (pre-publication)
+
+Before an external release (open-source publication, repo/package handoff):
+run the `oss-release-sanitization` audit. Any CRITICAL = FAIL = publication
+block; final publish decision is the owner's (CR-023).
 
 #### Routing table
 

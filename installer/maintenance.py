@@ -306,14 +306,20 @@ def update(engine: Engine, *, verbose: bool = False) -> UpdateReport:
         ref = f"plugin:{pname}"
         if ref not in via:
             via[ref] = "standalone"
-    # preserve plugin provenance from the ownership registry (not in the lock)
+    # preserve plugin provenance from the ownership registry (not in the
+    # lock): the structural attributions — bundle:<name> ([ORG-v2]/S4 enum)
+    # and its legacy plugin:<name> spelling — survive maintenance.update
+    # verbatim (tamper-evident installed_via, contract §3.2 rule R3).
     from installer.ownership import Ownership
 
     own = Ownership.load(engine.state_root / "ownership.json")
     for rec in own.records.values():
         if rec.profile == engine.profile.name and rec.kind == "plugin":
             ref = f"plugin:{rec.id}"
-            if rec.installed_via.startswith("plugin:") and via.get(ref) == "standalone":
+            if (
+                rec.installed_via.startswith("plugin:")
+                or rec.installed_via.startswith("bundle:")
+            ) and via.get(ref) == "standalone":
                 via[ref] = rec.installed_via
 
     # А-4: names of changed CR-ids (registry diff by pinned sha; fallback = id set)

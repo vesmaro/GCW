@@ -197,9 +197,15 @@ if [ "$ATTACH_LIVE" = 1 ]; then
   run_gate "8/attach" "idempotent asset attach (LIVE)" \
     python3 "${LIB_DIR}/attach_release_assets.py" \
       --repo "$REPO" --tag "$TAG" --assets-dir "$ASSETS_DIR"
-  # Step 9: post-attach verification. --verify-only re-downloads the three
-  # assets and proves they equal the local ones (digest) with an intact
-  # contour; the engine leg then holds for the attached bytes too.
+  # Step 9: the CR-020 post-tag probe with byte-verify MERGED IN and three
+  # SEPARATE verdicts (З4 conditional item 1; GWS sign-off by the owner's
+  # directive 2026-12-15, CR-009; canon CR-076): tag / publication / bytes.
+  # One script, fail-loud on the first failed verdict; the online steps are
+  # stubbed by name in the producer-hardening fixtures (same seam as the
+  # preflight/attach stubs).
+  run_gate "9/post-tag-verdicts" "VERDICTS[tag|publication|bytes]: CR-076 probe" \
+    python3 "${LIB_DIR}/post_tag_verdicts.py" --repo "$REPO" --tag "$TAG" \
+      --commit "$COMMIT" --assets-dir "$ASSETS_DIR"
   run_gate "9/post-verify" "re-download + verify contour from release" \
     python3 "${LIB_DIR}/attach_release_assets.py" \
       --repo "$REPO" --tag "$TAG" --assets-dir "$ASSETS_DIR" --verify-only

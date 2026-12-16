@@ -1,6 +1,6 @@
 ---
 name: session-refresh
-description: (GCW Session) Session-refresh discipline — run the fixation-and-handoff pipeline when the owner says a rotation phrase — «фиксируем всё (и закрываем сессию)», «пора освежить сессию», «продолжаем в новой сессии», «сессия/контекст переполнен(а/ы)», «готовим дорожную карту, чеклист, планы и брифы», «сформируй сообщение для новой сессии»; also fires proactively past 50% context usage (recommended) and near 70% (urgent). Implements CR-029.
+description: (GCW Session) Session-refresh discipline — run the fixation-and-handoff pipeline when the owner says a rotation phrase — «фиксируем всё (и закрываем сессию)», «пора освежить сессию», «продолжаем в новой сессии», «сессия/контекст переполнен(а/ы)», «готовим дорожную карту, чеклист, планы и брифы», «сформируй сообщение для новой сессии»; also fires proactively past 50% context usage (recommended) and near 70% (urgent); also runs on the session's own self-rotation decision (CR-062 — measured bands, the session spawns its own successor). Implements CR-029.
 user-invocable: false
 ---
 
@@ -33,6 +33,17 @@ phrase→action routing and the assembly order.
 - Explicit degradation signs (contradicting earlier statements,
   re-reading files already read, losing the plan mid-slice): start
   fixation immediately, inform the owner in one line.
+- **Self-rotation decision (CR-062, owner supplement №2 2026-12-10):**
+  the session MAY rotate itself — the same pipeline, no owner phrase
+  needed. Triggers are only the measured bands of CR-062 (task closure;
+  50–70% context pressure on a clean boundary — between slices, after a
+  checkpoint; ≥70% at the nearest checkpoint boundary). The rotation
+  mechanics — spawn the heir from the start message, confirm admission,
+  rename the old session «— готова к архиву», report naming the
+  rotation (quiet rotation forbidden), owner-paste start message =
+  fallback for a failed spawn — are owned by section N of
+  `inter-session-communication`: this skill assembles the artifacts,
+  the canon section owns the sequence.
 
 ### Context meter — named source and honesty rule (archcom 2026-10-30, condition 7; incident lesson 2026-10-30)
 
@@ -82,6 +93,12 @@ measurements. Naming a percentage you did not measure is FORBIDDEN
 Reduced runs execute the matching subset: planning package = step 2
 (+ minimal step-1 sourcing); start message = step 2's last artifact
 only.
+
+On a CR-062 self-rotation the same three steps feed the rotation
+sequence of section N (`inter-session-communication`): step 2's start
+message becomes the heir's spawn mandate (CreateSession in the SAME
+project, admission confirmed), and step 3's closure report names the
+rotation old→new.
 
 ## Routing
 

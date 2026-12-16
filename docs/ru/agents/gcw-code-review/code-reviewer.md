@@ -49,8 +49,9 @@ RCA бага → Troubleshooter. Реализация фичи с нуля → T
 ## Скиллы, на которых построен агент
 
 - [`code-review-core`](../../../../plugins/gcw-code-review/skills/code-review-core/SKILL.md) — Umbrella workflow skill for the Code Review plugin — runs security/architecture/quality/performance/test
+- [`silent-failure-hunt`](../../../../skills-canonical/silent-failure-hunt.SKILL.md) — Ревью-пасс «охота на проглоченные ошибки» — 5 классов тихих отказов (пустые catch, слабое логирование, маскирующие фоллбэки, потеря ошибок при распространении, отсутствующие таймауты/rollback/subprocess). Двухрежимная — Grep-тул для quality-лега (без Bash) и rg-формы для Troubleshooter. Находки по findings-schema; классы 1/3/5 на критичных узлах = блок мерджа до фиксации или issue (CR-019). Исполняют cr-specialist-reviewer (quality) и Troubleshooter — процедура, не агент.
 - [`findings-schema`](../../../../plugins/gcw-code-review/skills/findings-schema/SKILL.md) — Canonical schema for code-review findings. All cr-* workers must emit findings in this shape.
-- [`clean-architecture-rules`](../../../../plugins/gcw-code-review/skills/clean-architecture-rules/SKILL.md) — Layering and dependency-direction rules used by cr-specialist-reviewer (architecture).
+- [`clean-architecture-rules`](../../../../skills-canonical/clean-architecture-rules.SKILL.md) — Layering and dependency-direction rules used by cr-specialist-reviewer (architecture).
 - [`stack-profile`](../../../../plugins/gcw-code-review/skills/stack-profile/SKILL.md) — Detect the repo's primary language/stack and load the appropriate sub-profile for idiomatic rules.
 - [`iteration-control`](../../../../plugins/gcw-code-review/skills/iteration-control/SKILL.md) — Convergence detection and hard limits for the code-reviewer critic loop.
 - [`cr-iteration-control`](../../../../plugins/gcw-code-review/skills/cr-iteration-control/SKILL.md) — Per-cycle critic pass for the code-reviewer loop — deduplicate findings, kill false positives, recalibrate severity, merge cross-category, flag meta-gaps. Pairs with iteration-control (the convergence cap).

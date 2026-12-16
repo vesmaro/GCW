@@ -22,7 +22,7 @@ leak procedure and the questions that come up every time.
 | Public branch | `refs/heads/public/main` | An orphan branch: snapshot commits only, each with the previous snapshot as its parent. |
 | Public tags | `refs/public-tags/vX.Y.Z` | Annotated tag objects; the name space never meets the private tags. |
 | Remote | `public` | The public repository. Added by `enable`, removed by `disable`. |
-| Blocklist gate | `scripts/public_readiness_gate.py` | Scans the public tree in strict mode: not one hit, no exceptions. |
+| Blocklist gate | `scripts/public_readiness_gate.py` | Scans the public tree in strict mode: every hit outside the private reviewed allowlist refuses. |
 
 Three invariants, each one enforced by the tool:
 
@@ -101,7 +101,7 @@ Both `plan` and `sync` run all four. `plan --fast` skips only (c).
 
 | Gate | Checks | Red means |
 | --- | --- | --- |
-| (a) strict blocklist scan | `scripts/public_readiness_gate.py --root <export> --strict`: identity- and machine-revealing patterns — paths, internal names, addresses, credential shapes, record ids. No allowlist applies. | A hit in a published file. Fix the content in the private repository, or keep it under an excluded path. |
+| (a) strict blocklist scan | `scripts/public_readiness_gate.py --root <export> --strict`: identity- and machine-revealing patterns — paths, internal names, addresses, credential shapes, record ids. Only the reviewed allowlist of the gate's own (private) repository applies — never one carried by the scanned tree. | A hit in a published file that no reviewed allowlist entry covers. Fix the content in the private repository, keep it under an excluded path, or (deliberate mention only) add an exact reviewed entry to `.ci/public-readiness-allowlist.txt`. |
 | (b) structure | No symlink leaving the published tree, no gitlink/submodule, no empty directory, no file over 5 MiB, executable bits exactly as in the source. | A file the public tree cannot carry as is. |
 | (c) self-sufficiency | A clone of the snapshot commit, taken the way a public user takes it: `make verify` and the full pytest suite both green there. | The public tree depends on something that is not published. |
 | (d) link integrity | Every mention of an excluded path in published text. A *link* to an unpublished path blocks; a prose mention is listed for review. | A link that would be broken in the public repository. |
@@ -207,10 +207,12 @@ history rewrite: the leak procedure above.
 A fresh clone, or the branch was removed by `disable`. Restore it with
 `git fetch public main:public/main`, then sync.
 
-**Why is a file with a deliberate exception still refused?**
-Because the public tree has no exceptions: an intentional mention is fine in
-the private repository, where its allowlist covers it — never in the
-published one.
+**Why is a file with an un-reviewed mention still refused?**
+Because strict mode honors only the allowlist reviewed in the private
+repository (`.ci/public-readiness-allowlist.txt`, read from the gate's own
+repository). A mention covered by a reviewed entry passes the mirror like
+it passes `make verify`; anything else — including a permissive allowlist
+slipped into the published tree itself — refuses.
 
 **Can I publish a file with a few lines removed?**
 No. Zero transformation is a checked property. Keep the private parts in an

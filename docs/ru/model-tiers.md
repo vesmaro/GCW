@@ -110,13 +110,16 @@ Escape hatch — явный пин всегда побеждает:
 
 ```yaml
 ---
-name: vision-analyst
-model: "GLM 5.3 Flash (ollama-cloud)" # явный пин: vision-воркер
+name: <агент>
+model: "<модель>" # явный пин: <причина>
 ---
 ```
 
 Escape hatch — только когда агенту действительно нужна не-дефолтная модель; причина фиксируется однострочным
-комментарием (аудит флагает пины без обоснования).
+комментарием (аудит флагает пины без обоснования). Историческая заметка: vision-analyst носил такой сырой пин
+до 2026-12; теперь объявляет `model_tier: fast` — fast-тир резолвится в тот же мультимодальный Flash, а
+требование vision-способности живёт в теле агента как MODEL-DRIFT контракт аудита (`@GCW: Model Manager`),
+не во frontmatter.
 
 ## Агент → тир
 
@@ -127,9 +130,8 @@ Escape hatch — только когда агенту действительно
 | Analytics Lead, Data Analyst, Product Architect, Product Manager, Researcher, Target User Group, Task Manager, UI/UX Designer, User Advocate | `strong` |
 | Git Workflow Specialist, Senior DBA, Senior Frontend Developer, Senior QA Engineer, Senior System Engineer, SRE/DevOps, Tech Lead | `strong-coding` |
 | Docs Writer, Tech Writer | `strong-writing` |
-| Concierge, cr-refactorer, cr-specialist-reviewer, executor, Model Manager, vesma-curator, vesma-processor, research-analyzer, research-fact-checker, research-web-scout, Session Operator, ts-hypothesis-verifier, ts-observability-correlator, ts-repro-tester | `fast` |
+| Concierge, cr-refactorer, cr-specialist-reviewer, executor, Model Manager, vesma-curator, vesma-processor, research-analyzer, research-fact-checker, research-web-scout, Session Operator, ts-hypothesis-verifier, ts-observability-correlator, ts-repro-tester, vision-analyst | `fast` |
 | research-summarizer | `cheap` |
-| vision-analyst | явный пин (см. выше) |
 
 ## Выбор тира — дерево решений
 

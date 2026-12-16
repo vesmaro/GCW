@@ -1,6 +1,6 @@
 ---
 applyTo: '**'
-description: Session closure protocol — next-session brief, ready-to-paste start message, memory fixation, final closure report; interrupted-session fallback (always-on)
+description: Session closure protocol — next-session brief, start message (primary consumer = the successor session, delivered by self-rotation CR-062; owner paste = the spawn-failure fallback), memory fixation, final closure report (TERMINAL per CR-082 unless a real gate exists), the archive-ready title marker `{В АРХИВ!}` (CR-081); interrupted-session fallback (always-on)
 ---
 
 # Session lifecycle — the closure protocol
@@ -27,7 +27,10 @@ successor into archaeology (diff-reading, stash rescue, re-derivation of
 decisions), and crash-killed sessions lost their plan entirely until a
 successor wrote a recovery card post-hoc. The owner should never have to
 compose the next session's kick-off himself — the closing session prepares
-it.
+it; and since CR-062 (owner supplement №2, 2026-12-10) the closing session
+also DELIVERS it itself: self-rotation spawns the successor session and
+hands the start message over as its mandate — the owner's paste is the
+fallback for a failed spawn.
 
 ## The closure rule
 
@@ -52,8 +55,11 @@ artifacts exist:
    - predecessor semantics: the new brief names the brief it supersedes and
      marks that one «исполнен»/superseded. One ACTUAL brief per project at
      any time — no forked truths.
-2. **Ready-to-paste start message** — a compact kick-off prompt the owner
-   pastes into a fresh session and work begins: mission of the next
+2. **Ready-to-paste start message** — a compact kick-off prompt whose
+   PRIMARY consumer is the successor session itself: delivered by
+   self-rotation (CR-062, section N of `inter-session-communication`)
+   as the heir's spawn mandate. The owner pastes it into a fresh session
+   only as the FALLBACK when the spawn failed: mission of the next
    session, pointer to the brief card (G1 recall picks it up), resume point
    in one line, the gates/discipline reminders that matter for this
    specific session, and the first action. Its first line is the
@@ -72,7 +78,35 @@ artifacts exist:
 4. **Final closure report** to the owner — the final-report shape from
    `progress-reporting.instructions.md` (full-closure checklist included).
    It REFERENCES the artifacts (brief path, store memory id) rather than
-   duplicating their content.
+   duplicating their content. The final closure report is TERMINAL per
+   canon CR-082: the work is done and the session is closeable, the
+   report carries ZERO asks to the owner — residual ideas and follow-ups
+   route to the `task:queue` board and surface as at most one neutral
+   backlog line with pointers; the GATED shape with a «ждут владельца»
+   ask exists only when a genuine blocking decision prevents the
+   declared completion (the ask is part of the completion statement,
+   recommended default attached) — never a «done-хвост» tail.
+
+**Plan-conditions on top of the artifacts (canon CR-068).** In a project
+with a ratified roadmap, a session closes only when — in addition to the
+four artifacts — all four plan-conditions hold: every board task of the
+session is done (verified, not claimed); every closure carries a valid
+plan-point ID (or is an approved deviation candidate closing through its
+`D<n>`); the owner digest is delivered and persisted to the task's memory
+card; the checkpoint is saved. A missed condition means the session is
+SUSPENDED, not closed — the brief names explicitly which condition failed
+and who closes it.
+
+**The archive-ready title marker (canon CR-081).** When the session
+reaches the archive-ready state — the card ribbon 📦 ГОТОВА К АРХИВУ
+per CR-072, or the CR-062 fixation — the SAME act renames it: the
+literal marker `{В АРХИВ!}` is prepended to the very beginning of the
+harness session title, the vesma `session:card` record title, and the
+file card H1 in the sessions card set (`~/.gcw/sessions/`). One writer
+— the session itself (the ribbon is session-written; the marker rides
+the same act, never a separate pass); the old suffix notation «— готова
+к архиву» is superseded. The marker persists until physical archivation
+and is never applied to ⏸ ЖДЁТ ВЛАДЕЛЬЦА or active-ribbon sessions.
 
 ## Local placement (global protocol, per-project paths)
 

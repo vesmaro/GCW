@@ -1,0 +1,74 @@
+# gcw-cascade rules of the synthetic repository tests/fixtures/cascade_mini/tree.
+#
+# @PYTHON@, @STUB_SCANNER@ and @STUB_RULES@ are placeholders of the test
+# helper: it replaces them when it installs this file into a state directory
+# (the interpreter that runs the tests, the stub scanner and the stub's own
+# rule file). The instrument itself knows nothing about them.
+#
+# Ordered classes: the FIRST class whose `include` glob matches a file takes it.
+
+[[class]]
+name = "go"
+include = ["**/*.go"]
+group = "directory"
+test = "**/*_test.go"
+
+[[class]]
+name = "docs"
+include = ["docs/**"]
+group = "one"
+title = "documentation — docs/**"
+
+[[class]]
+name = "root"
+include = ["README.md"]
+group = "one"
+title = "root documents — README.md"
+
+# Every non-empty zone in exactly one pack (an empty zone may be listed).
+[[pack]]
+name = "all"
+zones = [
+  "app",
+  "app (test)",
+  "app/b",
+  "app/b (test)",
+  "lib",
+  "lib (test)",
+  "(root)",
+  "(root) (test)",
+  "docs",
+  "root",
+]
+
+[analyzers]
+none_declared_reason = "synthetic fixture: no static analyzer is declared"
+
+# The declared scanner: a stub with the contract of `gitleaks dir`. The
+# instrument carries no pattern; the stub reads its own rule file.
+[secrets]
+argv = [
+  "@PYTHON@", "-I", "-B", "@STUB_SCANNER@", "dir",
+  "--config", "{config}",
+  "--redact",
+  "--report-format", "json",
+  "--report-path", "{report}",
+  "--no-banner",
+  "{dir}",
+]
+version_argv = ["@PYTHON@", "-I", "-B", "@STUB_SCANNER@", "version"]
+config = "@STUB_RULES@"
+
+[limits]
+max_open = 4
+brief_tokens = 13000
+cores = 1
+memory_gb = 1
+
+[prototype]
+preamble = [
+  "# A zone is FULLY READ only when every file listed under it was read in full.",
+  "# Production and test files of a package are separate zones.",
+]
+section_packages = "## Go packages"
+section_other = "## Documents and infrastructure (non-Go)"

@@ -150,6 +150,12 @@ class Plugin:
     # are validated at index time (PIN-RANGE on non-X.Y.Z) and enforced
     # at resolve time (resolver.py) against the target plugin's version.
     dependency_pins: dict[str, str] = field(default_factory=dict)
+    # Operational (soft) edges [ORG-v2]/S4.5: manifest recommends[], the K1
+    # class of the R2 degradation report — advisory forever (rule R2, ADR
+    # 0040 "Operational edges → hard dependencies — Rejected"): they never
+    # enter the dependency graph, and a dangling target is degradation
+    # bookkeeping (stale), never an index-time failure.
+    recommends: list[str] = field(default_factory=list)
     members: dict[str, list[str]] = field(default_factory=dict)  # kind -> ids
     prompts: list[str] = field(default_factory=list)
 
@@ -515,6 +521,7 @@ def _load_plugin_manifest(index: SourceIndex, d: Path) -> Plugin:
         includes=includes,
         dependencies=dependencies,
         dependency_pins=dependency_pins,
+        recommends=[str(x) for x in data.get("recommends", []) or []],
         members={
             "skill": [str(x) for x in data.get("skills", []) or []],
             "agent": [str(x) for x in data.get("agents", []) or []],

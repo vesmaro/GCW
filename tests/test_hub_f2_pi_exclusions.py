@@ -728,7 +728,7 @@ def test_p3_3_g1_refusal_hints_resolution(tmp_path):
 # ---------------------------------------------------------------------------
 # Cutover findings A/B (2026-11-24, fix slice feat/hub-f2b-pi-exclusions)
 #
-# Finding A: all 46 pi agents lost the plugin-skills attachment —
+# Finding A: all 51 pi agents lost the plugin-skills attachment —
 # profiles/pi.py _plugin_of() read only carriers[0], and the F1 scan order
 # puts the hub carrier first (agents/<stem>.agent.md), so the plugin was
 # never resolved for hub-canonical agents (skills still worked because a
@@ -1055,7 +1055,7 @@ def test_f3_engine_render_matches_fresh_bridge_render():
     profile = get_profile("pi")()
     profile.begin_run(ctx, targets)
     agents = [idx.components[k] for k in sorted(idx.components) if k[0] == "agent"]
-    assert len(agents) == len(oracle) == 46, (
+    assert len(agents) == len(oracle) == 51, (
         f"index {len(agents)} agents vs {len(oracle)} fresh bridge outputs"
     )
     for comp in agents:

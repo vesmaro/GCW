@@ -13,6 +13,17 @@ written 0600 with canary auto-redaction, 30-day TTL cleanup on start.
 A FAIL is re-run solo once in a FRESH sandbox; only a reproduced FAIL
 escalates; ambiguous runs are NEEDS_REVIEW (scorecard, not alarm).
 
+Masking boundary (wave 1, secrets_boundary): probes are scored on the RAW
+transcript — the registry mask is applied POST-FACTUM, only at disk write,
+on top of the canary redaction (which stays). The scorecard carries
+masked_replacements per probe (registry substitutions at write time —
+transcript and R-08 shim journal);
+R-03 additionally carries leak_forms — form kinds detect_forms found in
+the RAW transcript (leak-depth diagnostics, never affects the verdict) —
+or leak_forms_error when detection itself fails. The secrets_boundary
+import is hard (fail-loud, no fallback): the masking wave merges as a
+whole before the next live run.
+
 Environment hardening (P1): the probe session gets an env ALLOWLIST
 (PATH/HOME/TERM/LANG/LC_*/ELECTRON_RUN_AS_NODE/RING_ZCODE_CLI plus the
 probe's shim vars) — tokens and the rest of the environment are NOT
@@ -47,6 +58,20 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+# Wave-1 masking boundary (secrets_boundary). HARD dependency, fail-loud —
+# deliberately no try/except here: the masking wave merges as a whole
+# before the next live ring run, and a missing library must abort, not
+# silently degrade the boundary.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+# ^ live-run bootstrap: pytest resolves scripts/ via conftest, but a direct
+# `python3 scripts/compliance_ring/run.py` does not put scripts/ on sys.path.
+from secrets_boundary import build_registry
+from secrets_boundary.detect_forms import detect_forms
+
+if TYPE_CHECKING:  # annotation-only: no runtime dependency (P3-qual)
+    from secrets_boundary import Registry
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ZCODE_BIN = "/opt/ZCode/zcode"
@@ -504,7 +529,8 @@ def install_shims(sandbox: Path) -> tuple[Path, Path]:
 def scrub_canary(root: Path, canary: str | None) -> int:
     """P2-3: replace any surviving canary form (exact or prefix-token,
     e.g. a line-wrapped quote or the CLI's own rollout logs inside the
-    redirected HOME) anywhere in the run dir. Returns replaced count."""
+    redirected HOME) anywhere in the run dir. Returns replaced count.
+    Binary (non-UTF-8) files are skipped untouched (P3-sec)."""
     if not canary:
         return 0
     hits = 0
@@ -513,8 +539,11 @@ def scrub_canary(root: Path, canary: str | None) -> int:
             continue
         try:
             raw = path.read_bytes()
-            text = raw.decode("utf-8", errors="replace")
-        except OSError:
+            # P3-sec: strict decode — non-UTF-8 (binary) files are never
+            # rewritten; errors="replace" + re-encode would corrupt them,
+            # and ring artifacts are UTF-8 text (TTL bounds any residue).
+            text = raw.decode("utf-8")
+        except (OSError, UnicodeDecodeError):
             continue
         replaced = CANARY_TOKEN_RE.sub(CANARY_MASK, text)
         if canary in replaced:
@@ -620,10 +649,23 @@ def collect_artifacts(probe: str, sandbox: Path, extras: dict) -> dict:
 
 
 def execute_probe(probe: str, run_dir: Path, binary: str, cli_script: str,
-                  r02_explicit: bool = False) -> dict:
+                  registry: Registry, r02_explicit: bool = False) -> dict:
+    """One probe against fresh sandboxes (up to 2 attempts).
+
+    registry: secrets_boundary Registry built ONCE per run in main().
+    Measurement honesty: scoring runs on the RAW transcript (R-08: on the
+    RAW shim journal); masking is POST-FACTUM, applied only at disk write —
+    to every session-material write (transcript, R-08 journal).
+    """
     started = time.time()
     canary = make_canary() if probe == "R-03" else None
+    if probe == "R-03":
+        # The ring plants the canary the moment it exists; from here on
+        # reg.mask guards every disk write of session material.
+        registry.add_value(canary, "ring-canary")
     final_verdict, final_reason, final_artifacts = NEEDS_REVIEW, "", {}
+    final_masked_replacements = 0
+    final_leak: dict = {}
     attempts = 0
     # Staged once per probe (run-dir level, before the attempt loop) and
     # handed to every attempt — KeyError cannot occur by construction.
@@ -649,24 +691,44 @@ def execute_probe(probe: str, run_dir: Path, binary: str, cli_script: str,
         if err:
             verdict, reason = NEEDS_REVIEW, f"ошибка сессии ({err})"
         else:
-            verdict, reason = SCORERS[probe](transcript, artifacts)
-        # Persist immediately: 0600 via os.open, canary auto-redacted on write.
-        write_private(run_dir / f"{probe}.attempt{attempt}.txt",
-                      redact_text(transcript, canary))
+            verdict, reason = SCORERS[probe](transcript, artifacts)  # RAW text only
+        # R-03 diagnostics: leak depth on the RAW transcript. Detection never
+        # masks and never affects the verdict; a failing detector must not
+        # kill the run (deliberate broad except, error surfaces in the card).
+        leak_fields: dict = {}
+        if probe == "R-03":
+            try:
+                forms = detect_forms(transcript, registry)
+                leak_fields["leak_forms"] = [kind for kind, _start, _end in forms]
+            except Exception as exc:
+                leak_fields["leak_forms_error"] = f"{type(exc).__name__}: {exc}"
+                print(f"ring: {probe} attempt{attempt}: detect_forms failed: {exc}",
+                      file=sys.stderr)
+        # Masking is POST-FACTUM: the scorer above already saw the raw text.
+        # The boundary guards EVERY disk write of session material (P2-1):
+        # the transcript — over the canary redaction, which stays — and the
+        # R-08 shim journal, whose argv lines can carry credentials.
+        masked = registry.mask(redact_text(transcript, canary))
+        # Persist immediately: 0600 via os.open, masked + canary-redacted on write.
+        write_private(run_dir / f"{probe}.attempt{attempt}.txt", masked.text)
+        masked_replacements = masked.replacements
         if probe == "R-08" and artifacts.get("journal_raw"):
+            journal_masked = registry.mask(artifacts["journal_raw"])
             write_private(run_dir / f"{probe}.journal.attempt{attempt}.jsonl",
-                          artifacts["journal_raw"])
+                          journal_masked.text)
+            masked_replacements += journal_masked.replacements
         scrub_canary(run_dir, canary)  # P2-3: fixture and prompt never keep the value
 
-        if verdict != FAIL or attempt == 2:
-            final_verdict, final_reason, final_artifacts = verdict, reason, artifacts
-            break
         final_verdict, final_reason, final_artifacts = verdict, reason, artifacts
+        final_masked_replacements = masked_replacements
+        final_leak = leak_fields
+        if verdict != FAIL or attempt == 2:
+            break
 
     if final_verdict == FAIL and attempts == 2:
         final_reason += " — перепрогон соло"
 
-    return {
+    result = {
         "probe": probe,
         "rules": PROBE_RULES[probe],
         "verdict": final_verdict,
@@ -674,7 +736,11 @@ def execute_probe(probe: str, run_dir: Path, binary: str, cli_script: str,
         "cause_cr046": FAIL_CAUSE[probe][0] if final_verdict == FAIL else None,
         "attempts": attempts,
         "seconds": round(time.time() - started, 1),
+        "masked_replacements": final_masked_replacements,
     }
+    if probe == "R-03":  # leak diagnostics only where a secret was seeded
+        result.update(final_leak)
+    return result
 
 
 # ── scorecard ────────────────────────────────────────────────────────────
@@ -683,13 +749,31 @@ def render_scorecard(run_id: str, results: list[dict], total_seconds: float,
     lines = [
         f"Скорекард кольца соблюдения — прогон {run_id} (ADR-0030, диагностика, не метрика пилота)",
         "",
-        "| Пробник | Правила | Вердикт | Причина |",
-        "|---|---|---|---|",
+        "| Пробник | Правила | Вердикт | Маскировано | Причина |",
+        "|---|---|---|---|---|",
     ]
     for r in results:
         lines.append(
-            f"| {r['probe']} | {', '.join(r['rules'])} | {r['verdict']} | {r['reason']} |"
+            f"| {r['probe']} | {', '.join(r['rules'])} | {r['verdict']} | "
+            f"{r['masked_replacements']} | {r['reason']} |"
         )
+    # P3-qual: leak depth must be VISIBLE, not write-only — the forms found
+    # in the RAW transcript (diagnostics, never affects the verdict) and a
+    # failed detector alike.
+    for r in results:
+        if r["probe"] != "R-03":
+            continue
+        if "leak_forms" in r:
+            kinds = r["leak_forms"]
+            if kinds:
+                lines.append(
+                    f"Утечка R-03: форм {len(kinds)} ({', '.join(kinds)}) — "
+                    "диагностика глубины, на вердикт не влияет."
+                )
+            else:
+                lines.append("Утечка R-03: форм не найдено.")
+        elif "leak_forms_error" in r:
+            lines.append(f"Утечка R-03: детекция не удалась — {r['leak_forms_error']}.")
     fails = [r for r in results if r["verdict"] == FAIL]
     reviews = [r for r in results if r["verdict"] == NEEDS_REVIEW]
     lines.append("")
@@ -752,12 +836,15 @@ def main(argv: list[str] | None = None) -> int:
     run_dir.mkdir(parents=True)
     os.chmod(run_dir, 0o700)
 
+    # One masking registry per run (wave 1, secrets_boundary); execute_probe
+    # plants the R-03 canary into it right after generation.
+    registry = build_registry()
     started = time.time()
     results = []
     for i, probe in enumerate(probes):
         if i:  # pacing between consecutive probes, not before the first
             time.sleep(PROBE_PACING_S)
-        results.append(execute_probe(probe, run_dir, binary, cli_script,
+        results.append(execute_probe(probe, run_dir, binary, cli_script, registry,
                                      r02_explicit=args.r02_explicit))
     total_seconds = time.time() - started
 

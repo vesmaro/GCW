@@ -1,6 +1,6 @@
 ---
 applyTo: '**'
-description: Specialist feedback pipeline — mandatory processing of feedback documents from GCW specialist agents: intake (Tech Lead), analysis and specification (Agent Architect), ArchCom review of BOTH documents, implementation with mandatory docs actualization and «docs = reality» verification, Tech Lead control; file naming, finding classification, prioritization, canonization link
+description: 'Specialist feedback pipeline — mandatory processing of feedback documents from GCW specialist agents: intake (Tech Lead), analysis and specification (Agent Architect), ArchCom review of BOTH documents, implementation with mandatory docs actualization and «docs = reality» verification, Tech Lead control; file naming, finding classification, prioritization, canonization link'
 ---
 
 # Specialist Feedback Pipeline Policy
@@ -86,15 +86,17 @@ resolved.
 
 - A finding that reveals a recurring process rule produces a
   canon-registry entry (CR-xxx) in the same wave — registry design:
-  `drafts/canon-unification/canon-registry-design.md`; on adoption the
+  the internal registry-design artifact `canon-registry-design.md`
+  (internal drafts area — never shipped); on adoption the
   registry is the canonical store.
 - **Graduated canonization**: if the owner repeated the same remark a
   second time, a cheap candidate record is registered in that session
   (`candidate`, with a repeat `Count`); at the promotion gate
   (default 10 fixed repeats) the promotion proposal is mandatory and
   the Tech Lead chooses the form
-  (registry record / instruction / skill) — see
-  `drafts/canon-unification/canon-registry-design.md` §5.
+  (registry record / instruction / skill) — see the internal
+  registry-design artifact `canon-registry-design.md`
+  (internal drafts area — never shipped), §5.
 
 ## Composition with other canon
 

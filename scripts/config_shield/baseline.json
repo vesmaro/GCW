@@ -1,0 +1,251 @@
+{
+  "ack": "TL-approved: ECC/F0/S1 baseline 2026-12-10; 2 high resolved via ECC/F0/S1F; remaining = known medium/low (wildcards, mcp pin)",
+  "commit": "720e48ed909c687750c4c90ee0723ff2f9043b2a",
+  "commit_subject": "docs(metrics): compliance-ring ledger row 5 (07.12: R-03 first PASS, 4 PASS + 1 NR)",
+  "created_at": "2026-12-10T08:02:53Z",
+  "entries": [
+    {
+      "category": "instructions",
+      "fingerprint": "0186516921f1cbe6",
+      "severity": "info"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "0743dcb0b6d9ecf2",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "09f3f70127c0e05e",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "0ae9cba9991731af",
+      "severity": "low"
+    },
+    {
+      "category": "instructions",
+      "fingerprint": "11de5b1f1f84f3a1",
+      "severity": "info"
+    },
+    {
+      "category": "hygiene",
+      "fingerprint": "15ae0617d4759954",
+      "severity": "low"
+    },
+    {
+      "category": "skills",
+      "fingerprint": "1ce0a46c335e7d06",
+      "severity": "info"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "1dde6b8c29eb1c36",
+      "severity": "low"
+    },
+    {
+      "category": "agents",
+      "fingerprint": "21d087783fe63372",
+      "severity": "info"
+    },
+    {
+      "category": "hooks",
+      "fingerprint": "314942aa9fae02cf",
+      "severity": "low"
+    },
+    {
+      "category": "agents",
+      "fingerprint": "34a044746d43e68b",
+      "severity": "info"
+    },
+    {
+      "category": "exfiltration",
+      "fingerprint": "355f7a9a3533e77d",
+      "severity": "info"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "3cd6d79019beddcd",
+      "severity": "low"
+    },
+    {
+      "category": "mcp",
+      "fingerprint": "431b9fb93c3fba0e",
+      "severity": "low"
+    },
+    {
+      "category": "supply_chain",
+      "fingerprint": "467e8b9b1c6c45fb",
+      "severity": "medium"
+    },
+    {
+      "category": "instructions",
+      "fingerprint": "49c607bf3bec73c1",
+      "severity": "info"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "5754c2c0c8bdd22f",
+      "severity": "low"
+    },
+    {
+      "category": "secrets_infra",
+      "fingerprint": "5a54d4ce065b4066",
+      "severity": "info"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "5abf7e86f3a6d1c7",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "5ea993170bc0701d",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "6026167a7c53db91",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "681aa0d4380a60d5",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "71a72556d2805e23",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "746007f44c3e7854",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "7547750f7eea5a87",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "7f2a25b249d6a4bd",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "90e09011dad0c373",
+      "severity": "low"
+    },
+    {
+      "category": "secrets_infra",
+      "fingerprint": "92e6d2d5d004fa0d",
+      "severity": "info"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "9dcfa57f45bd4a7e",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "a346be61643c7a03",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "a4085422df8235ce",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "a5c52374ea296fc9",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "a84d9b1dfb82dec3",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "af431f1d9152aacc",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "b5ba487e2c9b6db4",
+      "severity": "low"
+    },
+    {
+      "category": "skills",
+      "fingerprint": "bcc7001eccf70004",
+      "severity": "info"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "c9d4b376ecf925d7",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "cf8948ec50a9eb29",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "d63fb3d8e8093855",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "d8695c3c407188a8",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "dafc0f9ac139eeb3",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "df5001d1765ad0b4",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "e37e49eaf007e186",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "e6ff56ba558fa8a4",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "e73e4e42bff81087",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "eb264140f981b137",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "edd6595bc2fe1cec",
+      "severity": "low"
+    },
+    {
+      "category": "permissions",
+      "fingerprint": "f1f104e965c6e752",
+      "severity": "low"
+    }
+  ],
+  "secrets_layer": "primary",
+  "state_digest": "99cdc0d519d735b5",
+  "version": 1
+}

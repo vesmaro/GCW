@@ -1,0 +1,21 @@
+{
+  "name": "gcw",
+  "source": "./plugins/gcw/zcode",
+  "version": "@@VERSION@@",
+  "description": "GCW - General Coding Workflow: a full IT-team of @@AGENTS_COUNT@@ specialist agents across 21 departments (engineering, frontend, QA, security, ML, product, design, research, SRE) with @@SKILLS_COUNT@@ workflow skills and @@COMMANDS_COUNT@@ slash commands. Chief of Staff routes any task to the right senior; releases follow a disciplined release train. Source code and documentation: see the plugin homepage.",
+  "displayName": "GCW IT-Team",
+  "author": {
+    "name": "Korrnals",
+    "url": "https://github.com/Korrnals"
+  },
+  "category": "developer-tools",
+  "icon": "https://raw.githubusercontent.com/Korrnals/agent-plugins/main/assets/icons/gcw.svg",
+  "homepage": "https://github.com/Korrnals/agent-plugins/tree/main/plugins/gcw/zcode",
+  "examplePrompts": [
+    "Use the GCW team: add rate limiting to the API - implementation, tests and a review wave",
+    "/gcw-tasks show the current project board",
+    "Assemble a research wave: compare vector databases and recommend one with tradeoffs",
+    "Run a code review of the current diff with security and QA specialists"
+  ],
+  "heroImage": "https://raw.githubusercontent.com/Korrnals/agent-plugins/main/assets/heroes/gcw-hero.svg"
+}

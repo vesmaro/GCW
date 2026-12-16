@@ -1,0 +1,159 @@
+# gcw-cascade rules of the reference fixture — the transcription of
+# gen-zones.sh (the per-zone coverage list of a synthetic reference cascade).
+#
+# Acceptance: `zones --format prototype` with this file reproduces
+# zones.expected byte for byte. The tree, the names and the numbers are
+# synthetic — the fixture must not carry any real project's identity — while
+# the structural shape mirrors a real transcription: one production and one
+# test zone per package (empty ones printed too), eight single-file-group
+# zones. The prototype groups adjacent lines; the class list groups the
+# whole file list; the two agree on this tree. Every string the prototype
+# prints is read here from its source; the class order is the prototype's
+# classify() order, first match wins.
+
+[[class]]
+name = "go"
+include = ["**/*.go"]
+group = "directory"
+test = "**/*_test.go"
+[[class]]
+name = "specdocs"
+include = ["docs/specs/**"]
+group = "one"
+title = "specifications — docs/specs"
+[[class]]
+name = "moduledocs"
+include = ["docs/modules/**"]
+group = "one"
+title = "module notes — docs/modules"
+[[class]]
+name = "decisions"
+include = ["docs/decisions/**"]
+group = "one"
+title = "decisions — docs/decisions"
+[[class]]
+name = "releasedocs"
+include = ["docs/releases/**"]
+group = "one"
+title = "release notes — docs/releases"
+[[class]]
+name = "profiles"
+include = ["docs/profiles/**"]
+group = "one"
+title = "profiles — docs/profiles"
+[[class]]
+name = "docs"
+include = ["docs/**"]
+group = "one"
+title = "other documentation — docs/ (remaining)"
+[[class]]
+name = "rootdocs"
+include = ["README.md", "INTEGRATION.md", "Makefile"]
+group = "one"
+title = "root documents and build entry — README.md INTEGRATION.md Makefile"
+[[class]]
+name = "scripts"
+include = ["scripts/**"]
+group = "one"
+title = "build scripts — scripts/**"
+
+# Every non-empty zone in exactly one pack. The packs are declared here
+# by hand: there is no pack balancer in step 1. An empty zone may be listed.
+
+[[pack]]
+name = "core"
+zones = [
+  "svc00",
+  "svc00 (test)",
+  "svc01",
+  "svc01 (test)",
+  "svc02",
+  "svc02 (test)",
+  "svc03",
+  "svc03 (test)",
+  "svc04",
+  "svc04 (test)",
+  "svc05",
+  "svc05 (test)",
+  "svc06",
+  "svc06 (test)",
+  "svc07",
+  "svc07 (test)",
+  "svc08",
+  "svc08 (test)",
+  "svc09",
+  "svc09 (test)",
+  "svc10",
+  "svc10 (test)",
+  "svc11",
+  "svc11 (test)",
+  "svc12",
+  "svc12 (test)",
+  "svc13",
+  "svc13 (test)",
+  "svc14",
+  "svc14 (test)",
+  "svc15",
+  "svc15 (test)",
+  "svc16",
+  "svc16 (test)",
+  "svc17",
+  "svc17 (test)",
+]
+
+[[pack]]
+name = "internal"
+zones = [
+  "internal/mod0 (test)",
+  "internal/mod1 (test)",
+  "internal/mod2 (test)",
+  "internal/mod3",
+  "internal/mod4",
+  "internal/mod5",
+  "internal/mod6",
+  "internal/mod6 (test)",
+  "internal/mod7",
+  "internal/mod7 (test)",
+]
+
+[[pack]]
+name = "generated"
+zones = [
+  "ext/bind",
+  "ext/bind (test)",
+  "gen/src",
+]
+
+[[pack]]
+name = "documents"
+zones = [
+  "decisions",
+  "moduledocs",
+  "profiles",
+  "releasedocs",
+  "rootdocs",
+  "scripts",
+  "specdocs",
+]
+
+[analyzers]
+none_declared_reason = "parity fixture: the zones command runs no analyzer"
+
+# No scanner is declared: a real project declares gitleaks in [secrets], and
+# `close` refuses SECRET-SCANNER without one. The zones command needs none.
+
+[limits]
+max_open = 4
+brief_tokens = 13000
+cores = 2
+memory_gb = 8
+
+# What `zones --format prototype` prints around the zones: the prototype's
+# lines below its two header lines (tree, commit, stamp).
+[prototype]
+preamble = [
+  "# A zone is FULLY READ only when every file listed under it was read in full.",
+  "# Production and test files of a package are separate zones.",
+]
+section_packages = "## Go packages"
+section_other = "## Documents and infrastructure (non-Go)"

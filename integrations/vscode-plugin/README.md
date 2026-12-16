@@ -9,7 +9,7 @@ deploy into a runtime home — it produces a distributable: the content of
 ## Usage
 
 ```sh
-make build-vscode-plugin        # build dist/ (gitignored) — the PUBLIC build
+make build-vscode-plugin        # build dist/ (gitignored)
 make verify-vscode-plugin       # build.sh --check (freshness) + validate.py
 make vscode-plugin-rules-probe  # LOCAL experiment for plugin rules (see below)
 ```
@@ -17,23 +17,23 @@ make vscode-plugin-rules-probe  # LOCAL experiment for plugin rules (see below)
 `GCW_SRC=/path bash integrations/vscode-plugin/build.sh` — build from a
 non-standard source tree (tests use this).
 
-`GCW_PLUGIN_KEEP_MODELS=1` — the **private build**: agent `model:` pins are
-kept as the engine translator resolved them (the owner's own desk). The
-default build is public: a pin survives only when every pinned model is
-vendor-qualified as a Copilot model (`<model name> (copilot)`). The validator
-honours the same variable (or `--allow-model-pins`) and warns; never publish
-a private dist.
+There is no public/private build distinction (owner directive 2026-12-05,
+live VS Code test): a `model:` pin NEVER ships — VS Code silently falls back
+to the default model for a pin outside its picker, which is every pin the
+GCW catalog produces. The user picks the model in the UI.
 
 ## Layout
 
 ```text
 build.sh         the builder (bash; never edits sources, never does git ops;
                  deterministic output)
-validate.py      dist validator (spec fields, path targets, counters, content
-                 hygiene) AND two policies build.sh applies while building:
-                 the agent-frontmatter portability policy and the canon
-                 prompt-to-skill conversion — single definitions that validate()
-                 judges the dist by
+validate.py      dist validator CLI shim (spec fields, path targets, counters,
+                 content hygiene); the three policies build.sh applies while
+                 building — the agent-frontmatter portability policy with the
+                 never-pin rule, the GCW→VS Code tool map (plus the delegation
+                 adapter note) and the canon prompt-to-skill conversion — live
+                 in installer/vscode_plugin_build.py, the single definition
+                 validate() judges the dist by
 probe_rules.py   generator of the local plugin-rules probe marketplace
 templates/       README templates (plugin EN/RU, marketplace root) — tokens
                  @@VERSION@@ / @@AGENTS_COUNT@@ / @@SKILLS_COUNT@@ /
@@ -73,10 +73,14 @@ dist-probe/      GENERATED probe marketplace (gitignored, never published)
 - **Portable agent frontmatter**: VS Code does not know GCW's
   `model_tier:` / `tool_profile:`; the builder runs the engine translator
   (`mc._resolve_agent_text`, the same code path the copilot profile uses) and
-  then applies the portability policy from `validate.py`: GCW-internal keys
-  (`tier:`) are dropped in every build, a non-portable `model:` pin in the
-  public one, and a key that is neither documented by the custom-agent file
-  reference nor classified as GCW-internal fails the build.
+  then applies the policies from the engine module (`installer/vscode_plugin_build.py`): GCW-internal keys (`tier:`)
+  and every `model:` pin are dropped in every build; the `tools:` list is
+  rewritten through the GCW→VS Code tool map (the Copilot-CLI names — `read`,
+  `execute`, `vesma/*`, … — resolve to nothing in VS Code: live test
+  2026-12-05, the agent loads but works starved); a body that mandates
+  delegation gets the VS Code adapter note appended (no delegation tool
+  exists there); and a key that is neither documented by the custom-agent
+  file reference nor classified as GCW-internal fails the build.
 - **Instructions excluded — open**: the plugin is built in the legacy Copilot
   format, which has no documented folder for plugin rules (Agent Plugins 1.0
   has one: `com.github.copilot/rules/`). Embedding is not implemented;

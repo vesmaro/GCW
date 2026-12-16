@@ -616,7 +616,7 @@ def test_seed_plugin_bundle_expands_includes():
     via = {s.node: s.installed_via for s in plan}
     assert via[("skill", "beta-skill")] == "plugin:gcw-beta"
     assert via[("skill", "alpha-core")] == "plugin:gcw-alpha"
-    assert via["plugin:gcw-alpha"] == "plugin:gcw-beta"  # include ownership
+    assert via["plugin:gcw-alpha"] == "bundle:gcw-beta"  # include ownership ([ORG-v2]/S4 enum)
     assert via["plugin:gcw-beta"] == "standalone"
 
 

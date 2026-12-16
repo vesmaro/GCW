@@ -1,0 +1,23 @@
+{
+  "name": "gcw-cascade",
+  "displayName": "🔍 Cascade Review",
+  "description": "GCW · Whole-project cascade review: five specialists, three pass kinds, full zone coverage; clean only by the fail-closed verdict of the instrument gcw-cascade. Step 1: zcode only, trial verdict.",
+  "version": "0.1.0",
+  "author": "GCW",
+  "skills": [
+    "cascade-review"
+  ],
+  "agents": [
+    "cascade-code",
+    "cascade-design",
+    "cascade-docs",
+    "cascade-quality",
+    "cascade-security"
+  ],
+  "includes": [],
+  "dependencies": [
+    "gcw-code-review",
+    "gcw-security"
+  ],
+  "recommends": []
+}

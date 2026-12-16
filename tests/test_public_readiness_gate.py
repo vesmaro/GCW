@@ -25,6 +25,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 GATE = ROOT / "scripts" / "public_readiness_gate.py"
 INTERNAL = ROOT / ".ci" / "public-readiness-blocklist.txt"
+ALLOWLIST = ROOT / ".ci" / "public-readiness-allowlist.txt"
 INFO_LINE = "scanning with the generic patterns only"
 
 # credential-shaped line (class e); assembled — see the module docstring
@@ -63,14 +64,20 @@ def synthetic_internal(module) -> list[str]:
     return lines
 
 
-def gate_home(path: Path, internal_lines: list[str] | None) -> Path:
+def gate_home(path: Path, internal_lines: list[str] | None,
+              allowlist_lines: list[str] | None = None) -> Path:
     """A copy of the gate living in a repository of its own — with the private
-    blocklist only when lines are given."""
+    blocklist and/or the reviewed allowlist only when lines are given."""
     (path / "scripts").mkdir(parents=True)
     shutil.copy(GATE, path / "scripts" / GATE.name)
-    if internal_lines is not None:
-        (path / ".ci").mkdir()
-        (path / ".ci" / INTERNAL.name).write_text("\n".join(internal_lines) + "\n", encoding="utf-8")
+    if internal_lines is not None or allowlist_lines is not None:
+        (path / ".ci").mkdir(exist_ok=True)
+        if internal_lines is not None:
+            (path / ".ci" / INTERNAL.name).write_text("\n".join(internal_lines) + "\n",
+                                                      encoding="utf-8")
+        if allowlist_lines is not None:
+            (path / ".ci" / ALLOWLIST.name).write_text("\n".join(allowlist_lines) + "\n",
+                                                       encoding="utf-8")
     return path / "scripts" / GATE.name
 
 
@@ -104,23 +111,38 @@ def test_root_must_be_a_directory(tmp_path):
     assert "--root is not a directory" in proc.stderr
 
 
-def test_strict_mode_admits_no_hit_and_scans_the_allowlist_itself(tmp_path):
+def test_strict_mode_honors_only_the_private_reviewed_allowlist(tmp_path):
+    """--strict (the mirror) consumes the SAME reviewed allowlist as the
+    default mode — but only the copy living in the gate's OWN repository,
+    never one carried by the scanned tree: an export cannot weaken the gate."""
     clean = tree(tmp_path / "clean", {"docs/a.md": "clean\n"})
     proc = run_gate(GATE, "--root", clean, "--strict")
     assert proc.returncode == 0, proc.stdout
     assert "gate (strict): no blocklist hits" in proc.stdout
 
-    allowlisted = tree(tmp_path / "allowlisted", {
+    # a hit covered by an entry of the gate's own repository passes strict —
+    # the reviewed mention (path glob | needle | reason) is the single source
+    reviewed = gate_home(tmp_path / "reviewed",
+                         synthetic_internal(load_gate_module()),
+                         [f"docs/a.md | {HOME_PATH} | intentional mention\n"])
+    target = tree(tmp_path / "target", {"docs/a.md": f"see {HOME_PATH}/notes\n"})
+    proc = run_gate(reviewed, "--root", target, "--strict")
+    assert proc.returncode == 0, proc.stdout
+    assert f"allowed [a] docs/a.md:1: {HOME_PATH}" in proc.stdout
+
+    # the same tree, scanned by a gate whose repository has no such entry,
+    # still fails — and the scanned tree's OWN allowlist does not excuse it
+    permit = tree(tmp_path / "permit", {
         "docs/a.md": f"see {HOME_PATH}/notes\n",
-        ".ci/public-readiness-allowlist.txt": f"docs/a.md | {HOME_PATH} | intentional\n",
+        ".ci/public-readiness-allowlist.txt": f"docs/a.md | {HOME_PATH} | fixture\n",
     })
-    assert run_gate(GATE, "--root", allowlisted).returncode == 0  # the tree's own allowlist excuses it
-    proc = run_gate(GATE, "--root", allowlisted, "--strict")
+    strict_bare = gate_home(tmp_path / "bare", synthetic_internal(load_gate_module()))
+    proc = run_gate(strict_bare, "--root", permit, "--strict")
     assert proc.returncode == 2
-    # neither is the hit excused, nor is the quoted needle in the allowlist hidden
     assert "docs/a.md:1" in proc.stdout
-    assert ".ci/public-readiness-allowlist.txt:1" in proc.stdout
-    assert "strict): FAIL — 2 blocklist hit(s)" in proc.stdout
+    assert "strict): FAIL — 1 blocklist hit(s)" in proc.stdout
+    # the non-strict scan of the same tree IS governed by the tree's allowlist
+    assert run_gate(GATE, "--root", permit).returncode == 0
 
 
 # ── the private blocklist: present / absent ────────────────────────────────────

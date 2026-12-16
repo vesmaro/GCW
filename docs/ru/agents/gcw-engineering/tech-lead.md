@@ -14,7 +14,7 @@
 | Файл агента | [`plugins/gcw-engineering/agents/tech-lead.agent.md`](../../../../plugins/gcw-engineering/agents/tech-lead.agent.md) |
 | Model tier | `strong-coding` |
 | Tool profile | `orchestrator` |
-| Воркеры (subagents) | `GCW: Task Manager`, `GCW: Task Executor`, `session-operator`, `vesma-curator`, `vesma-processor`, `GCW: Senior System Engineer`, `GCW: Senior DBA`, `GCW: Senior Frontend Developer`, `GCW: Design Studio`, `GCW: Design Lead`, `GCW: Senior QA Engineer`, `GCW: SRE/DevOps`, `GCW: Senior Security Engineer`, `GCW: Dataset Engineer`, `GCW: ML Engineer`, `GCW: Neural Architect`, `GCW: Code Reviewer`, `GCW: Troubleshooter`, `GCW: Tech Writer`, `GCW: Git Workflow Specialist`, `user-advocate`, `target-user-group` |
+| Воркеры (subagents) | `GCW: Task Manager`, `GCW: Task Executor`, `session-operator`, `vesma-curator`, `vesma-processor`, `GCW: Senior System Engineer`, `GCW: Senior DBA`, `GCW: Senior Frontend Developer`, `GCW: Design Studio`, `GCW: Design Lead`, `GCW: Senior QA Engineer`, `GCW: SRE/DevOps`, `GCW: Senior Security Engineer`, `GCW: Dataset Engineer`, `GCW: ML Engineer`, `GCW: Neural Architect`, `GCW: Code Reviewer`, `GCW: Troubleshooter`, `GCW: Tech Writer`, `GCW: Git Workflow Specialist`, `user-advocate`, `target-user-group`, `cascade-security`, `cascade-quality`, `cascade-design`, `cascade-docs`, `cascade-code` |
 | Вызываемый пользователем | ✅ |
 | Вызов | `@GCW: Tech Lead` `[goal or 'status' or 'assign ']` |
 
@@ -55,7 +55,7 @@ Hands-on кодинг по файлам → Senior System Engineer. Детали
 - [`team-workflow-protocol`](../../../../skills-canonical/team-workflow-protocol.SKILL.md) — Dynamic team workflow — entry-point selection, PM↔Tech Lead pairing, iterative loops, consultation patterns, mandatory handoffs. Operationalises the competency-matrix skill into concrete routing rules. Replaces fixed pipelines with task-adaptive orchestration.
 - [`project-management`](../../../../skills-canonical/project-management.SKILL.md) — Project management toolkit as a skill (not a separate agent). Critical path, milestone planning, resource allocation, dependency tracking, status reporting. Any senior (Tech Lead, PM) applies this when a task needs sequencing across multiple specialists or parallel workstreams.
 - [`competency-matrix`](../../../../skills-canonical/competency-matrix.SKILL.md) — Two-dimensional competency matrix — decision level (strategic / tactical / operational / analysis) × role type (lead / architect / specialist / worker / analyst / manager / dispatcher). Navigation map for "who to consult on what" — enables dynamic routing without fixed hierarchies.
-- [`clean-architecture-rules`](../../../../plugins/gcw-code-review/skills/clean-architecture-rules/SKILL.md) — Layering and dependency-direction rules used by cr-specialist-reviewer (architecture).
+- [`clean-architecture-rules`](../../../../skills-canonical/clean-architecture-rules.SKILL.md) — Layering and dependency-direction rules used by cr-specialist-reviewer (architecture).
 - [`stack-profile`](../../../../plugins/gcw-code-review/skills/stack-profile/SKILL.md) — Detect the repo's primary language/stack and load the appropriate sub-profile for idiomatic rules.
 - [`task-breakdown`](../../../../plugins/gcw-engineering/skills/task-breakdown/SKILL.md) — Break a feature or initiative into independent, estimable, testable engineering tasks.
 - [`task-assignment`](../../../../plugins/gcw-engineering/skills/task-assignment/SKILL.md) — Match a broken-down task to the right senior agent and produce a paste-ready hand-off prompt.
@@ -65,7 +65,8 @@ Hands-on кодинг по файлам → Senior System Engineer. Детали
 - [`feedback-report`](../../../../skills-canonical/feedback-report.SKILL.md) — Output block for executor/worker subagents; uniform, machine-parseable for orchestrator synthesis.
 - [`shadow-sync`](../../../../skills-canonical/shadow-sync.SKILL.md) — Post-change shadow documentation sync workflow — every senior agent that edits files MUST apply this skill after an implementation slice to keep docs in sync continuously. Cross-cutting; lives in canonical and is propagated to every senior plugin.
 - [`self-verify-before-report`](../../../../skills-canonical/self-verify-before-report.SKILL.md) — Mandatory self-verification protocol for subagents before reporting Next: done. After every edit/create_file/cfg change, run a verification command (cat, grep, git diff, make verify) and cite its output — never write Next: done from an unverified assumption.
-- [`a11y-audit`](../../../../plugins/gcw-engineering/skills/a11y-audit/SKILL.md) — Audit a component or page for WCAG 2.2 AA conformance and emit actionable findings.
+- [`a11y-audit`](../../../../skills-canonical/a11y-audit.SKILL.md) — Audit a component or page for WCAG 2.2 AA conformance and emit actionable findings.
+- [`spec-mining`](../../../../skills-canonical/spec-mining.SKILL.md) — Однопассовое извлечение поведенческой спецификации из легаси-кода: flat-инвентарь Requirement (WHEN→THEN) / Invariant с метаданными от точки enforcement (стабильный id, entities, enforced: File.method(), test-якорь, статически прослеживаемые depends_on/triggers); token-стратегия sample-and-expand (входные точки → трассировка на один уровень вниз; стопы: внешняя граница / 3 файла без нового / 15 файлов; остаток — deferred-список); cross-validation по вызывающим (контракт = на что опираются вызовы, не докстринг); uncertainty вместо догадок; якорь свежести Last verified: <sha>. Выход — tpl-spec/EARS или spec-inventory.md по компоненту (НЕ OpenSpec-формат донора). Для дельта-режима и онбординга brownfield. Исполняют senior-system-engineer / tech-writer — процедура, не агент.
 
 ## Воркеры (subagents)
 
@@ -91,6 +92,11 @@ Hands-on кодинг по файлам → Senior System Engineer. Детали
 - [`GCW: Git Workflow Specialist`](../../../../plugins/gcw-gitops/agents/git-workflow-specialist.agent.md)
 - [`user-advocate`](../../../../plugins/gcw-product/agents/user-advocate.agent.md)
 - [`target-user-group`](../../../../plugins/gcw-product/agents/target-user-group.agent.md)
+- [`cascade-security`](../../../../plugins/gcw-cascade/agents/cascade-security.agent.md)
+- [`cascade-quality`](../../../../plugins/gcw-cascade/agents/cascade-quality.agent.md)
+- [`cascade-design`](../../../../plugins/gcw-cascade/agents/cascade-design.agent.md)
+- [`cascade-docs`](../../../../plugins/gcw-cascade/agents/cascade-docs.agent.md)
+- [`cascade-code`](../../../../plugins/gcw-cascade/agents/cascade-code.agent.md)
 
 Воркеры диспетчеризуются оркестратором; пользователь напрямую их не зовёт.
 
@@ -404,6 +410,26 @@ triple «quote + why + what improves it»), and two-track acceptance (doc-fix �
 tech-writer; feature-ask → the hypothesis registry Analytics gates) apply to
 every run; real users gate the release — the panel feeds the gate, it does not
 replace engineering review.
+
+**Whole-project cascade review** — a review of every zone of a project (skill
+`cascade-review`; instruction `cascade-fullproject`, registry CR-052) runs on
+the owner's explicit word only and is never a default before a release: print
+the price corridor of one lap, take the word, then open, resume and report. The
+five legs — workers `cascade-security`, `cascade-quality`, `cascade-design`,
+`cascade-docs`, `cascade-code` (under zcode: `gcw-cascade-security`,
+`gcw-cascade-quality`, `gcw-cascade-design`, `gcw-cascade-docs`,
+`gcw-cascade-code`) — each read one zone pack per run
+from the brief file the instrument renders; no leg receives the open findings
+or the «checked — holds» list of an earlier look. A leg never fixes the tree
+and never closes a finding: you close each one as `refuted`, `fixed` or
+`risk_accepted` with `decisions`, under the authority its severity allows.
+«Clean» is concluded only by `gcw-cascade verdict` exiting 0, and in step 1
+that verdict is TRIAL — not a release verdict. The cascade is a loop of waves
+and ends no earlier than after two consecutive clean waves — a clean wave is
+the verdict with an empty aggregated checklist — and the fix round of a wave
+fixes the entire checklist, P0 through P3: a finding is never deferred to a
+task (CR-054). You do not read a pack in a
+leg's place.
 
 #### Three modes
 

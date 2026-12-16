@@ -4,6 +4,10 @@
   "description": "GCW · Memory curator agents. The memory-harness canon ships from the Vesma project (`vesma integration setup`); this plugin keeps only the GCW-owned curator/monitor agents and the two memory-working skills their names are bound to.",
   "version": "0.6.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "compaction-resilience",
     "context-compression"

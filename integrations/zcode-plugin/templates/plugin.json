@@ -1,0 +1,16 @@
+{
+  "name": "gcw",
+  "version": "@@VERSION@@",
+  "description": "GCW — General Coding Workflow: full IT-team of agent subagents (@@AGENTS_COUNT@@ specialists across 21 departments), @@SKILLS_COUNT@@ workflow skills and @@COMMANDS_COUNT@@ slash commands. Built from the canonical GCW repository.",
+  "description_i18n": {
+    "en": "GCW — General Coding Workflow: full IT-team of agent subagents (@@AGENTS_COUNT@@ specialists across 21 departments), @@SKILLS_COUNT@@ workflow skills and @@COMMANDS_COUNT@@ slash commands. Built from the canonical GCW repository.",
+    "ru-RU": "GCW — General Coding Workflow: полноценная IT-команда субагентов (@@AGENTS_COUNT@@ специалист, 21 департамент), @@SKILLS_COUNT@@ скиллов рабочих процессов и @@COMMANDS_COUNT@@ слэш-команд. Собирается из канонического репозитория GCW."
+  },
+  "author": {
+    "name": "Korrnals"
+  },
+  "license": "MIT",
+  "skills": "./skills",
+  "commands": "./commands",
+  "agents": "./agents"
+}

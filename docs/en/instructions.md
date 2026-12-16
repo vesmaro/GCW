@@ -53,7 +53,7 @@ description: one-line summary visible in instruction listings
 
 ---
 
-## Catalogue — 29 instructions, grouped by domain
+## Catalogue — 34 instructions, grouped by domain
 
 ### 🧭 Behaviour & autonomy
 
@@ -69,6 +69,7 @@ description: one-line summary visible in instruction listings
 |---|---|---|
 | [`communication-language`](../../.github/instructions/communication-language.instructions.md) | Which language to use in responses, commits, comments | Respond in user's language; English for commits; structured TODO at end |
 | [`response-style`](../../.github/instructions/response-style.instructions.md) | How prose is shaped: clean language, short blocks, tables/diagrams, no water, no truncation | Conclusion-first; visual layout `## ✅ / ⏳ / 🎯 / 📌 Итог` mandatory for user-facing work |
+| [`inter-session-communication`](../../.github/instructions/inter-session-communication.instructions.md) | Messaging between app sessions of one machine: discovery-first addressing, envelope `[from→to \| kind]`, delivery semantics, intra-project staking, spawned-session lifecycle, self-rotation, cross-project gate | One message = one decision, evidence by reference; duplicates banned — read the ReadSession tail first; cross-project send only on owner's word or after his confirmation (CR-058); self-rotation per measured CR-062 bands, owner paste = fallback |
 
 ### 🛡️ Safety & destructive operations
 
@@ -76,6 +77,7 @@ description: one-line summary visible in instruction listings
 |---|---|---|
 | [`destructive-actions`](../../.github/instructions/destructive-actions.instructions.md) | Explicit confirmation for irreversible state changes | Stop before executing; offer safe alternative first; log after |
 | [`sensitive-data`](../../.github/instructions/sensitive-data.instructions.md) | Prevent credential leakage into code, docs, commits, logs | Never echo secrets; replace with `<REDACTED>`; suggest rotation |
+| [`secrets-in-text`](../../.github/instructions/secrets-in-text.instructions.md) | Work with secret material already present in text: quotes, references, comparisons, masking markers, leak triage | Quote by reference; compare by fingerprint; never restore a `[MASKED]` marker; stop → contain → disclose |
 | [`context-safety`](../../.github/instructions/context-safety.instructions.md) | Protect memory and context across sessions; proactive compaction | Never delete memory without permission; compact at ~80-85% load |
 
 ### 📝 Quality & validation
@@ -119,7 +121,7 @@ flowchart TD
 
 | Priority | Rule | Source |
 |---|---|---|
-| 1 (highest) | Safety & quality | `destructive-actions`, `sensitive-data`, `lint-and-validate` |
+| 1 (highest) | Safety & quality | `destructive-actions`, `sensitive-data`, `secrets-in-text`, `lint-and-validate` |
 | 2 | Irreversible action confirmation | `destructive-actions` §"Required behavior" |
 | 3 | Autonomous execution | `gcw-agent-behavior` #2 |
 | 4 | Scope discipline | `scope-discipline`, `gcw-agent-behavior` #8 |

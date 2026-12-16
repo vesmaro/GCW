@@ -56,6 +56,23 @@ SHARED_SKILLS: dict[str, str] = {
     "response-style-examples": "response-style-examples.SKILL.md",
     "terminal-safety-examples": "terminal-safety-examples.SKILL.md",
     "user-profile": "user-profile.SKILL.md",
+    "silent-failure-hunt": "silent-failure-hunt.SKILL.md",
+    "spec-mining": "spec-mining.SKILL.md",
+    "project-management": "project-management.SKILL.md",
+    "release-notes": "release-notes.SKILL.md",
+    # [ORG-v2]/S2 (2026-12-10): multi-plugin skills that used to be held
+    # byte-identical by hand alone. Single-file skills only — a skill
+    # that carries files next to its SKILL.md cannot take the flat form
+    # (the engine index raises NAME-DUP for a flat carrier vs directory
+    # carriers of one name); such skills stay parity-gated by
+    # scripts/check_catalog.py until a directory-form canonical exists.
+    "a11y-audit": "a11y-audit.SKILL.md",
+    "clean-architecture-rules": "clean-architecture-rules.SKILL.md",
+    "diagram-authoring": "diagram-authoring.SKILL.md",
+    "docs-style-guide": "docs-style-guide.SKILL.md",
+    "frontend-designer": "frontend-designer.SKILL.md",
+    "markdown-authoring": "markdown-authoring.SKILL.md",
+    "observability-correlation": "observability-correlation.SKILL.md",
 }
 
 

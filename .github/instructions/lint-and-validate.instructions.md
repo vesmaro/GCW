@@ -147,6 +147,11 @@ fixes, not suppressions**:
    applies: exit 0 required, verdict text cited (contract:
    `engineering-verification.instructions.md`, § Test-ring gates).
 
+   GCW-repo runbook line: registry invariants run as
+   `pytest tests/ -k registry` — scope to `tests/` explicitly (a bare
+   `-k registry` collects the integrations suites and fails without
+   `hermes_bridge_mcp`).
+
 **All applicable steps must be green by fix.** A missing step in the project is
 not an excuse to skip it — it's an opportunity to **propose adding it**.
 

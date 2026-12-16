@@ -1,0 +1,3035 @@
+{
+  "agents": {
+    "3d-animator": {
+      "file": "agents/3d-animator.agent.md",
+      "name": "GCW: 3D Animator",
+      "plugin": "gcw-design",
+      "user_invocable": true
+    },
+    "3d-artist": {
+      "file": "agents/3d-artist.agent.md",
+      "name": "GCW: 3D Artist",
+      "plugin": "gcw-design",
+      "user_invocable": true
+    },
+    "agent-architect": {
+      "file": "agents/agent-architect.agent.md",
+      "name": "GCW: Agent Architect",
+      "plugin": "gcw-agent-architect",
+      "user_invocable": true
+    },
+    "analytics-lead": {
+      "file": "agents/analytics-lead.agent.md",
+      "name": "GCW: Analytics Lead",
+      "plugin": "gcw-product",
+      "user_invocable": true
+    },
+    "cascade-code": {
+      "file": "agents/cascade-code.agent.md",
+      "name": "cascade-code",
+      "plugin": "gcw-cascade",
+      "user_invocable": false
+    },
+    "cascade-design": {
+      "file": "agents/cascade-design.agent.md",
+      "name": "cascade-design",
+      "plugin": "gcw-cascade",
+      "user_invocable": false
+    },
+    "cascade-docs": {
+      "file": "agents/cascade-docs.agent.md",
+      "name": "cascade-docs",
+      "plugin": "gcw-cascade",
+      "user_invocable": false
+    },
+    "cascade-quality": {
+      "file": "agents/cascade-quality.agent.md",
+      "name": "cascade-quality",
+      "plugin": "gcw-cascade",
+      "user_invocable": false
+    },
+    "cascade-security": {
+      "file": "agents/cascade-security.agent.md",
+      "name": "cascade-security",
+      "plugin": "gcw-cascade",
+      "user_invocable": false
+    },
+    "code-reviewer": {
+      "file": "agents/code-reviewer.agent.md",
+      "name": "GCW: Code Reviewer",
+      "plugin": "gcw-code-review",
+      "user_invocable": true
+    },
+    "concierge": {
+      "file": "agents/concierge.agent.md",
+      "name": "GCW: Chief of Staff",
+      "plugin": "gcw-concierge",
+      "user_invocable": true
+    },
+    "cr-refactorer": {
+      "file": "agents/cr-refactorer.agent.md",
+      "name": "cr-refactorer",
+      "plugin": "gcw-code-review",
+      "user_invocable": false
+    },
+    "cr-specialist-reviewer": {
+      "file": "agents/cr-specialist-reviewer.agent.md",
+      "name": "cr-specialist-reviewer",
+      "plugin": "gcw-code-review",
+      "user_invocable": false
+    },
+    "data-analyst": {
+      "file": "agents/data-analyst.agent.md",
+      "name": "data-analyst",
+      "plugin": "gcw-product",
+      "user_invocable": false
+    },
+    "dataset-engineer": {
+      "file": "agents/dataset-engineer.agent.md",
+      "name": "GCW: Dataset Engineer",
+      "plugin": "gcw-ml",
+      "user_invocable": true
+    },
+    "design-lead": {
+      "file": "agents/design-lead.agent.md",
+      "name": "GCW: Design Lead",
+      "plugin": "gcw-design",
+      "user_invocable": true
+    },
+    "design-studio": {
+      "file": "agents/design-studio.agent.md",
+      "name": "GCW: Design Studio",
+      "plugin": "gcw-design",
+      "user_invocable": true
+    },
+    "docs-writer": {
+      "file": "agents/docs-writer.agent.md",
+      "name": "GCW: Docs Writer",
+      "plugin": "gcw-docs",
+      "user_invocable": true
+    },
+    "executor": {
+      "file": "agents/executor.agent.md",
+      "name": "GCW: Task Executor",
+      "plugin": "gcw-executor",
+      "user_invocable": true
+    },
+    "git-workflow-specialist": {
+      "file": "agents/git-workflow-specialist.agent.md",
+      "name": "GCW: Git Workflow Specialist",
+      "plugin": "gcw-gitops",
+      "user_invocable": true
+    },
+    "ml-engineer": {
+      "file": "agents/ml-engineer.agent.md",
+      "name": "GCW: ML Engineer",
+      "plugin": "gcw-ml",
+      "user_invocable": true
+    },
+    "model-manager": {
+      "file": "agents/model-manager.agent.md",
+      "name": "GCW: Model Manager",
+      "plugin": "gcw-model-ops",
+      "user_invocable": true
+    },
+    "neural-architect": {
+      "file": "agents/neural-architect.agent.md",
+      "name": "GCW: Neural Architect",
+      "plugin": "gcw-ml",
+      "user_invocable": true
+    },
+    "product-architect": {
+      "file": "agents/product-architect.agent.md",
+      "name": "GCW: Product Architect",
+      "plugin": "gcw-product",
+      "user_invocable": true
+    },
+    "product-manager": {
+      "file": "agents/product-manager.agent.md",
+      "name": "GCW: Product Manager",
+      "plugin": "gcw-product",
+      "user_invocable": true
+    },
+    "research-analyzer": {
+      "file": "agents/research-analyzer.agent.md",
+      "name": "research-analyzer",
+      "plugin": "gcw-research",
+      "user_invocable": false
+    },
+    "research-fact-checker": {
+      "file": "agents/research-fact-checker.agent.md",
+      "name": "research-fact-checker",
+      "plugin": "gcw-research",
+      "user_invocable": false
+    },
+    "research-summarizer": {
+      "file": "agents/research-summarizer.agent.md",
+      "name": "research-summarizer",
+      "plugin": "gcw-research",
+      "user_invocable": false
+    },
+    "research-web-scout": {
+      "file": "agents/research-web-scout.agent.md",
+      "name": "research-web-scout",
+      "plugin": "gcw-research",
+      "user_invocable": false
+    },
+    "researcher": {
+      "file": "agents/researcher.agent.md",
+      "name": "GCW: Researcher",
+      "plugin": "gcw-research",
+      "user_invocable": true
+    },
+    "senior-dba": {
+      "file": "agents/senior-dba.agent.md",
+      "name": "GCW: Senior DBA",
+      "plugin": "gcw-engineering",
+      "user_invocable": true
+    },
+    "senior-frontend-developer": {
+      "file": "agents/senior-frontend-developer.agent.md",
+      "name": "GCW: Senior Frontend Developer",
+      "plugin": "gcw-frontend",
+      "user_invocable": true
+    },
+    "senior-qa-engineer": {
+      "file": "agents/senior-qa-engineer.agent.md",
+      "name": "GCW: Senior QA Engineer",
+      "plugin": "gcw-qa",
+      "user_invocable": true
+    },
+    "senior-security-engineer": {
+      "file": "agents/senior-security-engineer.agent.md",
+      "name": "GCW: Senior Security Engineer",
+      "plugin": "gcw-security",
+      "user_invocable": true
+    },
+    "senior-system-engineer": {
+      "file": "agents/senior-system-engineer.agent.md",
+      "name": "GCW: Senior System Engineer",
+      "plugin": "gcw-engineering",
+      "user_invocable": true
+    },
+    "session-operator": {
+      "file": "agents/session-operator.agent.md",
+      "name": "session-operator",
+      "plugin": "gcw-session",
+      "user_invocable": false
+    },
+    "sre-devops": {
+      "file": "agents/sre-devops.agent.md",
+      "name": "GCW: SRE/DevOps",
+      "plugin": "gcw-ops",
+      "user_invocable": true
+    },
+    "target-user-group": {
+      "file": "agents/target-user-group.agent.md",
+      "name": "target-user-group",
+      "plugin": "gcw-product",
+      "user_invocable": false
+    },
+    "task-manager": {
+      "file": "agents/task-manager.agent.md",
+      "name": "GCW: Task Manager",
+      "plugin": "gcw-engineering",
+      "user_invocable": true
+    },
+    "tech-lead": {
+      "file": "agents/tech-lead.agent.md",
+      "name": "GCW: Tech Lead",
+      "plugin": "gcw-engineering",
+      "user_invocable": true
+    },
+    "tech-writer": {
+      "file": "agents/tech-writer.agent.md",
+      "name": "GCW: Tech Writer",
+      "plugin": "gcw-techwriter",
+      "user_invocable": true
+    },
+    "troubleshooter": {
+      "file": "agents/troubleshooter.agent.md",
+      "name": "GCW: Troubleshooter",
+      "plugin": "gcw-troubleshoot",
+      "user_invocable": true
+    },
+    "ts-hypothesis-generator": {
+      "file": "agents/ts-hypothesis-generator.agent.md",
+      "name": "ts-hypothesis-generator",
+      "plugin": "gcw-troubleshoot",
+      "user_invocable": false
+    },
+    "ts-hypothesis-verifier": {
+      "file": "agents/ts-hypothesis-verifier.agent.md",
+      "name": "ts-hypothesis-verifier",
+      "plugin": "gcw-troubleshoot",
+      "user_invocable": false
+    },
+    "ts-observability-correlator": {
+      "file": "agents/ts-observability-correlator.agent.md",
+      "name": "ts-observability-correlator",
+      "plugin": "gcw-troubleshoot",
+      "user_invocable": false
+    },
+    "ts-repro-tester": {
+      "file": "agents/ts-repro-tester.agent.md",
+      "name": "ts-repro-tester",
+      "plugin": "gcw-troubleshoot",
+      "user_invocable": false
+    },
+    "ui-ux-designer": {
+      "file": "agents/ui-ux-designer.agent.md",
+      "name": "GCW: UI/UX Designer",
+      "plugin": "gcw-design",
+      "user_invocable": true
+    },
+    "user-advocate": {
+      "file": "agents/user-advocate.agent.md",
+      "name": "user-advocate",
+      "plugin": "gcw-product",
+      "user_invocable": false
+    },
+    "vesma-curator": {
+      "file": "agents/vesma-curator.agent.md",
+      "name": "vesma-curator",
+      "plugin": "gcw-vesma",
+      "user_invocable": false
+    },
+    "vesma-processor": {
+      "file": "agents/vesma-processor.agent.md",
+      "name": "vesma-processor",
+      "plugin": "gcw-vesma",
+      "user_invocable": false
+    },
+    "vision-analyst": {
+      "file": "agents/vision-analyst.agent.md",
+      "name": "vision-analyst",
+      "plugin": "gcw-engineering",
+      "user_invocable": false
+    }
+  },
+  "counts": {
+    "agents": 51,
+    "operational_edges": 305,
+    "plugins": 26,
+    "structural_edges": 57,
+    "unresolved_mentions": 3
+  },
+  "operational": [
+    {
+      "dst": "plugin:gcw-concierge",
+      "src": "plugin:gcw-agent-architect",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-model-ops",
+      "src": "plugin:gcw-agent-architect",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-vesma",
+      "src": "plugin:gcw-code-review",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-frontend",
+      "src": "plugin:gcw-design",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-product",
+      "src": "plugin:gcw-design",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-code-review",
+      "src": "plugin:gcw-engineering",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-frontend",
+      "src": "plugin:gcw-engineering",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-ops",
+      "src": "plugin:gcw-engineering",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-product",
+      "src": "plugin:gcw-engineering",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-qa",
+      "src": "plugin:gcw-engineering",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-security",
+      "src": "plugin:gcw-engineering",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-troubleshoot",
+      "src": "plugin:gcw-engineering",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-vesma",
+      "src": "plugin:gcw-engineering",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-code-review",
+      "src": "plugin:gcw-frontend",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-design",
+      "src": "plugin:gcw-frontend",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-engineering",
+      "src": "plugin:gcw-frontend",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-qa",
+      "src": "plugin:gcw-frontend",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-engineering",
+      "src": "plugin:gcw-gitops",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-ops",
+      "src": "plugin:gcw-gitops",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-techwriter",
+      "src": "plugin:gcw-gitops",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-engineering",
+      "src": "plugin:gcw-ml",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-model-ops",
+      "src": "plugin:gcw-ml",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-ops",
+      "src": "plugin:gcw-ml",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-research",
+      "src": "plugin:gcw-ml",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-engineering",
+      "src": "plugin:gcw-ops",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-security",
+      "src": "plugin:gcw-ops",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-troubleshoot",
+      "src": "plugin:gcw-ops",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-engineering",
+      "src": "plugin:gcw-product",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-research",
+      "src": "plugin:gcw-product",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-vesma",
+      "src": "plugin:gcw-product",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-code-review",
+      "src": "plugin:gcw-qa",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-engineering",
+      "src": "plugin:gcw-qa",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-frontend",
+      "src": "plugin:gcw-qa",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-troubleshoot",
+      "src": "plugin:gcw-qa",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-vesma",
+      "src": "plugin:gcw-research",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-code-review",
+      "src": "plugin:gcw-security",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-engineering",
+      "src": "plugin:gcw-security",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-ops",
+      "src": "plugin:gcw-security",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-vesma",
+      "src": "plugin:gcw-session",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-docs",
+      "src": "plugin:gcw-techwriter",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-engineering",
+      "src": "plugin:gcw-techwriter",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-code-review",
+      "src": "plugin:gcw-troubleshoot",
+      "via": "recommends"
+    },
+    {
+      "dst": "plugin:gcw-vesma",
+      "src": "plugin:gcw-troubleshoot",
+      "via": "recommends"
+    },
+    {
+      "dst": "agent:design-lead",
+      "src": "agent:3d-animator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:3d-animator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:3d-animator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:3d-animator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:3d-animator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:design-lead",
+      "src": "agent:3d-artist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:3d-artist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:3d-artist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:3d-artist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:3d-artist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:model-manager",
+      "src": "agent:agent-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:agent-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:docs-writer",
+      "src": "agent:agent-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-writer",
+      "src": "agent:agent-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:agent-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:agent-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-manager",
+      "src": "agent:analytics-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:analytics-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-architect",
+      "src": "agent:analytics-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:analytics-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:researcher",
+      "src": "agent:analytics-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:troubleshooter",
+      "src": "agent:code-reviewer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:code-reviewer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:code-reviewer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:code-reviewer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:code-reviewer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:code-reviewer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:docs-writer",
+      "src": "agent:code-reviewer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:code-reviewer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:code-reviewer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-manager",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-architect",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:analytics-lead",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:task-manager",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:ui-ux-designer",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:design-lead",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:dataset-engineer",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:ml-engineer",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:neural-architect",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-writer",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:docs-writer",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:troubleshooter",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:researcher",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:model-manager",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:executor",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:agent-architect",
+      "src": "agent:concierge",
+      "via": "call"
+    },
+    {
+      "dst": "agent:analytics-lead",
+      "src": "agent:data-analyst",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-architect",
+      "src": "agent:data-analyst",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:data-analyst",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:data-analyst",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:data-analyst",
+      "via": "call"
+    },
+    {
+      "dst": "agent:ml-engineer",
+      "src": "agent:dataset-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:neural-architect",
+      "src": "agent:dataset-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:dataset-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:dataset-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:dataset-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:design-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:ui-ux-designer",
+      "src": "agent:design-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-architect",
+      "src": "agent:design-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-architect",
+      "src": "agent:design-studio",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:design-studio",
+      "via": "call"
+    },
+    {
+      "dst": "agent:ui-ux-designer",
+      "src": "agent:design-studio",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:design-studio",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:docs-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-writer",
+      "src": "agent:docs-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-architect",
+      "src": "agent:docs-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:docs-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:docs-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:docs-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:executor",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:executor",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:executor",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:executor",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:executor",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:executor",
+      "via": "call"
+    },
+    {
+      "dst": "agent:docs-writer",
+      "src": "agent:executor",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:executor",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-writer",
+      "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:troubleshooter",
+      "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:agent-architect",
+      "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-architect",
+      "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:dataset-engineer",
+      "src": "agent:ml-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:neural-architect",
+      "src": "agent:ml-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:ml-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:ml-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:model-manager",
+      "src": "agent:ml-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:agent-architect",
+      "src": "agent:model-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:model-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:docs-writer",
+      "src": "agent:model-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:model-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:model-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:ml-engineer",
+      "src": "agent:neural-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:dataset-engineer",
+      "src": "agent:neural-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:neural-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:researcher",
+      "src": "agent:neural-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:neural-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-writer",
+      "src": "agent:product-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:analytics-lead",
+      "src": "agent:product-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:product-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:researcher",
+      "src": "agent:product-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:product-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:product-architect",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:product-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-architect",
+      "src": "agent:product-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:analytics-lead",
+      "src": "agent:product-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:product-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:task-manager",
+      "src": "agent:product-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:researcher",
+      "src": "agent:product-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-writer",
+      "src": "agent:product-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:product-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:docs-writer",
+      "src": "agent:product-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:researcher",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:researcher",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:researcher",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:researcher",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:researcher",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:researcher",
+      "via": "call"
+    },
+    {
+      "dst": "agent:docs-writer",
+      "src": "agent:researcher",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:researcher",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:senior-dba",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:senior-dba",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:senior-dba",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:senior-dba",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:senior-dba",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:senior-dba",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-writer",
+      "src": "agent:senior-dba",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:senior-dba",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:senior-dba",
+      "via": "call"
+    },
+    {
+      "dst": "agent:ui-ux-designer",
+      "src": "agent:senior-frontend-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:senior-frontend-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:senior-frontend-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:senior-frontend-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:senior-frontend-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:senior-frontend-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:senior-frontend-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:troubleshooter",
+      "src": "agent:senior-frontend-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-writer",
+      "src": "agent:senior-frontend-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:senior-frontend-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:senior-frontend-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:senior-frontend-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:senior-qa-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:senior-qa-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:troubleshooter",
+      "src": "agent:senior-qa-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:senior-qa-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:senior-qa-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:senior-qa-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:senior-qa-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:senior-qa-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:senior-security-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:senior-security-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:senior-security-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:senior-security-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:senior-security-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:senior-security-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:senior-security-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:senior-system-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:senior-system-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:senior-system-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:senior-system-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:senior-system-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:senior-system-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:senior-system-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:troubleshooter",
+      "src": "agent:senior-system-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-writer",
+      "src": "agent:senior-system-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:senior-system-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:senior-system-engineer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:session-operator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:docs-writer",
+      "src": "agent:session-operator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:session-operator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:sre-devops",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:sre-devops",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:sre-devops",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:sre-devops",
+      "via": "call"
+    },
+    {
+      "dst": "agent:troubleshooter",
+      "src": "agent:sre-devops",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-writer",
+      "src": "agent:sre-devops",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:sre-devops",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:sre-devops",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:sre-devops",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-manager",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:executor",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:troubleshooter",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-writer",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-architect",
+      "src": "agent:task-manager",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-architect",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:researcher",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:model-manager",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-writer",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:task-manager",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:troubleshooter",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:executor",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:design-lead",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:dataset-engineer",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:ml-engineer",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:neural-architect",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:docs-writer",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:design-studio",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:ui-ux-designer",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:tech-lead",
+      "via": "call"
+    },
+    {
+      "dst": "agent:docs-writer",
+      "src": "agent:tech-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:tech-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:tech-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:tech-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-architect",
+      "src": "agent:tech-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:tech-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:tech-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:tech-writer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:troubleshooter",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-security-engineer",
+      "src": "agent:troubleshooter",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:troubleshooter",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:troubleshooter",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-system-engineer",
+      "src": "agent:troubleshooter",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:troubleshooter",
+      "via": "call"
+    },
+    {
+      "dst": "agent:docs-writer",
+      "src": "agent:troubleshooter",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:troubleshooter",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:troubleshooter",
+      "via": "call"
+    },
+    {
+      "dst": "agent:sre-devops",
+      "src": "agent:troubleshooter",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-frontend-developer",
+      "src": "agent:ui-ux-designer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-architect",
+      "src": "agent:ui-ux-designer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:ui-ux-designer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-manager",
+      "src": "agent:ui-ux-designer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:ui-ux-designer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:vesma-curator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:docs-writer",
+      "src": "agent:vesma-curator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:vesma-curator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:vesma-processor",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:vesma-processor",
+      "via": "call"
+    },
+    {
+      "dst": "agent:model-manager",
+      "src": "agent:vision-analyst",
+      "via": "call"
+    }
+  ],
+  "plugins": {
+    "gcw-agent-architect": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-agent-architect",
+      "includes": [],
+      "members": {
+        "agent": [
+          "agent-architect"
+        ],
+        "instruction": [],
+        "skill": [
+          "agent-authoring",
+          "agent-e2e-validation",
+          "clarifying-questions",
+          "competency-matrix",
+          "feedback-report",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "instruction-authoring",
+          "model-routing",
+          "path-scoped-rules",
+          "self-verify-before-report",
+          "shadow-sync",
+          "skill-authoring",
+          "team-workflow-protocol"
+        ]
+      },
+      "recommends": [
+        "gcw-concierge",
+        "gcw-model-ops"
+      ],
+      "type": "department",
+      "version": "0.1.0"
+    },
+    "gcw-cascade": {
+      "dependencies": [
+        "gcw-code-review",
+        "gcw-security"
+      ],
+      "dir": "plugins/gcw-cascade",
+      "includes": [],
+      "members": {
+        "agent": [
+          "cascade-code",
+          "cascade-design",
+          "cascade-docs",
+          "cascade-quality",
+          "cascade-security"
+        ],
+        "instruction": [],
+        "skill": [
+          "cascade-review"
+        ]
+      },
+      "recommends": [],
+      "type": "",
+      "version": "0.1.0"
+    },
+    "gcw-code-review": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-code-review",
+      "includes": [],
+      "members": {
+        "agent": [
+          "code-reviewer",
+          "cr-refactorer",
+          "cr-specialist-reviewer"
+        ],
+        "instruction": [],
+        "skill": [
+          "clean-architecture-rules",
+          "code-review-core",
+          "competency-matrix",
+          "cr-iteration-control",
+          "findings-schema",
+          "iteration-control",
+          "merge-conflict-resolver",
+          "model-routing",
+          "refactor-triage",
+          "silent-failure-hunt",
+          "stack-profile",
+          "team-workflow-protocol"
+        ]
+      },
+      "recommends": [
+        "gcw-vesma"
+      ],
+      "type": "department",
+      "version": "0.4.0"
+    },
+    "gcw-concierge": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-concierge",
+      "includes": [],
+      "members": {
+        "agent": [
+          "concierge"
+        ],
+        "instruction": [],
+        "skill": [
+          "architectural-committee",
+          "clarifying-questions",
+          "competency-matrix",
+          "feedback-report",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "model-routing",
+          "response-style-examples",
+          "self-verify-before-report",
+          "team-workflow-protocol",
+          "terminal-safety-examples"
+        ]
+      },
+      "recommends": [],
+      "type": "department",
+      "version": "0.1.0"
+    },
+    "gcw-core": {
+      "dependencies": [],
+      "dir": "plugins/gcw-core",
+      "includes": [],
+      "members": {
+        "agent": [],
+        "instruction": [],
+        "skill": [
+          "a11y-audit",
+          "clarifying-questions",
+          "clean-architecture-rules",
+          "competency-matrix",
+          "diagram-authoring",
+          "docs-style-guide",
+          "feedback-report",
+          "frontend-designer",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "git-workflow-detailed",
+          "markdown-authoring",
+          "model-routing",
+          "observability-correlation",
+          "self-verify-before-report",
+          "shadow-sync",
+          "silent-failure-hunt",
+          "spec-mining",
+          "team-workflow-protocol"
+        ]
+      },
+      "recommends": [],
+      "type": "department",
+      "version": "0.1.0"
+    },
+    "gcw-delivery": {
+      "dependencies": [],
+      "dir": "plugins/gcw-delivery",
+      "includes": [
+        "gcw-code-review",
+        "gcw-engineering",
+        "gcw-executor",
+        "gcw-gitops",
+        "gcw-ops",
+        "gcw-qa",
+        "gcw-troubleshoot"
+      ],
+      "members": {
+        "agent": [],
+        "instruction": [],
+        "skill": []
+      },
+      "recommends": [],
+      "type": "bundle",
+      "version": "0.1.0"
+    },
+    "gcw-design": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-design",
+      "includes": [],
+      "members": {
+        "agent": [
+          "3d-animator",
+          "3d-artist",
+          "design-lead",
+          "design-studio",
+          "ui-ux-designer"
+        ],
+        "instruction": [],
+        "skill": [
+          "3d-animation-pipeline",
+          "3d-art-pipeline",
+          "clarifying-questions",
+          "competency-matrix",
+          "design-blueprint",
+          "design-direction",
+          "design-interview",
+          "feedback-report",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "model-routing",
+          "motion-choreography",
+          "redesign-protocol",
+          "self-verify-before-report",
+          "shadow-sync",
+          "team-workflow-protocol",
+          "ui-visual-review",
+          "ux-copy",
+          "ux-heuristics"
+        ]
+      },
+      "recommends": [
+        "gcw-frontend",
+        "gcw-product"
+      ],
+      "type": "department",
+      "version": "0.1.0"
+    },
+    "gcw-docs": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-docs",
+      "includes": [],
+      "members": {
+        "agent": [
+          "docs-writer"
+        ],
+        "instruction": [],
+        "skill": [
+          "api-helper",
+          "competency-matrix",
+          "diagram-authoring",
+          "discovery-interview",
+          "docs-core",
+          "docs-style-guide",
+          "feedback-report",
+          "frontend-designer",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-skill-creator",
+          "github-repo-skill",
+          "latex-document",
+          "markdown-authoring",
+          "marketing-pack",
+          "mcp-builder",
+          "notebook-skill",
+          "pdf-export",
+          "project-profile",
+          "self-verify-before-report",
+          "shadow-sync",
+          "spec-mining",
+          "superpowers",
+          "team-workflow-protocol",
+          "web-scraper",
+          "webapp-testing"
+        ]
+      },
+      "recommends": [],
+      "type": "department",
+      "version": "0.4.0"
+    },
+    "gcw-engineering": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-engineering",
+      "includes": [],
+      "members": {
+        "agent": [
+          "senior-dba",
+          "senior-system-engineer",
+          "task-manager",
+          "tech-lead",
+          "vision-analyst"
+        ],
+        "instruction": [],
+        "skill": [
+          "a11y-audit",
+          "clarifying-questions",
+          "clean-architecture-rules",
+          "competency-matrix",
+          "feedback-report",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "model-routing",
+          "project-management",
+          "self-verify-before-report",
+          "shadow-sync",
+          "spec-mining",
+          "stack-profile",
+          "task-assignment",
+          "task-breakdown",
+          "task-tracking",
+          "team-workflow-protocol"
+        ]
+      },
+      "recommends": [
+        "gcw-code-review",
+        "gcw-frontend",
+        "gcw-ops",
+        "gcw-product",
+        "gcw-qa",
+        "gcw-security",
+        "gcw-troubleshoot",
+        "gcw-vesma"
+      ],
+      "type": "department",
+      "version": "0.2.0"
+    },
+    "gcw-executor": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-executor",
+      "includes": [],
+      "members": {
+        "agent": [
+          "executor"
+        ],
+        "instruction": [],
+        "skill": [
+          "competency-matrix",
+          "executor-core",
+          "executor-pre-analysis",
+          "feedback-report",
+          "follow-instructions",
+          "model-routing",
+          "self-verify-before-report",
+          "team-workflow-protocol",
+          "user-simulation"
+        ]
+      },
+      "recommends": [],
+      "type": "department",
+      "version": "0.4.0"
+    },
+    "gcw-frontend": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-frontend",
+      "includes": [],
+      "members": {
+        "agent": [
+          "senior-frontend-developer"
+        ],
+        "instruction": [],
+        "skill": [
+          "a11y-audit",
+          "assets-iconography",
+          "clarifying-questions",
+          "competency-matrix",
+          "design-tokens",
+          "feedback-report",
+          "frontend-designer",
+          "frontend-perf-budget",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "model-routing",
+          "responsive-review",
+          "self-verify-before-report",
+          "shadow-sync",
+          "team-workflow-protocol",
+          "webapp-testing"
+        ]
+      },
+      "recommends": [
+        "gcw-code-review",
+        "gcw-design",
+        "gcw-engineering",
+        "gcw-qa"
+      ],
+      "type": "department",
+      "version": "0.1.0"
+    },
+    "gcw-gitops": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-gitops",
+      "includes": [],
+      "members": {
+        "agent": [
+          "git-workflow-specialist"
+        ],
+        "instruction": [],
+        "skill": [
+          "clarifying-questions",
+          "competency-matrix",
+          "feedback-report",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "git-workflow-detailed",
+          "model-routing",
+          "release-notes",
+          "self-verify-before-report",
+          "shadow-sync",
+          "team-workflow-protocol"
+        ]
+      },
+      "recommends": [
+        "gcw-engineering",
+        "gcw-ops",
+        "gcw-techwriter"
+      ],
+      "type": "department",
+      "version": "0.1.0"
+    },
+    "gcw-it-team": {
+      "dependencies": [],
+      "dir": "plugins/gcw-it-team",
+      "includes": [
+        "gcw-agent-architect",
+        "gcw-cascade",
+        "gcw-code-review",
+        "gcw-concierge",
+        "gcw-design",
+        "gcw-docs",
+        "gcw-engineering",
+        "gcw-executor",
+        "gcw-frontend",
+        "gcw-gitops",
+        "gcw-ml",
+        "gcw-model-ops",
+        "gcw-ops",
+        "gcw-product",
+        "gcw-qa",
+        "gcw-research",
+        "gcw-security",
+        "gcw-session",
+        "gcw-techwriter",
+        "gcw-troubleshoot",
+        "gcw-vesma"
+      ],
+      "members": {
+        "agent": [],
+        "instruction": [],
+        "skill": []
+      },
+      "recommends": [],
+      "type": "bundle",
+      "version": "0.2.0"
+    },
+    "gcw-ml": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-ml",
+      "includes": [],
+      "members": {
+        "agent": [
+          "dataset-engineer",
+          "ml-engineer",
+          "neural-architect"
+        ],
+        "instruction": [],
+        "skill": [
+          "clarifying-questions",
+          "competency-matrix",
+          "dataset-engineering",
+          "feedback-report",
+          "fine-tuning-playbook",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "ml-evaluation",
+          "ml-methodology-committee",
+          "model-routing",
+          "neural-from-scratch",
+          "self-verify-before-report",
+          "team-workflow-protocol"
+        ]
+      },
+      "recommends": [
+        "gcw-engineering",
+        "gcw-model-ops",
+        "gcw-ops",
+        "gcw-research"
+      ],
+      "type": "department",
+      "version": "0.1.0"
+    },
+    "gcw-model-ops": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-model-ops",
+      "includes": [],
+      "members": {
+        "agent": [
+          "model-manager"
+        ],
+        "instruction": [],
+        "skill": [
+          "clarifying-questions",
+          "competency-matrix",
+          "feedback-report",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "model-catalog-editor",
+          "model-routing",
+          "model-tier-resolver",
+          "self-verify-before-report",
+          "team-workflow-protocol"
+        ]
+      },
+      "recommends": [],
+      "type": "department",
+      "version": "0.1.0"
+    },
+    "gcw-ops": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-ops",
+      "includes": [],
+      "members": {
+        "agent": [
+          "sre-devops"
+        ],
+        "instruction": [],
+        "skill": [
+          "ci-cd-pipelines",
+          "clarifying-questions",
+          "competency-matrix",
+          "feedback-report",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "git-workflow-detailed",
+          "iac-patterns",
+          "incident-response",
+          "model-routing",
+          "observability-correlation",
+          "self-verify-before-report",
+          "shadow-sync",
+          "slo-sli-design",
+          "team-workflow-protocol"
+        ]
+      },
+      "recommends": [
+        "gcw-engineering",
+        "gcw-security",
+        "gcw-troubleshoot"
+      ],
+      "type": "department",
+      "version": "0.1.0"
+    },
+    "gcw-product": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-product",
+      "includes": [],
+      "members": {
+        "agent": [
+          "analytics-lead",
+          "data-analyst",
+          "product-architect",
+          "product-manager",
+          "target-user-group",
+          "user-advocate"
+        ],
+        "instruction": [],
+        "skill": [
+          "ab-testing-design",
+          "clarifying-questions",
+          "competency-matrix",
+          "discovery-interview",
+          "feedback-report",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "jobs-to-be-done",
+          "market-validation",
+          "metrics-dashboards",
+          "model-routing",
+          "project-charter",
+          "roadmap-planning",
+          "self-verify-before-report",
+          "shadow-sync",
+          "team-workflow-protocol",
+          "user-profile"
+        ]
+      },
+      "recommends": [
+        "gcw-engineering",
+        "gcw-research",
+        "gcw-vesma"
+      ],
+      "type": "department",
+      "version": "0.2.0"
+    },
+    "gcw-product-office": {
+      "dependencies": [],
+      "dir": "plugins/gcw-product-office",
+      "includes": [
+        "gcw-design",
+        "gcw-product",
+        "gcw-research",
+        "gcw-techwriter"
+      ],
+      "members": {
+        "agent": [],
+        "instruction": [],
+        "skill": []
+      },
+      "recommends": [],
+      "type": "bundle",
+      "version": "0.1.0"
+    },
+    "gcw-qa": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-qa",
+      "includes": [],
+      "members": {
+        "agent": [
+          "senior-qa-engineer"
+        ],
+        "instruction": [],
+        "skill": [
+          "clarifying-questions",
+          "competency-matrix",
+          "feedback-report",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "lint-suppression-catalogue",
+          "model-routing",
+          "self-verify-before-report",
+          "shadow-sync",
+          "team-workflow-protocol",
+          "test-automation",
+          "test-strategy",
+          "webapp-testing"
+        ]
+      },
+      "recommends": [
+        "gcw-code-review",
+        "gcw-engineering",
+        "gcw-frontend",
+        "gcw-troubleshoot"
+      ],
+      "type": "department",
+      "version": "0.1.0"
+    },
+    "gcw-research": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-research",
+      "includes": [],
+      "members": {
+        "agent": [
+          "research-analyzer",
+          "research-fact-checker",
+          "research-summarizer",
+          "research-web-scout",
+          "researcher"
+        ],
+        "instruction": [],
+        "skill": [
+          "clarifying-questions",
+          "competency-matrix",
+          "model-routing",
+          "query-decomposition",
+          "research-core",
+          "research-synthesis",
+          "source-quality",
+          "team-workflow-protocol"
+        ]
+      },
+      "recommends": [
+        "gcw-vesma"
+      ],
+      "type": "department",
+      "version": "0.4.0"
+    },
+    "gcw-security": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-security",
+      "includes": [],
+      "members": {
+        "agent": [
+          "senior-security-engineer"
+        ],
+        "instruction": [],
+        "skill": [
+          "clarifying-questions",
+          "competency-matrix",
+          "feedback-report",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "iam-review",
+          "model-routing",
+          "oss-release-sanitization",
+          "owasp-asvs-checklist",
+          "secrets-hygiene",
+          "self-verify-before-report",
+          "shadow-sync",
+          "supply-chain-security",
+          "team-workflow-protocol",
+          "threat-modeling"
+        ]
+      },
+      "recommends": [
+        "gcw-code-review",
+        "gcw-engineering",
+        "gcw-ops"
+      ],
+      "type": "department",
+      "version": "0.1.0"
+    },
+    "gcw-security-pack": {
+      "dependencies": [],
+      "dir": "plugins/gcw-security-pack",
+      "includes": [
+        "gcw-code-review",
+        "gcw-ops",
+        "gcw-security"
+      ],
+      "members": {
+        "agent": [],
+        "instruction": [],
+        "skill": []
+      },
+      "recommends": [],
+      "type": "bundle",
+      "version": "0.1.0"
+    },
+    "gcw-session": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-session",
+      "includes": [],
+      "members": {
+        "agent": [
+          "session-operator"
+        ],
+        "instruction": [],
+        "skill": [
+          "checkpoint-format",
+          "competency-matrix",
+          "handoff-format",
+          "owner-acceptance",
+          "session-bootstrap",
+          "session-refresh",
+          "session-resume",
+          "specialist-feedback",
+          "team-workflow-protocol"
+        ]
+      },
+      "recommends": [
+        "gcw-vesma"
+      ],
+      "type": "department",
+      "version": "0.4.0"
+    },
+    "gcw-techwriter": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-techwriter",
+      "includes": [],
+      "members": {
+        "agent": [
+          "tech-writer"
+        ],
+        "instruction": [],
+        "skill": [
+          "adr-writer",
+          "api-reference-writer",
+          "changelog-writer",
+          "clarifying-questions",
+          "competency-matrix",
+          "diagram-authoring",
+          "docs-style-guide",
+          "feedback-report",
+          "gcw-scope-discipline",
+          "gcw-senior-charter",
+          "gcw-team-directory",
+          "gcw-tool-profiles",
+          "markdown-authoring",
+          "model-routing",
+          "report-forms",
+          "runbook-writer",
+          "self-verify-before-report",
+          "shadow-sync",
+          "task-description-writer",
+          "team-workflow-protocol"
+        ]
+      },
+      "recommends": [
+        "gcw-docs",
+        "gcw-engineering"
+      ],
+      "type": "department",
+      "version": "0.1.0"
+    },
+    "gcw-troubleshoot": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-troubleshoot",
+      "includes": [],
+      "members": {
+        "agent": [
+          "troubleshooter",
+          "ts-hypothesis-generator",
+          "ts-hypothesis-verifier",
+          "ts-observability-correlator",
+          "ts-repro-tester"
+        ],
+        "instruction": [],
+        "skill": [
+          "arbitration-protocol",
+          "competency-matrix",
+          "debug-report-contract",
+          "escalation-routing",
+          "evidence-standard",
+          "hypothesis-framework",
+          "model-routing",
+          "observability-correlation",
+          "silent-failure-hunt",
+          "team-workflow-protocol",
+          "troubleshoot-core",
+          "ts-handoff-format"
+        ]
+      },
+      "recommends": [
+        "gcw-code-review",
+        "gcw-vesma"
+      ],
+      "type": "department",
+      "version": "0.4.0"
+    },
+    "gcw-vesma": {
+      "dependencies": [
+        "gcw-core"
+      ],
+      "dir": "plugins/gcw-vesma",
+      "includes": [],
+      "members": {
+        "agent": [
+          "vesma-curator",
+          "vesma-processor"
+        ],
+        "instruction": [],
+        "skill": [
+          "compaction-resilience",
+          "context-compression"
+        ]
+      },
+      "recommends": [],
+      "type": "department",
+      "version": "0.6.0"
+    }
+  },
+  "schema": "bundle-matrix-v1",
+  "structural": [
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-agent-architect",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-code-review",
+      "src": "plugin:gcw-cascade",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-security",
+      "src": "plugin:gcw-cascade",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-code-review",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-concierge",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-code-review",
+      "src": "plugin:gcw-delivery",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-engineering",
+      "src": "plugin:gcw-delivery",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-executor",
+      "src": "plugin:gcw-delivery",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-gitops",
+      "src": "plugin:gcw-delivery",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-ops",
+      "src": "plugin:gcw-delivery",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-qa",
+      "src": "plugin:gcw-delivery",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-troubleshoot",
+      "src": "plugin:gcw-delivery",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-design",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-docs",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-engineering",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-executor",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-frontend",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-gitops",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-agent-architect",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-cascade",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-code-review",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-concierge",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-design",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-docs",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-engineering",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-executor",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-frontend",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-gitops",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-ml",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-model-ops",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-ops",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-product",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-qa",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-research",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-security",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-session",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-techwriter",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-troubleshoot",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-vesma",
+      "src": "plugin:gcw-it-team",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-ml",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-model-ops",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-ops",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-product",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-design",
+      "src": "plugin:gcw-product-office",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-product",
+      "src": "plugin:gcw-product-office",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-research",
+      "src": "plugin:gcw-product-office",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-techwriter",
+      "src": "plugin:gcw-product-office",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-qa",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-research",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-security",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-code-review",
+      "src": "plugin:gcw-security-pack",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-ops",
+      "src": "plugin:gcw-security-pack",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-security",
+      "src": "plugin:gcw-security-pack",
+      "via": "includes"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-session",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-techwriter",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-troubleshoot",
+      "via": "dependencies"
+    },
+    {
+      "dst": "plugin:gcw-core",
+      "src": "plugin:gcw-vesma",
+      "via": "dependencies"
+    }
+  ],
+  "unresolved": [
+    {
+      "mention": "Why",
+      "src": "agent:concierge"
+    },
+    {
+      "mention": "Product",
+      "src": "agent:design-lead"
+    },
+    {
+      "mention": "X",
+      "src": "agent:tech-lead"
+    }
+  ]
+}

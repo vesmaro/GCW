@@ -13,3 +13,28 @@
 # ── Fictional example artifacts shipped as templates ────────────────────
 skills/report-forms/example/report-example.html | [0-9a-fA-F]{8}- | fictional requestId in the report template example
 plugins/gcw-techwriter/skills/report-forms/example/report-example.html | [0-9a-fA-F]{8}- | fictional requestId in the report template example
+
+# ── ADR 0039 (ECC assimilation contracts) — memory-store record ids ─────
+docs/en/adr/0039-ecc-assimilation-contracts.md | 972002e2-d1c7-475c-bcbe-a624d76822d6 | ADR references team-local memory store by design (archcom contract, ADR-0018)
+docs/en/adr/0039-ecc-assimilation-contracts.md | ce11c689-15bc-4650-852b-7c85d03f4313 | ADR references team-local memory store by design (archcom contract, ADR-0018)
+
+# ── config-shield scanner selfcheck fixtures (ECC F0 wave) ──────────────
+# Retire this entry if the canary is ever assembled at runtime (see the
+# rename-wave guards pattern: no literal remains in source).
+scripts/config_shield/selfcheck.py | fake-canary-token-0001 | synthetic canary of config_shield selftest — proves detection, not a real secret
+
+# ── ADR 0040 (PLN procedure + org structure v2) — memory-store record id ──
+docs/en/adr/0040-pln-org-v2.md | 1b87debe-bc34-4fa5-857a-7d14adf785e4 | ADR references team-local memory store by design (archcom contract, ADR-0018)
+
+# ── Charter ECC (CR-069 backfill) — memory-store record ids (artifact map id: schema) ──
+docs/charter-ecc-assimilation.md | 972002e2-d1c7-475c-bcbe-a624d76822d6 | Charter artifact map references team-local memory store by design (CR-069 section 11 id: schema)
+docs/charter-ecc-assimilation.md | ce11c689-15bc-4650-852b-7c85d03f4313 | Charter artifact map references team-local memory store by design (CR-069 section 11 id: schema)
+
+# ── zcode-channel pack builder (sync S1) — public marketplace asset URLs ──
+# Donor repo Korrnals/agent-plugins is PUBLIC (verified anonymous 200 on the
+# repo and both raw assets 2026-12-15); a marketplace entry's icon/heroImage
+# must be publicly fetchable to render outside the repo.
+integrations/zcode-plugin/templates/marketplace-entry.json | raw\.githubusercontent\.com/Korrnals | public marketplace asset: icon served from the public agent-plugins repo (anonymous 200 verified)
+integrations/zcode-plugin/templates/marketplace-entry.json | raw\.githubusercontent\.com/Korrnals | public marketplace asset: hero image served from the public agent-plugins repo (anonymous 200 verified)
+tests/test_zcode_plugin_build.py | raw\.githubusercontent\.com/Korrnals | test fixture mirroring the marketplace template's public icon URL
+tests/test_zcode_plugin_build.py | raw\.githubusercontent\.com/Korrnals | test fixture mirroring the marketplace template's public hero URL

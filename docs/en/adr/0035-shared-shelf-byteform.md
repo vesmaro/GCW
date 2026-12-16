@@ -165,7 +165,7 @@ Carried over, non-blocking:
   `~/.gcw/architectural-committee/2026-11-24-shared-shelf-byteform.md`
 - Ф2b cutover slice report 2026-11-17 (the refusal factoring, the 10-name
   list, the pre-flight lesson) — team-local:
-  `drafts/hub-f2b-cutover-2026-11-17.md`
+  `the hub f2b cutover draft (team-local drafts archive; path omitted for the public mirror)`
 - Vesma queue item `a89160d5` (project `gcw`, the byte-form question) —
   closed by this verdict
 - Issues: #100 (TEMP-workaround retirement after pi runs on the engine —

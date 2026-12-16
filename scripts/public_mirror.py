@@ -498,7 +498,9 @@ class Gate:
 
 
 def gate_blocklist(export: Path) -> Gate:
-    """(a) The public tree admits no blocklist hit at all: no allowlist."""
+    """(a) Strict blocklist scan of the export. The gate honors only the
+    reviewed allowlist of its own (private) repository — never one carried
+    by the scanned tree — so an export cannot weaken the gate."""
     gate = Gate("a", "strict blocklist scan")
     if not GATE_SCRIPT.is_file():
         raise Refused(f"gate script not found next to this tool: {GATE_SCRIPT}")

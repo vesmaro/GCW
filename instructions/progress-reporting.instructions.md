@@ -1,6 +1,6 @@
 ---
 applyTo: '**'
-description: Progress reporting — checkpoint-board reports to the owner, the fixed session-report shape (intermediate with continuation checklist, final with closure checklist), every report persisted to the task's memory card, living-roadmap cadence every wave, team-work visibility; always-on
+description: Progress reporting — checkpoint-board reports to the owner, the fixed session-report shape (intermediate with continuation checklist, final with closure checklist), report terminality — TERMINAL/GATED shapes, ждут владельца GATED-only, the done-хвост ban (CR-082), every report persisted to the task's memory card, living-roadmap cadence every wave, team-work visibility; always-on
 ---
 
 # Progress reporting & team-work visibility — the checkpoint-board contract
@@ -15,17 +15,23 @@ description: Progress reporting — checkpoint-board reports to the owner, the f
 > reported as a DELTA after every significant step; session END-of-work
 > artifacts (brief, start message, memory fixation, closure report) have
 > their own protocol — `session-lifecycle.instructions.md`.
+> Extended by canon CR-082 (2026-12-15): report TERMINALITY — every
+> owner-facing report ends in exactly one of two shapes (TERMINAL /
+> GATED); the «ждут владельца» block survives GATED-only; the
+> «done-хвост» anti-pattern is banned; residuals route to the
+> `task:queue` board.
 
 ## Trigger phrases
 
 - «как обстановка» · «что по линии X» · «ну шо как»
-- Route: each of these owner phrases requests the standard report envelope from this contract (board + findings + «ждут владельца»), immediately, no narrative detour — canon registry CR-043 (`canon/registry.md`).
+- Route: each of these owner phrases requests the standard report envelope from this contract (board + findings; the «ждут владельца» block per CR-082 — GATED-only), immediately, no narrative detour — canon registry CR-043 (`canon/registry.md`).
 
 ## Why this exists
 
 A team can execute flawlessly and still lose the owner's trust if reports are
 narratives: sequences of stories hide status, ownership, and blockers. The
-report is not a diary — it is a **dashboard plus decisions needed**. The owner
+report is not a diary — it is a **dashboard, plus — only when genuinely blocked
+(canon CR-082) — the one blocking decision**. The owner
 reads boards, not novels; new sessions inherit this contract from the
 AGENTS.md core, no rediscovery required.
 
@@ -35,13 +41,19 @@ AGENTS.md core, no rediscovery required.
    the active plan (one row per roadmap line or epic):
    `| Line | Status | % or stage | Next |` — status verbs are ✅ done /
    🔄 in flight / ⏳ queued / ⛔ blocked (with the blocker named) / ⏸ deferred
-   by decision. Prose explains exceptions only.
+   by decision. Prose explains exceptions only. Each board row carries the
+   plan-ID of its roadmap line (`<PROJECT>/[E<n>/]F<n>/S<n>`, canon CR-065);
+   a row without a plan-ID is a report defect.
 2. **Done means verified.** A row moves to ✅ only after independent
    verification (reviewer verdict, canonical gates, or TL re-run) — never on
    an implementer's claim alone.
-3. **Ждут владельца block is mandatory** — every decision the owner owes,
-   each as one plain-language line with a recommendation. An empty block must
-   say «ничего не ждёт» explicitly.
+3. **Ждут владельца is GATED-only (CR-082)** — the block exists only when a
+   genuine blocking decision prevents the DECLARED completion, and then it is
+   part of the completion statement itself (что сделано / что блокирует / один
+   вопрос с рекомендуемым вариантом по умолчанию); parked owner decisions
+   (`awaiting:owner` on the board) appear as board-snapshot facts, never as
+   asks. No genuine blocker → the report is TERMINAL and carries no
+   ждут-владельца block at all — the terminality is the statement.
 4. **Plain-language layer** for anything the owner must decide: no unexplained
    codes, slice names, or acronyms; decisions phrased as product behavior
    («что появится»), one decision per item (see GCW#77).
@@ -49,11 +61,38 @@ AGENTS.md core, no rediscovery required.
    at every wave boundary and a closing checklist that enumerates what the
    final gate decides.
 
+## The two terminal shapes of an owner-facing report (canon CR-082, 2026-12-15)
+
+Every owner-facing report ends in EXACTLY ONE of two shapes:
+
+- **TERMINAL** — the work is done and the session is closeable. ZERO asks
+  to the owner: no trailing «ждут владельца» block, no follow-up
+  suggestions, no open questions addressed to the owner. Residual ideas,
+  follow-ups and observations found during the work are routed
+  AUTOMATICALLY to the backlog/task store (the `task:queue` board, per
+  the owner-idea-pipeline mechanism) and may surface as at most ONE
+  neutral line — «N пунктов вынесено на борд, действий не требуется» —
+  with pointers.
+- **GATED** — only when a genuine blocking decision prevents the DECLARED
+  completion. The ask is part of the completion statement itself: что
+  сделано / что конкретно блокирует / один вопрос с рекомендуемым
+  вариантом по умолчанию. One ask, never an afterthought tail.
+
+The «ждут владельца» block of the CR-010 envelope survives ONLY in the
+GATED form and only for genuinely blocking decisions; parked owner
+decisions (`awaiting:owner` on the board) appear in reports only as
+board-snapshot facts, never as asks. The **«done-хвост»** anti-pattern —
+declaring completion while appending new asks — is banned: it contradicts
+the completion claim, breaks closeability, and disorients the owner. The
+CR-043 status phrases still return the full envelope; its ждут-владельца
+block obeys this section.
+
 ## The session report shape (canon CR-010, 2026-10-06)
 
 Every work report a session produces — **intermediate or final** — uses ONE
-fixed envelope, in this order (all blocks mandatory; an empty one says so
-explicitly, e.g. «ждут владельца: ничего не ждёт»):
+fixed envelope, in this order (all blocks mandatory; block 6 is GATED-only —
+a TERMINAL report omits it entirely, canon CR-082; any other empty block
+says so explicitly):
 
 1. **Checkpoint board** — per plan line: `Status | % or stage | Next`
    (row semantics per the contract above).
@@ -66,9 +105,16 @@ explicitly, e.g. «ждут владельца: ничего не ждёт»):
    exit codes); never a claim without a run.
 5. **Line position** — ✓ done / current / ⛔ blocked (with the blocker named
    and who owns the unblocking decision).
-6. **«Ждут TL/владельца»** — the contract's «ждут владельца» block widened
-   to session scope: it also lists TL-level decisions that need no owner.
-   One decision per line, plain language, recommendation attached.
+6. **«Ждут TL/владельца» — GATED-only (CR-082)** — present only when a
+   genuine blocking decision prevents the declared completion; one
+   decision per line, plain language, recommendation attached (owner
+   asks follow the CR-082 GATED grammar; TL-level residuals route to
+   the board like any residual). In a TERMINAL report the block is
+   ABSENT — not «пусто»: the terminality is the statement. The
+   FINAL form always carries the «Дайджест по плану» block (закрыто из
+   плана / в работе / сдвинулось и почему / ждут владельца — canon
+   CR-068; its ждут-владельца part is a board-snapshot fact, not an
+   ask); a final report without it stays intermediate.
 7. **What the team does next.**
 
 ## The session report template (Russian)
@@ -96,9 +142,9 @@ order matches the numbered shape above):
 **Как проверено.** <команды/числа, exit-коды>
 **Дорожка линии:** ✓ <готово> → текущий <что в работе> → ⛔ <чем заблокирован, кто владелец решения>
 
-## Ждут TL/владельца (одно решение на строку + рекомендация)
-Пусто → «ничего не ждёт».
-1. …
+## Ждут TL/владельца — только GATED (canon CR-082)
+GATED: одно блокирующее решение (что сделано / что блокирует / вариант по умолчанию).
+TERMINAL: блока нет; остатки — на борд («N пунктов вынесено на борд, действий не требуется»).
 
 ## Что дальше делает команда
 - …
@@ -132,8 +178,11 @@ is done in full. The final report carries everything above PLUS:
 - **SHAs**: commits, PRs, tags/releases involved.
 - **Deploy/rollout state**: executed / handed off with the instruction path.
 - **Memory trail**: checkpoint ids saved; task cards updated.
-- **Explicit closing line**: either «ничего не осталось» or the explicit
-  handoff list of what moves to the board / next session.
+- **Explicit closing line — TERMINAL per CR-082**: either «ничего не
+  осталось» or the one neutral backlog line («N пунктов вынесено на
+  борд, действий не требуется») with pointers; a genuine gate converts
+  the report to the GATED shape (one blocking ask inside the completion
+  statement) — never a done-хвост.
 
 ## Report persistence: every report lands in the task card (canon CR-010, 2026-10-06)
 
@@ -192,6 +241,17 @@ substitutes for research.
   milestones **with dates**, **risk branches** (decision branches with their
   fallback and who decides), and the linkage to the release trains the work
   feeds. A roadmap without dates or risk branches is incomplete.
+- The roadmap file is ONE per project, at `docs/roadmap-<slug>.md` in the
+  project's repo; its structure and ID scheme follow the PLN specification
+  (2026-12-10); the board mirrors EXECUTION — it is not a second plan
+  (canon CR-067).
+- The roadmap header points at the project charter
+  (canon CR-069): at every wave gate the plan
+  owners (TL+TM) reconcile the roadmap against the charter, and the
+  reconciliation is logged as a line in the roadmap's delta journal. A
+  goals/scope drift without a charter amendment (archcom conclusion +
+  owner ratification + the append-only amendment journal) is a defect,
+  not evolution.
 - **Delta cadence — after every significant step, not only at wave
   boundaries.** A significant step is anything that moves a plan row, opens
   or closes a risk branch, or moves a date: the roadmap is updated at that
@@ -227,10 +287,12 @@ substitutes for research.
 
 ## Anti-patterns (reject in review)
 
-- Narrative-only reports with no board; boards without the ждут-владельца
-  block; ✅ on unverified work; phase codes without legends; roadmap not
-  updated across a wave boundary; findings that die in chat instead of
-  issues; «я сделал» where the team did it.
+- Narrative-only reports with no board; a «done-хвост» — completion
+  declared while new asks to the owner are appended (CR-082); a
+  ждут-владельца block in a report with no genuine blocking decision
+  (the block is GATED-only, CR-082); ✅ on unverified work; phase codes
+  without legends; roadmap not updated across a wave boundary; findings
+  that die in chat instead of issues; «я сделал» where the team did it.
 - Deltas hoarded until the next wave or scheduled report after a decision
   branch changed; a roadmap row or report «дельта» without dates or risk
   branches.

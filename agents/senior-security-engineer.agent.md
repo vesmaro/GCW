@@ -51,6 +51,12 @@ Triage a reported vulnerability or incident. Confirm exploitability,
 contain, plan remediation. Coordinate with `@GCW: SRE/DevOps` for
 deployment of the fix.
 
+### audit (pre-publication)
+
+Before an external release (open-source publication, repo/package handoff):
+run the `oss-release-sanitization` audit. Any CRITICAL = FAIL = publication
+block; final publish decision is the owner's (CR-023).
+
 ## Routing table
 
 If the task involves:

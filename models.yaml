@@ -125,7 +125,7 @@ tiers:
   # Concierge, cr-refactorer, cr-specialist-reviewer, executor, Model Manager,
   # vesma-curator, vesma-processor, research-analyzer, research-fact-checker,
   # research-web-scout, Session Operator, ts-hypothesis-verifier,
-  # ts-observability-correlator, ts-repro-tester.
+  # ts-observability-correlator, ts-repro-tester, vision-analyst.
   fast:
     primary: "GLM 5.3 Flash (ollama-cloud)"
     fallback:
@@ -146,7 +146,6 @@ tiers:
 role_defaults:
   agent_architect: flagship
   product_architect: strong
-  product_analyst: strong
   data_analyst: strong
   tech_lead: strong-coding
   senior_engineer: strong-coding

@@ -6,46 +6,62 @@
 #   build.sh --check      freshness gate: rebuild into a temp dir and diff against
 #                         dist/ — writes nothing, non-zero exit on drift
 #   GCW_SRC=… build.sh    build from a non-standard source tree (tests, experiments)
-#   GCW_PLUGIN_KEEP_MODELS=1 build.sh
-#                         PRIVATE build: keep every agent `model:` pin as the
-#                         engine translator resolved it. The default (unset/0)
-#                         is the PUBLIC build: a `model:` pin survives only when
-#                         portable, i.e. every pinned model is vendor-qualified
-#                         as a Copilot model ("<model name> (copilot)") — a pin
-#                         the user does not have would otherwise be sent as the
-#                         agent's first choice. The validator honours the same
-#                         variable, so `make verify-vscode-plugin` stays
-#                         consistent with the build; a dist built in one mode
-#                         and checked in the other reports drift.
+#
+#   There is no public/private build distinction any more (owner directive
+#   2026-12-05, live VS Code test): a `model:` pin NEVER ships — VS Code
+#   resolves a pin it does not have by silently falling back to the default
+#   model, and every pin the GCW catalog produces sits outside VS Code's
+#   model picker. The user picks the model in the UI.
+#
+# The whole tree build lives in the ENGINE module
+# installer/vscode_plugin_build.py (S2a-v1 refactor, 2026-12-04): the agent
+# translation + portability policy, the canon prompt→skill conversion, the
+# skill dedup, the manifests and the README renders are defined there — one
+# definition shared with validate.py (a shim re-exporting it) and with the
+# installer engine profile `vscode-plugin`, which builds + validates +
+# publishes the same dist in one command. This script keeps only the shell
+# concerns: the output-path safety preflight, the canon presence checks and
+# the --check freshness gate.
 #
 # Sources (canonical GCW repo):
 #   agents/*.agent.md              → plugins/gcw/agents/gcw-<role>.md
 #                                    (frontmatter translated by the ENGINE
-#                                    translator mc._resolve_agent_text —
+#                                    translator installer/translations.py —
 #                                    model_tier→model, tool_profile→tools —
 #                                    because VS Code does not know the GCW
 #                                    tier/profile keys and warns "unknown
 #                                    fields ignored"; THEN made portable with
-#                                    the policy defined in validate.py: GCW-
-#                                    internal keys (`tier:`) are dropped in
-#                                    every build, non-portable `model:` pins
-#                                    in the public one, and a key that is
-#                                    neither documented by the custom-agent
-#                                    file reference nor classified as GCW-
-#                                    internal fails the build — nothing
-#                                    unclassified reaches a plugin)
+#                                    the policies defined in the ENGINE
+#                                    module: GCW-internal keys (`tier:`) are
+#                                    dropped in every build, every `model:`
+#                                    pin is dropped in every build (see
+#                                    above), the `tools:` list is rewritten
+#                                    through the GCW→VS Code tool map (the
+#                                    Copilot-CLI names starve a VS Code
+#                                    agent — it can resolve none of them;
+#                                    the map is one table in installer/
+#                                    vscode_plugin_build.py, and a tool it
+#                                    does not classify fails the build), a
+#                                    body that mandates delegation gets the
+#                                    VS Code adapter note appended (no
+#                                    delegation tool exists there), and a
+#                                    frontmatter key that is neither
+#                                    documented by the custom-agent file
+#                                    reference nor classified as GCW-internal
+#                                    fails the build — nothing unclassified
+#                                    reaches a plugin)
 #   plugins/gcw-*/skills/<name>/   → plugins/gcw/skills/<name>/ (whole dirs;
 #                                    duplicate names across departments must
-#                                    be byte-identical — verified with diff -r,
-#                                    the build dies on divergence; a skill dir
-#                                    without SKILL.md kills the build too)
+#                                    be byte-identical — the build dies on
+#                                    divergence; a skill dir without SKILL.md
+#                                    kills the build too)
 #   plugins/gcw-*/prompts/*.prompt.md → plugins/gcw/skills/<name>/SKILL.md
 #                                    (one SKILL.md per canon prompt: VS Code
 #                                    runs prompt files only in Local harness
 #                                    sessions and deprecates that harness for
 #                                    February 2027, so a prompt file shipped
 #                                    as a prompt file reaches no Copilot
-#                                    session. Generated by validate.py's
+#                                    session. Generated by the module's
 #                                    prompt_skill — `name` = the prompt's
 #                                    file stem, the prompt's own
 #                                    `description` / `argument-hint` lines
@@ -98,13 +114,14 @@ CHECK=0
 case "${1:-}" in
   "") ;;
   --check) CHECK=1 ;;
-  *) die "usage: build.sh [--check]   (env: GCW_SRC, GCW_PLUGIN_OUT, GCW_PLUGIN_KEEP_MODELS=0|1)" ;;
+  *) die "usage: build.sh [--check]   (env: GCW_SRC, GCW_PLUGIN_OUT)" ;;
 esac
 
 # ── preflight ────────────────────────────────────────────────────────────────
-# Output-path safety (review finding 4, P3): do_build runs `rm -rf "$out"`,
-# so OUT must never be able to eat the canon tree or anything outside the
-# designated dist slot.
+# Output-path safety (review finding 4, P3): the build rm -rf's the output
+# dir, so OUT must never be able to eat the canon tree or anything outside
+# the designated dist slot. The module CLI re-applies the same rules — this
+# is the shell-side gate of the pair.
 real_out="$(realpath -m -- "$OUT")"
 real_src="$(realpath -m -- "$SRC")"
 real_int="$(realpath -m -- "$INT_DIR")"
@@ -126,359 +143,23 @@ esac
 
 [ -d "$SRC/agents" ] || die "GCW canon not found: $SRC/agents (set GCW_SRC=…)"
 [ -d "$SRC/plugins" ] || die "GCW plugins not found: $SRC/plugins"
-[ -f "$SRC/scripts/manage_customizations.py" ] || die "engine translator not found: $SRC/scripts/manage_customizations.py"
 [ -f "$SRC/models.yaml" ] || die "models.yaml not found: $SRC (agent tier translation needs it)"
 [ -f "$SRC/tool-profiles.yaml" ] || die "tool-profiles.yaml not found: $SRC (tool-profile translation needs it)"
 [ -f "$SRC/CHANGELOG.md" ] || die "CHANGELOG.md not found: $SRC (version source)"
 [ -f "$SRC/LICENSE" ] || die "LICENSE not found: $SRC"
 [ -f "$SRC/docs/en/third-party-credits.md" ] || die "third-party credits not found: $SRC/docs/en/third-party-credits.md (the design skills cite it for their license texts)"
 [ -f "$INT_DIR/assets/icons/gcw.svg" ] || die "icon asset missing: $INT_DIR/assets/icons/gcw.svg"
-[ -f "$INT_DIR/validate.py" ] || die "portability policy module not found: $INT_DIR/validate.py"
+[ -f "$REPO_ROOT/installer/vscode_plugin_build.py" ] || die "engine build module not found: $REPO_ROOT/installer/vscode_plugin_build.py"
 command -v python3 >/dev/null || die "python3 not available (agent translation + manifest generation need it)"
-
-KEEP_MODELS="${GCW_PLUGIN_KEEP_MODELS:-0}"
-case "$KEEP_MODELS" in
-  0|1) ;;
-  *) die "GCW_PLUGIN_KEEP_MODELS must be 0 or 1, got '$KEEP_MODELS'" ;;
-esac
-
-# ── version: latest released version from CHANGELOG (never invented) ────────
-VERSION="$(python3 - "$SRC/CHANGELOG.md" <<'PY'
-import re, sys
-for line in open(sys.argv[1], encoding="utf-8"):
-    m = re.match(r"^## \[(\d+\.\d+\.\d+)\]", line)
-    if m:
-        print(m.group(1))
-        break
-PY
-)"
-[ -n "$VERSION" ] || die "no released version found in $SRC/CHANGELOG.md"
-
-# ── agents: engine translation, then the portability policy ─────────────────
-# The policy (documented custom-agent keys, GCW-internal keys, the portable
-# model form) lives in validate.py and is imported here: one definition, two
-# enforcement points — the builder rewrites with it, the validator judges the
-# dist by it.
-#
-# Prints: "<agents> <model pins dropped> <internal keys dropped>".
-translate_agents() {
-  local src_dir="$1" out_dir="$2"
-  mkdir -p "$out_dir"
-  GCW_PLUGIN_KEEP_MODELS="$KEEP_MODELS" \
-  python3 - "$src_dir" "$out_dir" "$SRC/scripts/manage_customizations.py" "$INT_DIR/validate.py" <<'PY'
-import importlib.util
-import os
-import pathlib
-import re
-import sys
-
-src_dir, out_dir, mc_path, vp_path = (pathlib.Path(p) for p in sys.argv[1:5])
-keep_models = os.environ["GCW_PLUGIN_KEEP_MODELS"] == "1"
-
-
-def load(name, path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-mc = load("gcw_manage_customizations", mc_path)  # import-safe: main() is guarded
-vp = load("gcw_vscode_validate", vp_path)
-
-count = 0
-dropped_models = 0
-dropped_internal = 0
-for f in sorted(src_dir.glob("*.agent.md")):
-    resolved = mc._resolve_agent_text(f.read_text(encoding="utf-8"))
-    split = vp.split_frontmatter(resolved)
-    if split is None:
-        raise SystemExit(f"agent {f.name}: no frontmatter after translation")
-    fm, rest = split
-    entries = vp.frontmatter_entries(fm)
-    keys = {key for key, _ in entries}
-    for stale in ("model_tier", "tool_profile"):
-        if stale in keys:
-            raise SystemExit(
-                f"agent {f.name}: frontmatter still carries `{stale}` after "
-                "translation — catalog resolution failed (check models.yaml / "
-                "tool-profiles.yaml and the fallback parsers)"
-            )
-    unclassified = sorted(keys - vp.DOCUMENTED_AGENT_KEYS - vp.GCW_INTERNAL_AGENT_KEYS - {""})
-    if unclassified:
-        raise SystemExit(
-            f"agent {f.name}: frontmatter key(s) {unclassified} are neither "
-            "documented by the custom-agent file reference nor classified as "
-            "GCW-internal in validate.py — classify them there before publishing"
-        )
-    kept = []
-    for key, lines in entries:
-        if key in vp.GCW_INTERNAL_AGENT_KEYS:
-            dropped_internal += 1
-            continue
-        if key == "model" and not keep_models:
-            head = re.match(r"^model:(.*)$", lines[0]).group(1)
-            if not vp.model_is_portable(vp.model_entries(head, lines[1:])):
-                dropped_models += 1
-                continue
-        kept.append((key, lines))
-    text = f"---\n{vp.join_frontmatter(kept).rstrip(chr(10))}\n---" + rest
-    stem = f.name[: -len(".agent.md")]
-    (out_dir / f"gcw-{stem}.md").write_text(text, encoding="utf-8")
-    count += 1
-print(count, dropped_models, dropped_internal)
-PY
-}
-
-# ── canon prompts → skills ───────────────────────────────────────────────────
-# The generator AND its refusals live in validate.py (prompt_skill): one
-# definition, two enforcement points — the builder writes what it generates,
-# validate() recomputes the same text and compares. Runs AFTER the canon
-# skill copy: a prompt whose stem equals a canon skill's name would collide
-# (VS Code keeps one skill per name and silently drops the other), so the
-# build dies instead of letting the copy order win.
-#
-# Prints: "<prompt skills written>".
-render_prompt_skills() {
-  local skills_dir="$1"
-  python3 - "$SRC" "$skills_dir" "$INT_DIR/validate.py" <<'PY'
-import importlib.util
-import pathlib
-import sys
-
-src, skills_dir, vp_path = (pathlib.Path(p) for p in sys.argv[1:4])
-spec = importlib.util.spec_from_file_location("gcw_vscode_validate", vp_path)
-vp = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(vp)
-
-prompts = vp.canon_prompts(src)
-collisions = sorted(set(prompts) & vp.canon_skill_names(src))
-if collisions:
-    raise SystemExit(
-        f"prompt(s) {collisions} share a name with a canon skill — VS Code keeps "
-        "one skill per name and silently drops the other; rename one of them in the canon"
-    )
-for name, copies in sorted(prompts.items()):
-    try:
-        text = vp.expected_prompt_skill(src, name, copies)
-    except vp.PromptSkillError as exc:
-        raise SystemExit(str(exc)) from None
-    (skills_dir / name).mkdir()
-    (skills_dir / name / "SKILL.md").write_text(text, encoding="utf-8", newline="\n")
-print(len(prompts))
-PY
-}
 
 do_build() {
   local out="$1"
-  local plugin="$out/plugins/gcw"
-
-  rm -rf "$out"
-  mkdir -p "$plugin/agents" "$plugin/skills" \
-           "$plugin/.github/plugin" "$plugin/assets/icons" "$out/.github/plugin"
-
-  # agents (translated + made portable)
-  read -r AGENTS_COUNT PINS_DROPPED INTERNAL_DROPPED <<< "$(translate_agents "$SRC/agents" "$plugin/agents")"
-  [ "$AGENTS_COUNT" -gt 0 ] || die "no agents found in $SRC/agents"
-  if [ "$KEEP_MODELS" = 1 ]; then
-    log "WARNING: GCW_PLUGIN_KEEP_MODELS=1 — PRIVATE build, agent model pins kept; never publish this dist"
-  else
-    log "agents: public build — non-portable model pins dropped=$PINS_DROPPED, GCW-internal keys dropped=$INTERNAL_DROPPED"
-  fi
-
-  # skills: whole skill dirs; duplicate names across departments must be
-  # byte-identical (canon policy) — divergence kills the build instead of
-  # silently letting the glob order win (review finding 2, P2); a canon
-  # skill dir without SKILL.md kills the build too (review finding 5, P3).
-  local dept skill name dup_skills=0
-  local -a missing_skill_md=()
-  SKILLS_COUNT=0
-  for dept in "$SRC"/plugins/gcw-*/; do
-    [ -d "$dept/skills" ] || continue
-    for skill in "$dept"/skills/*/; do
-      [ -d "$skill" ] || continue
-      if [ ! -f "$skill/SKILL.md" ]; then
-        missing_skill_md+=("$skill")
-        continue
-      fi
-      name="$(basename "$skill")"
-      if [ -e "$plugin/skills/$name" ]; then
-        diff -r "$plugin/skills/$name" "$skill" >/dev/null || \
-          die "skill '$name' diverges between canon copies: '$plugin/skills/$name' (kept) vs '$skill' — shared skills must be byte-identical (make sync-shared-skills)"
-        dup_skills=$((dup_skills + 1))
-      else
-        cp -r "$skill" "$plugin/skills/$name"
-        SKILLS_COUNT=$((SKILLS_COUNT + 1))
-      fi
-    done
-  done
-  [ "${#missing_skill_md[@]}" -eq 0 ] || \
-    die "canon skill dir(s) without SKILL.md: ${missing_skill_md[*]}"
-  [ "$SKILLS_COUNT" -gt 0 ] || die "no skills found under $SRC/plugins/gcw-*/skills"
-
-  # canon prompts → skills/<name>/SKILL.md (prompt files reach no Copilot
-  # session; see render_prompt_skills). They are skills like the others, so
-  # the skill counters count them in. An assignment, not `read <<<`: the
-  # substitution's status is the command's status — a refusal inside
-  # aborts the build here (set -e) with its message on stderr.
-  PROMPT_SKILLS_COUNT="$(render_prompt_skills "$plugin/skills")"
-  [ "$PROMPT_SKILLS_COUNT" -gt 0 ] || die "no gcw-*.prompt.md found under $SRC/plugins/*/prompts"
-  SKILLS_COUNT=$((SKILLS_COUNT + PROMPT_SKILLS_COUNT))
-
-  # LICENSE + third-party license texts + designer icon
-  cp "$SRC/LICENSE" "$plugin/LICENSE"
-  # The design skills distilled from MIT / Apache-2.0 sources cite
-  # `docs/en/third-party-credits.md` as the file carrying their license texts
-  # and attribution. Shipped at the same repo-relative path, so every citation
-  # resolves inside the plugin; a plugin without it distributes derived work
-  # apart from the license texts it depends on.
-  mkdir -p "$plugin/docs/en"
-  cp "$SRC/docs/en/third-party-credits.md" "$plugin/docs/en/third-party-credits.md"
-  cp "$INT_DIR/assets/icons/gcw.svg" "$plugin/assets/icons/gcw.svg"
-
-  # manifests + READMEs + marketplace index (one python process, deterministic)
-  AGENTS_COUNT="$AGENTS_COUNT" SKILLS_COUNT="$SKILLS_COUNT" \
-  PROMPT_SKILLS_COUNT="$PROMPT_SKILLS_COUNT" VERSION="$VERSION" \
-  SRC="$SRC" INT_DIR="$INT_DIR" PLUGIN_DIR="$plugin" OUT="$out" \
-  python3 <<'PY'
-import importlib.util
-import json
-import os
-import pathlib
-import re
-
-src = pathlib.Path(os.environ["SRC"])
-int_dir = pathlib.Path(os.environ["INT_DIR"])
-plugin_dir = pathlib.Path(os.environ["PLUGIN_DIR"])
-out = pathlib.Path(os.environ["OUT"])
-version = os.environ["VERSION"]
-agents = int(os.environ["AGENTS_COUNT"])
-skills = int(os.environ["SKILLS_COUNT"])               # canon skills + prompt skills
-slash_skills = int(os.environ["PROMPT_SKILLS_COUNT"])  # the canon prompts, as skills
-workflow_skills = skills - slash_skills
-
-# The slash skills are listed from the canon through validate.py — the same
-# list the generator wrote (no drift between skills/ and the README table).
-spec = importlib.util.spec_from_file_location("gcw_vscode_validate", int_dir / "validate.py")
-vp = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(vp)
-prompts = vp.canon_prompts(src)
-assert len(prompts) == slash_skills, (len(prompts), slash_skills)
-
-DESCRIPTION = (
-    f"GCW — General Coding Workflow: a full IT-team of Copilot agents "
-    f"({agents} specialists), {skills} workflow skills — {slash_skills} of them "
-    f"slash skills converted from the GCW prompt files. Built from the canonical "
-    f"GCW repository."
-)
-DESCRIPTION_RU = (
-    f"GCW — General Coding Workflow: полноценная IT-команда агентов Copilot "
-    f"({agents} специалистов), {skills} скиллов рабочих процессов, из них "
-    f"{slash_skills} слэш-скиллов — из промптов GCW. Собирается из канонического "
-    f"репозитория GCW."
-)
-
-# -- plugin.json: exactly the Claude Code spec fields awesome-copilot ships,
-#    minus `commands`: prompt files run only in Local harness sessions (the
-#    harness is deprecated for February 2027), so the canon prompts ship as
-#    skills. No $schema, no icon (VS Code May-2026 plugin manifests have no
-#    icon field; the icon lives in README + assets/icons/), no instructions
-#    (instructions are standalone resources, excluded from plugins by
-#    awesome-copilot rules).
-manifest = {
-    "name": "gcw",
-    "description": DESCRIPTION,
-    "version": version,
-    "keywords": [
-        "team", "agents", "workflow", "copilot", "multi-agent",
-        "orchestration", "best-practices", "gcw",
-    ],
-    "author": {"name": "Korrnals"},
-    "repository": "https://github.com/Korrnals/vscode-plugins",
-    "license": "MIT",
-    "agents": ["./agents"],
-    "skills": ["./skills"],
-}
-manifest_bytes = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-# Both recognized locations, byte-equal (validator enforces it):
-#   .github/plugin/plugin.json — where awesome-copilot materializes it;
-#   plugin.json at plugin root — the Copilot root-manifest location.
-(plugin_dir / "plugin.json").write_bytes(manifest_bytes)
-(plugin_dir / ".github" / "plugin" / "plugin.json").write_bytes(manifest_bytes)
-
-# -- marketplace index: same shape awesome-copilot generates
-#    (.github/plugin/marketplace.json, metadata.pluginRoot → plugins/)
-marketplace = {
-    "name": "vscode-plugins",
-    "metadata": {
-        "description": "GCW plugin marketplace — General Coding Workflow for VS Code Copilot",
-        "version": version,
-        "pluginRoot": "./plugins",
-    },
-    "owner": {"name": "Korrnals"},
-    "plugins": [
-        {
-            "name": "gcw",
-            "source": "gcw",
-            "description": DESCRIPTION,
-            "version": version,
-        }
-    ],
-}
-(out / ".github" / "plugin" / "marketplace.json").write_bytes(
-    (json.dumps(marketplace, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-)
-
-# -- slash-skill tables generated from the actual canon prompts (no drift).
-#    Purpose = the skill's frontmatter `description`, read with the parser
-#    that generated the skill. The row shows the skill as the user types it:
-#    in a plugin VS Code prefixes a skill with the plugin name. The WHOLE
-#    table — header included — is generated: with the header left in the
-#    template, the markdown fixer sees a table followed by a non-row line (the
-#    bare @@SLASH_SKILLS_TABLE@@ token) and inserts a blank line after the
-#    separator, which split the table in two in every rendered README
-#    (v0.45.0).
-def slash_skill_table(header: str) -> str:
-    rows = []
-    for name, copies in sorted(prompts.items()):
-        desc = vp.prompt_scalars(name, copies[0].read_text(encoding="utf-8"))["description"]
-        rows.append(f"| `/{vp.EXPECTED_NAME}:{name}` | {desc.replace('|', chr(92) + '|')} |")
-    return header + "\n" + "\n".join(rows)
-
-
-def render(template_name: str, replacements: dict) -> str:
-    text = (int_dir / "templates" / template_name).read_text(encoding="utf-8")
-    for key, value in replacements.items():
-        text = text.replace(key, value)
-    leftover = re.findall(r"@@[A-Z_]+@@", text)
-    if leftover:
-        raise SystemExit(f"unresolved template tokens in {template_name}: {sorted(set(leftover))}")
-    return text
-
-
-subs = {
-    "@@VERSION@@": version,
-    "@@AGENTS_COUNT@@": str(agents),
-    "@@SKILLS_COUNT@@": str(skills),
-    "@@WORKFLOW_SKILLS_COUNT@@": str(workflow_skills),
-    "@@SLASH_SKILLS_COUNT@@": str(slash_skills),
-    "@@DESCRIPTION@@": DESCRIPTION,
-    "@@DESCRIPTION_RU@@": DESCRIPTION_RU,
-    "@@SLASH_SKILLS_TABLE@@": slash_skill_table("| Skill | Purpose |\n|---|---|"),
-    "@@SLASH_SKILLS_TABLE_RU@@": slash_skill_table("| Скилл | Назначение |\n|---|---|"),
-}
-
-# plugin pages (EN + RU) with a machine-checkable counters line each
-(plugin_dir / "README.md").write_text(
-    render("plugin-README.md", subs), encoding="utf-8")
-(plugin_dir / "README.ru.md").write_text(
-    render("plugin-README.ru.md", subs), encoding="utf-8")
-# marketplace root README (EN)
-(out / "README.md").write_text(
-    render("marketplace-README.md", subs), encoding="utf-8")
-PY
-
-  log "gcw plugin: version=$VERSION agents=$AGENTS_COUNT skills=$SKILLS_COUNT (slash skills: $PROMPT_SKILLS_COUNT)"
+  # The engine module does the whole tree build and prints the same log
+  # lines this script printed before the S2a-v1 refactor (the tests pin
+  # them). PYTHONPATH carries the REPO_ROOT this script belongs to — in the
+  # tests that is the fixture canon root, in the repo the real engine.
+  PYTHONPATH="$REPO_ROOT${PYTHONPATH:+:$PYTHONPATH}" \
+    python3 -m installer.vscode_plugin_build build --src "$SRC" --out "$out" --int-dir "$INT_DIR"
 }
 
 if [ "$CHECK" = 1 ]; then
@@ -493,6 +174,7 @@ if [ "$CHECK" = 1 ]; then
     die "dist/ is stale or drifted — run: make build-vscode-plugin"
   fi
 else
+  # The module prints the same "dist ready: …" line the script printed
+  # before the refactor — no double logging here.
   do_build "$OUT"
-  log "dist ready: $OUT"
 fi

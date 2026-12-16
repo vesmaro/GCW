@@ -1,0 +1,66 @@
+{
+  "name": "gcw-core",
+  "displayName": "🧭 GCW Core (Base Unit)",
+  "description": "GCW · Base unit of the org structure v2 (ratified by the architectural committee 2026-12-10, ADR 0040): canon layer (canon registry + instructions), shared multi-consumer skills, sync/drift mechanics, tool/model catalogs, navigation and transport. Every installation resolves gcw-core first (rule R1); departments declare it as a structural dependency from ORG-S3. This manifest declares ownership and composition only — no files move: canon and catalogs stay at their repo locations, shared skills stay in skills-canonical/ (dual-run surfaces held byte-identical by the parity gates until Ф4).",
+  "version": "0.1.0",
+  "author": "GCW",
+  "type": "department",
+  "skills": [
+    "a11y-audit",
+    "clarifying-questions",
+    "clean-architecture-rules",
+    "competency-matrix",
+    "diagram-authoring",
+    "docs-style-guide",
+    "feedback-report",
+    "frontend-designer",
+    "gcw-scope-discipline",
+    "gcw-senior-charter",
+    "gcw-team-directory",
+    "gcw-tool-profiles",
+    "git-workflow-detailed",
+    "markdown-authoring",
+    "model-routing",
+    "observability-correlation",
+    "self-verify-before-report",
+    "shadow-sync",
+    "silent-failure-hunt",
+    "spec-mining",
+    "team-workflow-protocol"
+  ],
+  "agents": [],
+  "prompts": [],
+  "includes": [],
+  "dependencies": [],
+  "recommends": [],
+  "canon": {
+    "registry": "canon/registry.md",
+    "registry_digest_pin": "canon/manifest.json",
+    "instructions": "instructions/",
+    "instructions_mirror": ".github/instructions/",
+    "agents_managed_block": "AGENTS.md (managed block mechanics)",
+    "note": "Cascade canon (CR-052/053/054/056, always-on) is core class K.1 by membership — it lives inside canon/registry.md; no separate file is declared. Paths are references, not copies: canon is edited only through the CR-045 pipeline."
+  },
+  "skills_pending_canonization": [
+    "discovery-interview",
+    "stack-profile",
+    "webapp-testing"
+  ],
+  "skills_pending_canonization_reason": "Asset-bearing skills (files next to SKILL.md). The flat skills-canonical/ form carries the SKILL.md text only, and the engine index refuses a flat carrier next to directory carriers of one name (NAME-DUP, VG-04) — canonizing them needs a ratified directory-form canonical. Until then their legs and hub copy are held byte-identical by scripts/check_catalog.py (leg 2d, directory granularity).",
+  "skills_legacy_single_consumer": [
+    { "skill": "user-profile", "owner": "gcw-product" },
+    { "skill": "response-style-examples", "owner": "gcw-concierge" },
+    { "skill": "terminal-safety-examples", "owner": "gcw-concierge" },
+    { "skill": "project-management", "owner": "gcw-engineering" },
+    { "skill": "release-notes", "owner": "gcw-gitops" }
+  ],
+  "catalogs": [
+    "tool-profiles.yaml",
+    "models.yaml"
+  ],
+  "navigation": {
+    "team_directory": "skill:gcw-team-directory",
+    "canon_map": "planned — generated into docs/, gitignored (ORG-S2+); not a member file yet",
+    "a2a_cards": "docs/a2a/agents/"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "gcw-security-pack",
+  "displayName": "🛡️ Security Pack (bundle)",
+  "description": "GCW · Mission bundle: audit and protection of the delivery - security, ops, code review. Core gcw-core arrives via the R1 closure; the README documents the K2 call-target pair lost by a standalone install.",
+  "version": "0.1.0",
+  "author": "GCW",
+  "type": "bundle",
+  "includes": [
+    "gcw-security",
+    "gcw-ops",
+    "gcw-code-review"
+  ],
+  "skills": [],
+  "agents": []
+}

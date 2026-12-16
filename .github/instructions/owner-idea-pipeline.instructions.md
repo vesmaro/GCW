@@ -50,6 +50,16 @@ differ):
 | Approved for immediate work | `open` (with AC + specialist) |
 | Explicitly rejected / parked | `backlog` with a `gated/parked` note — not silently dropped |
 
+**Pool disposition (canon CR-071).** An owner idea that falls outside the
+project charter's boundaries or is deferred for any reason lands in the
+project's proposal registry `docs/proposals-<slug>.md` (id
+`<PROJECT>/P<n>`, canon CR-071): the tracker entry stays in `backlog` with
+the mark «gated/parked → `<pool-ID>`» in its notes; a rejected idea moves
+to `dropped` with the reason recorded in the registry's outcome journal;
+the owner's priority voice is the floor «средний» — triage may raise it,
+never lower it. Raw ideas WITHOUT a boundary conflict follow the ordinary
+CR-015 flow — the pool references, never duplicates.
+
 ## Why
 
 The kanban is the owner's primary interface to the team's obligations. If

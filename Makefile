@@ -1,4 +1,4 @@
-.PHONY: help list list-installed install-all uninstall-all install-skills install-agents install-instructions install-skill uninstall-skill install-agent uninstall-agent install-plugin uninstall-plugin interactive lint lint-docs audit-markdown health-check agent-test update test install-deps artifacts-dir verify-log test-log sync-check cleanup-extensions release-preflight model-manager sync-shared-skills registry docs-regen docs-check install-zcode uninstall-zcode list-zcode verify-zcode pi-build pi-install pi-link pi-uninstall pi-list pi-verify pi-clean pi-render-check hermes-status build-vscode-plugin verify-vscode-plugin vscode-plugin-rules-probe pi-connect-project verify-gates lock-fresh diff-gate public-plan public-sync public-publish public-disable public-check
+.PHONY: help list list-installed install-all uninstall-all install-skills install-agents install-instructions install-skill uninstall-skill install-agent uninstall-agent install-plugin uninstall-plugin interactive lint lint-docs audit-markdown health-check agent-test update test install-deps artifacts-dir verify-log test-log sync-check cleanup-extensions release-preflight model-manager sync-shared-skills registry docs-regen docs-check install-zcode uninstall-zcode list-zcode verify-zcode pi-build pi-install pi-link pi-uninstall pi-list pi-verify pi-clean pi-render-check hermes-status build-vscode-plugin verify-vscode-plugin vscode-plugin-rules-probe pi-connect-project verify-gates lock-fresh diff-gate public-plan public-sync public-publish public-disable public-check cascade-gate roadmap-freshness catalog-gate
 
 PY  := python3
 PIP := $(PY) -m pip
@@ -66,10 +66,13 @@ help:
 	@echo "  make lint               - quick syntax check for scripts"
 	@echo "  make lint-docs          - check Markdown files for common issues"
 	@echo "  make audit-markdown     - authoritative markdown audit (CRITICAL/HIGH/MEDIUM)"
-	@echo "  make verify             - verify repo integrity (manifests, skills, agents, links, lock freshness, hub-copy parity, public-readiness blocklist)"
+	@echo "  make verify             - verify repo integrity (manifests, skills, agents, links, lock freshness, hub-copy parity, skill catalog gate, public-readiness blocklist)"
+	@echo "  make roadmap-freshness  - PLN roadmap/projects freshness gate ([ORG-v2]/S1); FRESHNESS_ARGS='--since YYYY-MM-DD' binds the wave bound"
+	@echo "  make catalog-gate       - skill catalog gate ([ORG-v2]/S2): canonical<->sync map, unmanaged-leg parity, docs registry, shipped-surface hygiene (also a hard step of make verify)"
 	@echo "  make health-check       - check installed agents for canonical VS Code tool names"
 	@echo "  make agent-test         - full mechanical test: instructions + agents + skills + verify"
 	@echo "  make test               - run pytest test suite (auto-installs deps if missing)"
+	@echo "  make cascade-gate       - run the four cascade test modules sequentially (CR-054/CR-056-era cascade-modules runner; not a VG gate, not wired into verify/test)"
 	@echo "  make verify-log         - run verify and save log to artifacts/verify.txt"
 	@echo "  make test-log           - run tests and save log to artifacts/test.txt"
 	@echo "  make install-deps       - install dev dependencies (pytest, jsonschema)"
@@ -250,9 +253,11 @@ hermes-status:
 # integrations/vscode-plugin/dist/ (gitignored): plugins/gcw + .github/plugin/
 # marketplace index, Claude Code spec manifests. Agents are translated by the
 # engine translator (model_tier→model, tool_profile→tools) and then made
-# portable by the policy in validate.py (GCW-internal keys dropped, non-portable
-# model pins dropped in the public build; GCW_PLUGIN_KEEP_MODELS=1 = private
-# build); version tracks the latest released CHANGELOG version.
+# portable by the policies in the engine module installer/vscode_plugin_build.py
+# (GCW-internal keys dropped, every
+# `model:` pin dropped — the user picks the model in the UI; the `tools:` list
+# rewritten through the GCW→VS Code tool map; delegation bodies get the VS
+# Code adapter note); version tracks the latest released CHANGELOG version.
 # verify = --check freshness + validate.py.
 
 build-vscode-plugin:
@@ -316,6 +321,12 @@ verify:
 	@$(PY) scripts/gen_agent_docs.py --check
 	@echo "Checking same-name skill copy parity (issue #97)..."
 	@$(PY) scripts/check_skill_parity.py --quiet
+	@echo "Checking catalog gate ([ORG-v2]/S2: canonical<->sync map, unmanaged-leg parity, docs registry, shipped surfaces)..."
+	@$(PY) scripts/check_catalog.py
+	@echo "Checking plugin manifest schema gate ([ORG-v2]/S3: type enum, includes-only-bundle, dangling deps, includes∩dependencies; [ORG-v2]/S4: department->gcw-core rule R1)..."
+	@$(PY) scripts/validate_plugin_manifests.py
+	@echo "Checking bundle link matrix ([ORG-v2]/S4: generated from manifests + agent bodies, never hand-maintained)..."
+	@$(PY) scripts/generate_bundle_matrix.py --check
 	@echo "Checking hub sections carrier parity (carrier -> hub drift)..."
 	@$(PY) scripts/build_hub_sections.py --check
 	@echo "Checking memory handoff (canon-free repo, pack atom namespace clean)..."
@@ -326,6 +337,41 @@ verify:
 	@$(PY) scripts/public_readiness_gate.py
 	@echo "Checking public-surface classification (ADR 0037)..."
 	@$(PY) scripts/public_mirror.py check
+	@echo "Checking roadmap/projects freshness (PLN, ADR 0040; HARD since the PLN materialization wave — precedent ORG-S2 catalog-gate)..."
+	$(PY) scripts/roadmap_freshness.py $(FRESHNESS_ARGS)
+
+# Strict entry to the PLN roadmap/projects freshness gate ([ORG-v2]/S1):
+# the TL runs this with --since <wave-bound> at a wave gate. Inside
+# `verify` the same script runs HARD (blocking, exit 1 on FAIL) since
+# the PLN materialization wave (precedent: the ORG-S2 catalog-gate flip).
+roadmap-freshness:
+	$(PY) scripts/roadmap_freshness.py $(FRESHNESS_ARGS)
+
+# Skill catalog gate ([ORG-v2]/S2, archcommittee contract 2026-12-10 SS3.2):
+# canonical<->sync map, unmanaged-leg parity, docs registry<->catalog and
+# shipped-surface hygiene. HARD inside `verify`; this is the strict single
+# run (exit 0 green / 1 FAIL / 2 usage or configuration error).
+catalog-gate:
+	$(PY) scripts/check_catalog.py
+
+# Plugin manifest schema gate ([ORG-v2]/S3, archcommittee contract
+# 2026-12-10 §3.2/§4 ORG-S3): every plugins/*/plugin.json against
+# schemas/plugin-json.schema.json plus the cross-file rules JSON Schema
+# cannot express (dangling dependencies, includes ∩ dependencies,
+# self-reference). The cascade manifest (deps -> code-review + security)
+# is the first live case. HARD inside `verify`; strict single run
+# (exit 0 green / 1 FAIL / 2 usage or configuration error).
+schema-gate:
+	$(PY) scripts/validate_plugin_manifests.py
+
+# Bundle link matrix generator ([ORG-v2]/S4, archcommittee contract
+# 2026-12-10 §3.2/§4 ORG-S4): the structural/operational edge matrix from
+# plugins/*/plugin.json + agents/*.agent.md into docs/en/registry/
+# bundle-matrix.{json,md}. Generated, never hand-maintained (ADR 0040);
+# the --check drift leg is HARD inside `verify`. Operational edges are
+# advisory forever (rule R2) — the matrix never becomes hard dependencies.
+bundle-matrix:
+	$(PY) scripts/generate_bundle_matrix.py
 
 health-check:
 	$(PY) scripts/manage_customizations.py health-check
@@ -342,6 +388,14 @@ test:
 		echo ""; \
 	}
 	$(PY) -m pytest tests/ -v
+
+# Cascade test-modules runner (CR-054/CR-056 era; TL ruling 2026-12-04,
+# supersedes the step-1 withdrawal recorded in ADR 0036): the four cascade
+# test modules, sequentially (pytest's own default order — no parallelism),
+# exit code propagated. Standalone runner — never referenced from
+# verify/test; not a VG gate.
+cascade-gate:
+	$(PY) -m pytest tests/test_cascade_ledger.py tests/test_cascade_runs.py tests/test_cascade_contracts.py tests/test_cascade_roles.py
 
 verify-log: artifacts-dir
 	@$(MAKE) verify 2>&1 | tee $(ARTIFACTS_DIR)/verify.txt
@@ -402,7 +456,8 @@ docs-regen:
 	@python3 scripts/gen_registry.py
 	@python3 scripts/gen_profile_matrix.py
 	@python3 scripts/gen_agent_docs.py
-	@echo "✅ Regenerated: registry, tool-profile-agent-matrix, per-agent docs (EN+RU)."
+	@python3 scripts/generate_bundle_matrix.py
+	@echo "✅ Regenerated: registry, tool-profile-agent-matrix, per-agent docs (EN+RU), bundle link matrix."
 
 docs-check:
 	@echo "Checking generated docs drift..."

@@ -53,9 +53,10 @@
 - [`evidence-standard`](../../../../plugins/gcw-troubleshoot/skills/evidence-standard/SKILL.md) — Evidence quality contract for troubleshooting claims.
 - [`arbitration-protocol`](../../../../plugins/gcw-troubleshoot/skills/arbitration-protocol/SKILL.md) — Compare competing hypotheses and choose primary root cause safely.
 - [`debug-report-contract`](../../../../plugins/gcw-troubleshoot/skills/debug-report-contract/SKILL.md) — Dual-report schema: concise user summary + compact handoff report.
-- [`observability-correlation`](../../../../plugins/gcw-ops/skills/observability-correlation/SKILL.md) — Correlate logs/traces/metrics with bug hypotheses without over-claiming causality.
+- [`observability-correlation`](../../../../skills-canonical/observability-correlation.SKILL.md) — Correlate logs/traces/metrics with bug hypotheses without over-claiming causality.
 - [`escalation-routing`](../../../../plugins/gcw-troubleshoot/skills/escalation-routing/SKILL.md) — Decide whether to recommend delegation and which agent should execute remediation.
 - [`ts-handoff-format`](../../../../plugins/gcw-troubleshoot/skills/ts-handoff-format/SKILL.md) — Consolidates verified troubleshooting evidence into two reports: short user brief + compact handoff report for downstream agent execution.
+- [`silent-failure-hunt`](../../../../skills-canonical/silent-failure-hunt.SKILL.md) — Ревью-пасс «охота на проглоченные ошибки» — 5 классов тихих отказов (пустые catch, слабое логирование, маскирующие фоллбэки, потеря ошибок при распространении, отсутствующие таймауты/rollback/subprocess). Двухрежимная — Grep-тул для quality-лега (без Bash) и rg-формы для Troubleshooter. Находки по findings-schema; классы 1/3/5 на критичных узлах = блок мерджа до фиксации или issue (CR-019). Исполняют cr-specialist-reviewer (quality) и Troubleshooter — процедура, не агент.
 - [`model-routing`](../../../../skills-canonical/model-routing.SKILL.md) — Tier-based model routing for GCW plugins. See models.yaml + skill model-tier-resolver.
 - [`competency-matrix`](../../../../skills-canonical/competency-matrix.SKILL.md) — Two-dimensional competency matrix — decision level (strategic / tactical / operational / analysis) × role type (lead / architect / specialist / worker / analyst / manager / dispatcher). Navigation map for "who to consult on what" — enables dynamic routing without fixed hierarchies.
 - [`team-workflow-protocol`](../../../../skills-canonical/team-workflow-protocol.SKILL.md) — Dynamic team workflow — entry-point selection, PM↔Tech Lead pairing, iterative loops, consultation patterns, mandatory handoffs. Operationalises the competency-matrix skill into concrete routing rules. Replaces fixed pipelines with task-adaptive orchestration.
@@ -102,6 +103,8 @@ If the task involves:
 
 1. **Init**: recall context via `vesma_recall_context`, parse scope, collect symptom and impact.
 2. **Hypothesis set**: dispatch `ts-hypothesis-generator`; require falsifiable criteria.
+   For "action failed / data lost, no errors in logs" symptoms, run the
+   `silent-failure-hunt` pass first — its classes become swallowed-failure hypotheses.
 3. **Parallel checks**:
   - `ts-hypothesis-verifier` per hypothesis (cheap model, strict scope)
   - `ts-repro-tester` for repro/test confirmation

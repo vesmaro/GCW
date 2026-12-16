@@ -124,6 +124,7 @@ tasks:
     where:
     size: XS | S | M | L
     priority: P0 | P1 | P2 | P3
+    plan_ref: <PROJECT>/[E<n>/]F<n>/S<n> | null   # required at create (non-candidates) and close; null only for deviation candidates
     depends_on: [<id>, ...]
     status: backlog | in_progress | blocked | done | dropped
     blocked_by: <id>          # only when status == blocked
@@ -140,7 +141,12 @@ separate fields. `out_of_scope` is required when the boundary is
 non-obvious; `references` is an optional normalized list of issue ids /
 vesma ids / file paths the executor must read; `where` is optional
 (working location for cross-repo tasks; default = the project repo
-root).
+root). `plan_ref` binds the task to a roadmap slice
+(`<PROJECT>/[E<n>/]F<n>/S<n>`) and is REQUIRED at close (canon CR-065):
+`close` refuses a task whose `plan_ref` is missing (`plan_ref required`)
+or resolves to no roadmap row / a rejected ✖ slice (`dangling
+plan_ref: <id>` — the same dangling family as `depends_on`); nullable
+only for deviation candidates (`[заявка D<n>]`).
 
 `<project-slug>` is derived from the workspace folder name; if the
 workspace is unknown, use `default`.
@@ -159,7 +165,12 @@ non-XS task; XS may collapse why + out_of_scope into one line); exactly
 one owner slug; size/priority from the enums; `depends_on` /
 `blocked_by` reference existing IDs only (a dangling reference is a
 defect — refused, same class as the repo verifier's dead-reference
-check, issue #50); one language per task, no mixed. A task failing the
+check, issue #50); `plan_ref`: in a project with a ratified roadmap,
+creating a non-candidate task without a valid one is refused
+(`plan_ref required`, mirroring the close rule — canon CR-065); when
+set, it resolves to a roadmap slice row of an active project registry
+entry (dangling refused, same class); one language per task, no mixed.
+A task failing the
 standard is rejected with the violated rule named, not silently stored.
 Refuses duplicate IDs. Primary: `vesma_add` with the tag set above.
 Fallback: append to `tasks.yaml`.
@@ -180,7 +191,10 @@ a line to `history.log`: `<timestamp> <id> <field> <old> -> <new>`.
 
 Set `status: done`. Primary: `vesma_workflow(action="set", to="done")`.
 Fallback: edit `tasks.yaml`. Records `updated_at`. Optionally unblocks
-dependents.
+dependents. In a project with a ratified roadmap, refuses a task whose
+`plan_ref` is missing or dangling — errors `plan_ref required` /
+`dangling plan_ref: <id>` (canon CR-065); a valid closure triggers the
+roadmap recount (slice row → phase/epic roll-up → delta-log line).
 
 ### drop
 

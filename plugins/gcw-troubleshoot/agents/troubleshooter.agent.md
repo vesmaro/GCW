@@ -42,6 +42,8 @@ If the task involves:
 
 1. **Init**: recall context via `vesma_recall_context`, parse scope, collect symptom and impact.
 2. **Hypothesis set**: dispatch `ts-hypothesis-generator`; require falsifiable criteria.
+   For "action failed / data lost, no errors in logs" symptoms, run the
+   `silent-failure-hunt` pass first — its classes become swallowed-failure hypotheses.
 3. **Parallel checks**:
   - `ts-hypothesis-verifier` per hypothesis (cheap model, strict scope)
   - `ts-repro-tester` for repro/test confirmation

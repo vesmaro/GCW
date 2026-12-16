@@ -4,8 +4,13 @@
   "description": "GCW · Multi-pass code review with specialist reviewer (security/architecture/quality/performance/test via aspect-routing), critic loop and optional refactor pipeline.",
   "version": "0.4.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "code-review-core",
+    "silent-failure-hunt",
     "findings-schema",
     "clean-architecture-rules",
     "stack-profile",

@@ -237,7 +237,14 @@ def test_copy_prompt_identical_content_keeps_mtime(module, temp_repo, tmp_path):
     assert _mtime(dst) == PINNED_MTIME
 
 
-def test_install_plugin_copies_prompts_and_uninstall_removes_them(module, temp_repo, tmp_path):
+def test_install_plugin_copies_prompts_and_uninstall_removes_them(module, temp_repo, tmp_path, monkeypatch):
+    # cwd-independence (2026-12-05, found cutting v0.49.0): install_plugin
+    # resolves the bare name "scratch" against the INVOKING cwd first
+    # (_get_plugin_path), so any untracked directory named scratch/ at the
+    # desk (foreign session WIP) shadowed the fixture's plugins/scratch and
+    # failed the suite. Pin cwd to the pytest tmp dir — PLUGINS_DIR is
+    # already monkeypatched absolute by the temp_repo fixture.
+    monkeypatch.chdir(tmp_path)
     plugin_dir = temp_repo["scratch"]
     prompts_dir = plugin_dir / "prompts"
     prompts_dir.mkdir(parents=True, exist_ok=True)

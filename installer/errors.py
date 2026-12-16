@@ -61,6 +61,18 @@ SHELF_STALE = "SHELF-STALE"
 # (plugin-skills attachment class), NOT an ownership violation; distinct
 # from CONSUMED-DRIFT (bookkeeping) and OWNERSHIP-CONFLICT (Г-1).
 RENDER_DRIFT = "RENDER-DRIFT"
+# ── vscode-plugin engine profile (S2a-v1, 2026-12-04) ───────────────────────
+# The marketplace surface (build → publish → consume) has its own refusal
+# class per stage: the build/validator refusal, the git publish failure
+# (unreachable remote, denied push, moved remote), a foreign
+# or diverged consumer state (clone origin mismatch, local commits,
+# diverged registration entry), and a fail-closed unreadable/unexpected
+# shared JSON file (settings.json / installed.json — never rewritten
+# blindly).
+VSP_BUILD = "VSP-BUILD"
+VSP_PUBLISH = "VSP-PUBLISH"
+VSP_CONSUMER = "VSP-CONSUMER"
+VSP_REGISTRY = "VSP-REGISTRY"
 # P3-3 (review 2026-11-24): the Г-1 refusal message carries an explicit
 # resolution hint — the most common cause is post-self-heal ownership
 # (pi owns the name after a zcode uninstall; the re-installing profile
@@ -71,6 +83,12 @@ G1_RESOLUTION_HINT = (
     "component) to reclaim the name, or align the bytes so the run "
     "degrades to the foreign-equal no-op skip"
 )
+# ── [ORG-v2] install rules (S4, ADR 0040 / archcom contract §3.2) ───────────
+# R3: uninstalling a structurally depended-upon plugin while dependents
+# live = REFUSED with per-consumer enumeration; the closure counts the
+# INSTALLED lock set, never the fresh tree; the full teardown seed 'all'
+# stays legal (installer/uninstall.py).
+R3_DEPENDENTS = "R3-DEPENDENTS"
 
 
 class InstallerError(Exception):

@@ -512,6 +512,7 @@ def install_from_release(
     `release: <tag>` and `repo_sha: manifest.repo_commit` land in the
     lock; per-component cache provenance is `release:<tag>`."""
     from installer.engine import Engine
+    from installer.bundle_matrix import load_repo_matrix
     from installer.resolver import resolve
 
     state_cache = Cache(engine.state_root)
@@ -525,6 +526,9 @@ def install_from_release(
         result = resolve(
             index, seed, channel_spec=f"release@{tag}",
             with_related=with_related, source_root=staging,
+            # R2 ([ORG-v2]/S4): the matrix rides the epoch's own bytes when
+            # the release tree carries it; absent = the honest fail-open note.
+            matrix=load_repo_matrix(staging),
         )
         match_manifest(prepared.manifest, index, result.plan, tag=tag)
         staging_engine = Engine(

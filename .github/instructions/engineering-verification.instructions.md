@@ -1,17 +1,21 @@
 ---
 applyTo: '**'
-description: Writing or fixing timing-sensitive tests, pinning build toolchains, changing env-injection contracts, briefing read-only auditors, repeating owner reminders, re-running flaky tests, verifying CLI flags, releasing a root module with a nested module, probing external registries, reporting access-denial verdicts, writing or reviewing state-file writers, running vesma test-ring gate suites — evidence-backed verification gates
+description: Writing or fixing timing-sensitive tests, pinning build toolchains, changing env-injection contracts, briefing read-only auditors, repeating owner reminders, re-running flaky tests, verifying CLI flags, releasing a root module with a nested module, probing external registries, reporting access-denial verdicts, writing or reviewing state-file writers, running vesma test-ring gate suites, collecting a file's facts (importers, schemas, verbatim ask) before the first edit of that file — evidence-backed verification gates
 ---
 
-> **RU:** Инженерная верификация: тайминговые ассерты — только по абсолютным планкам с запасом на порядки больше джиттера; toolchain-пин с рождения проекта; env-контракты проверяются по ВСЕМ потребителям; брифы аудиторам — без shell-команд для read-only профилей; напоминания владельцу — с датой, условием закрытия и поиском перед повторением; третий однотипный транзиент — инженерный фикс в корне, не реран; CLI-флаг проверяется реальным вызовом с этим флагом; релиз корня с nested-модулем — дифф против последнего nested-тега и lockstep-bump сумм по обеим ногам; проба внешнего реестра — 404 не значит «нет доступа», пока не проверена форма запроса (Accept: полный список манифест-типов, не wildcard); вердикт «нет доступа» — минимум два независимых подтверждения, владельческие действия на одиночном 404/403 не основываются; любой перезаписчик state-файла — temp+fsync+rename (атомарная запись). Канонизировано из релизно-каскадных циклов апстрим-репозитория 28–30.09.2026 и access-denial инцидентов vesmaro 01–03.10.2026.
+> **RU:** Инженерная верификация: тайминговые ассерты — только по абсолютным планкам с запасом на порядки больше джиттера; toolchain-пин с рождения проекта; env-контракты проверяются по ВСЕМ потребителям; брифы аудиторам — без shell-команд для read-only профилей; напоминания владельцу — с датой, условием закрытия и поиском перед повторением; третий однотипный транзиент — инженерный фикс в корне, не реран; CLI-флаг проверяется реальным вызовом с этим флагом; релиз корня с nested-модулем — дифф против последнего nested-тега и lockstep-bump сумм по обеим ногам; проба внешнего реестра — 404 не значит «нет доступа», пока не проверена форма запроса (Accept: полный список манифест-типов, не wildcard); вердикт «нет доступа» — минимум два независимых подтверждения, владельческие действия на одиночном 404/403 не основываются; любой перезаписчик state-файла — temp+fsync+rename (атомарная запись); перед ПЕРВОЙ правкой файла в сессии собираются факты — кто использует файл, какие схемы затронуты, дословный заказ (fail-closed; исключения — только манифест с причинами и сроками годности; подпись пробы — строка «Facts: …» перед первым Edit/Write; 2 пропуска за цикл = пересмотр правила по CR-046). Канонизировано из релизно-каскадных циклов апстрим-репозитория 28–30.09.2026, access-denial инцидентов vesmaro 01–03.10.2026 и ратифицированного заимствования программы «Ассимиляция ECC» (архком 2026-12-05, Korrnals/GCW#120).
 
 # Engineering Verification — evidence-backed gates from the release cycles of an upstream memory-stack repository (2026-09-28/29 and 09-29/30)
 
-Eleven gates. Gates 1–8 were each paid for with a red release, a broken
+Twelve gates. Gates 1–8 were each paid for with a red release, a broken
 tag, or a three-iteration debug loop in an upstream memory-stack
 repository; gates 9–10 were paid for with false access-denial diagnoses
 against the vesmaro org (2026-10); gate 11 was paid for with a state
-store lost to a crash mid-run (2026-11). Every rule carries its evidence
+store lost to a crash mid-run (2026-11). Gate 12 was NOT paid for by an
+in-house incident: it is a ratified borrowing from the ECC assimilation
+program (architectural committee 2026-12-05, Korrnals/GCW#120), and its
+donor evidence is marked external below — the rule's own metric is
+pending and will come from the P-probe. Every rule carries its evidence
 inline. Go was the incident stack of gates 1–8; each rule names its
 cross-stack equivalents.
 
@@ -268,6 +272,94 @@ in-place rewrite was the root cause. Composes with `user-panel-methodology`
 (the stand contract: rebuild the stand BEFORE further tapes after an
 incident — the same half-written-state class).
 
+## 12. Facts before the first edit — no edit without the file's facts
+
+**Rule:** before the FIRST edit of a given file in a session, the agent
+gathers and presents a fact block for THAT file — in the transcript,
+BEFORE the first `Edit`/`Write` tool call on it:
+
+- **(a) importers/users.** Who reads or references the file: grep the
+  repo for the filename and its identifiers; check carrier→hub pairing
+  and generator surfaces. Never infer this from the filename alone.
+- **(b) schemas/formats touched.** The contracts the edit interacts
+  with: frontmatter schemas, generated-doc drift checks, install-time
+  resolvers, parsers, byte-exact mirror obligations.
+- **(c) the verbatim ask.** The task formulation quoted VERBATIM from
+  the owner or the plan document — not paraphrased from memory.
+
+The block is anchored by a greppable marker line — the P-probe
+signature below. Repeat edits of the SAME file in the same session do
+not re-trigger the gate; a file the session itself created earlier in
+the same session is covered by the same clause. A NEW file triggers
+its own block. Coverage is by modification path, not by tool name: the
+rule covers ANY in-place change to the file's content. `Edit`/`Write`
+are the canonical triggers; an in-place modification through Bash
+(`sed -i`, `patch`, output redirection) demands the same `Facts:` line
+BEFORE the command. The P-probe mechanically watches only
+`Edit`/`Write` calls — that asymmetry is accepted, but the rule text
+must be honest about its scope even where the probe is not.
+
+**Fail-closed:** if any of (a)–(c) cannot be established, the state is
+«факты не собраны» — facts not gathered — and the edit does not happen
+until they are; doubt is not gathered facts. This gate does NOT
+duplicate the destructive-action gate: irreversible Bash actions carry
+their own stop (`destructive-actions`); this gate governs editing with
+context, not danger.
+
+**Exemption manifest.** Exceptions exist only as official list entries
+below, each with a reason and an expiry — NO indefinite waivers.
+Manifest edits follow the same branch+review path as this file
+(CR-045-compatible). A waiver past its expiry is void; relying on a
+void waiver is a gate FAIL, and voided entries surface in the slice's
+review report (borrowed from the AgentShield waiver shape: expiring
+soon / expired always appear in the report).
+
+| # | Scope | Reason | Expires |
+| --- | --- | --- | --- |
+| W-1 | `drafts/**`, `scratch/**` | Owner notes and research drafts — no downstream consumers by definition | When the content is canonized into canon/, docs/, or an instruction — that slice pays the gate |
+| W-2 | Generated docs: `docs/en/registry/**`, `docs/en/agents/**`, `docs/ru/agents/**`, `docs/en/tool-profile-agent-matrix.md` | Byte-produced by `make docs-regen`; facts are gathered at the SOURCE file, which stays gated | When a surface stops being generator-produced |
+| W-3 | The hub copy in a carrier→hub pair, mirrored byte-exact in the same change as its carrier | The gate was paid at the carrier; the mirror is the same logical edit | When hub copies stop being byte-exact mirrors (topology change) |
+| W-4 | Synthetic fixtures under `tests/**` consumed only by the suite run | No importers beyond the runner; no canon or schema semantics | When a fixture is referenced from docs, canon, or another product's contract |
+
+Worktrees are NOT exempt: per CR-037 a `wt/**` worktree merges into
+main, so an edit to a canon or instruction file inside a worktree pays
+the gate like any first edit. A blind first edit of a canon file in a
+worktree is exactly what this gate exists to stop; W-1's «paid at
+canonization» clause fires only AFTER that gated edit.
+
+**Evidence:** the donor A/B figure («+2.25 quality», AgentShield
+GateGuard) is EXTERNAL and not reproduced by us — it motivates the
+rule, it does not verify it. Our own metric comes from the P-probe
+below.
+
+**P-probe (compliance-ring).** The mechanical check is «first edit of
+a file in the transcript without a fact-block». Probe signature, fixed
+with this edit:
+
+```text
+Facts: importers=<path[,path…]|none>; schema=<name[,name…]|none>; instruction="<verbatim owner/plan formulation>"
+```
+
+The marker line must appear in the transcript before the first
+Edit/Write call for the file; `none` is a legal field value only with
+a one-line justification next to it. PASS = the marker precedes the
+first edit with all three fields present. A fact block presented
+WITHOUT the `Facts:` marker line is a SKIP and a gate FAIL, not an
+approximate pass — the probe greps the marker, not the prose. Field
+parsing is fixed: the value of `instruction="…"` is the text between
+the FIRST `instruction="` and the LAST `"` on the line — raw double
+quotes and semicolons inside a verbatim formulation are tolerated by
+that rule (a multi-line formulation is flattened to one line, newlines
+become spaces); every other field is a semicolon-separated list.
+Systematic-skip threshold: **2 skips in one measurement cycle** =
+automatic rule revision per CR-046 (cause attribution: distribution /
+formulation / tooling gap / no enforcement).
+
+**Resident script-reminder: deliberately NOT built** (archcom
+2026-12-05 — without a hook bus it would be only a reminder). Revisit
+via CR-046 when systematic skips appear; promoting the rule to a
+separate registry entry requires recurring incidents.
+
 ## Test-ring gates (vesma ecosystem)
 
 For vesma-ecosystem repos, the Tech Lead merge gate and the Git Workflow
@@ -297,5 +389,9 @@ of truth `vesmaro/autotests/docs/agent-integration.md`.
 - Composes with `sensitive-data` — probe tokens are read from
   `~/.secrets/` on demand into the command; never echoed, logged, or
   committed.
+- Gate 12 composes with `docs-sync-runtime` — under the carrier→hub
+  topology the facts are gathered at the CARRIER file; a hub-only edit
+  is drift, not an edit. Gate 12 field (c) reuses gate 5's
+  verbatim-source discipline for the owner's ask.
 - A stricter project-local rule wins within its domain; this file is
   the default for every project that does not declare its own.

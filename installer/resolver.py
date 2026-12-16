@@ -17,7 +17,14 @@ Wraps plan.build_plan (the F1 closure/topo core) with the F2 contract:
   hard DEP-UNKNOWN, never a warning);
 - compact listing of what the seed PULLS (contract §4, Ф2): the
   requested refs plus everything the closure dragged in; the full tree
-  is --verbose territory of the caller.
+  is --verbose territory of the caller;
+- R2 degradation report ([ORG-v2] rules R2/R6, ADR 0040): after the
+  closure, the generated bundle link matrix (installer.bundle_matrix,
+  "генерат-подача" — the committed docs/en/registry/bundle-matrix.json,
+  never a hand-maintained file) renders the K1/K2 operational losses BY
+  NAME: recommends not pulled, @GCW call targets not installed. Advisory
+  forever — the report never changes the plan, and operational edges
+  never become hard dependencies.
 
 Determinism: inherited from plan.build_plan — stable Kahn topo order,
 tie-break (kind, id) for components, name for plugins (spec §6.3).
@@ -27,6 +34,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from installer.bundle_matrix import BundleMatrix, DegradationReport, compute_degradation
 from installer.channel import Channel, parse_channel
 from installer.errors import DEP_UNKNOWN, RELEASE_CHANNEL, InstallerError, RefusedError
 from installer.index import SourceIndex
@@ -44,6 +52,9 @@ class ResolveResult:
     pulled: list[str] = field(default_factory=list)  # compact listing beyond requested
     related: list[str] = field(default_factory=list)  # listed only (в.6)
     repo_sha: str = ""  # dev channel: HEAD at resolve time ("" = not a repo)
+    # R2 ([ORG-v2]/S4): advisory degradation report over the generated
+    # matrix; None only when a caller resolves without a matrix at all.
+    degradation: DegradationReport | None = None
 
     def verbose_plan(self) -> list[str]:
         """Full tree for --verbose: one line per step in install order."""
@@ -139,8 +150,13 @@ def resolve(
     channel_spec: str | None = None,
     with_related: bool = False,
     source_root=None,
+    matrix: BundleMatrix | None = None,
 ) -> ResolveResult:
-    """Resolve one seed into a plan + report listings (design §2.1)."""
+    """Resolve one seed into a plan + report listings (design §2.1).
+
+    `matrix` ([ORG-v2]/S4): the generated bundle link matrix; the R2
+    degradation report (K1/K2 losses, advisory) is computed from it AFTER
+    the closure — the plan itself never changes with or without it."""
     channel = parse_channel(channel_spec)
     _channel_epoch_guard(channel, index)
     plan = build_plan(index, seed)
@@ -191,6 +207,7 @@ def resolve(
         pulled=pulled,
         related=related_refs,
         repo_sha=_repo_sha(source_root) if source_root is not None else "",
+        degradation=compute_degradation(matrix, plan, index=index),
     )
 
 
@@ -303,7 +320,7 @@ def _merge_plans(index: SourceIndex, seeds: list[Seed]) -> list[PlanStep]:
                     via[node] = "standalone"
                     reasons[node] = "requested"
                 elif reached_via == "include":
-                    via[node] = f"plugin:{includer}"
+                    via[node] = f"bundle:{includer}"  # [ORG-v2]/S4 enum: bundle attribution
                     reasons[node] = f"includes-of:{includer}"
                 else:
                     via[node] = "standalone"

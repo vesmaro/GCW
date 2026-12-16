@@ -31,17 +31,27 @@ patterns hit one line. A file that does not supply exactly one line per slot
 fails the gate (exit 3). Without the file — a published tree — the gate
 prints one informational line and scans with the generic patterns only.
 
-Intentional mentions of the scanned tree live in its own
-.ci/public-readiness-allowlist.txt; each entry carries a reason. The gate
-FAILS (exit 2) on any blocklist hit outside the allowlist. In --strict mode
-there is no allowlist and the allowlist file itself is scanned like any
-other content: one hit fails the gate.
+Intentional mentions of the scanned tree live in .ci/public-readiness-allowlist.txt;
+each entry carries a reason. The gate FAILS (exit 2) on any blocklist hit
+outside the allowlist. Both modes consume the same reviewed file — the one
+allowlist, one source:
+
+  * default mode trusts the SCANNED tree's own allowlist (a directory scan
+    is governed by the tree it scans; the tracked-tree scan reads this
+    repository's file);
+  * --strict — the mirror — ignores whatever allowlist the scanned tree
+    carries and reads the file from THIS gate's own repository, exactly
+    like the internal blocklist. A published tree therefore cannot weaken
+    the gate by shipping a permissive allowlist of its own: only mentions
+    reviewed in the private repository pass, everything else fails. Where
+    this script itself is published (the mirror clone has no .ci/), the
+    strict scan runs with no allowlist at all and admits nothing.
 
 Usage:
   python3 scripts/public_readiness_gate.py                 # tracked tree of this repository
   python3 scripts/public_readiness_gate.py --list          # show allowed hits
   python3 scripts/public_readiness_gate.py --root <dir>    # any directory tree, by its own allowlist
-  python3 scripts/public_readiness_gate.py --root <dir> --strict   # no allowlist, no exceptions (public mirror)
+  python3 scripts/public_readiness_gate.py --root <dir> --strict   # the private reviewed allowlist only (public mirror)
 Exit codes: 0 clean (allowlisted hits may exist), 2 regressions found,
 3 configuration error.
 """
@@ -57,13 +67,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 ALLOWLIST_REL = Path(".ci") / "public-readiness-allowlist.txt"
-# Lives in the gate's OWN repository, whatever tree is being scanned.
+# Live in the gate's OWN repository, whatever tree is being scanned.
 INTERNAL_BLOCKLIST = REPO / ".ci" / "public-readiness-blocklist.txt"
+PRIVATE_ALLOWLIST = REPO / ALLOWLIST_REL
 GATE_SOURCE = "scripts/public_readiness_gate.py"
 
-# Files that ARE the blocklist or its exceptions — never scanned as content
-# of the tree that carries them. --strict keeps only the first one: the
-# published allowlist is content like everything else.
+# Files that ARE the blocklist or its exceptions — configuration for every
+# mode, never scanned as content of the tree that carries them: their lines
+# quote the very needles the gate matches.
 SKIP_PATHS = {
     GATE_SOURCE,
     ".ci/public-readiness-allowlist.txt",
@@ -210,8 +221,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="scan this directory tree instead of the tracked tree of this "
                              "repository (its own allowlist applies)")
     parser.add_argument("--strict", action="store_true",
-                        help="no allowlist, no skipped allowlist: a single hit fails the gate "
-                             "(used by the public mirror on the exported tree)")
+                        help="honor only the reviewed allowlist of this gate's own repository — "
+                             "never the scanned tree's one (used by the public mirror on the "
+                             "exported tree)")
     return parser.parse_args(argv)
 
 
@@ -221,8 +233,11 @@ def main(argv: list[str] | None = None) -> int:
     if not root.is_dir():
         _config_error(f"gate: --root is not a directory: {args.root}")
     compiled, has_internal = compile_blocklist()
-    allow = [] if args.strict else load_allowlist(root / ALLOWLIST_REL)
-    skip = {GATE_SOURCE} if args.strict else SKIP_PATHS
+    # --strict never trusts the scanned tree's allowlist: only the reviewed
+    # file of this gate's own repository decides (a published tree — where
+    # this script ships without .ci/ — runs with no allowlist at all).
+    allow = load_allowlist(PRIVATE_ALLOWLIST if args.strict else root / ALLOWLIST_REL)
+    skip = SKIP_PATHS
     violations: list[tuple[str, int, str, str, str]] = []  # file, line, cls, desc, text
     allowed_hits: list[tuple[str, int, str, str]] = []
 
@@ -255,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
     if not has_internal:
         print(f"ℹ public-readiness gate: {ALLOWLIST_REL.parent / INTERNAL_BLOCKLIST.name} is "
               "not present in this tree — scanning with the generic patterns only")
-    if (args.list or allowed_hits) and not args.strict:
+    if args.list or allowed_hits:
         for rel, lineno, cls, hit in allowed_hits:
             print(f"  allowed [{cls}] {rel}:{lineno}: {hit[:60]}")
         print(f"allowlisted hits: {len(allowed_hits)} "
@@ -263,13 +278,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.strict:
         if violations:
             print(f"PUBLIC-READINESS GATE (strict): FAIL — {len(violations)} blocklist hit(s) "
-                  "— the published tree admits none:\n")
+                  "outside the reviewed allowlist:\n")
             for rel, lineno, cls, desc, text in violations:
                 print(f"  [{cls}] {desc}\n      {rel}:{lineno}: {text}")
-            print("\nThe published tree carries no allowlist: fix the content in the private "
-                  "repository, or keep it under an excluded path (public-surface.txt).")
+            print("\nThe mirror honors only the private reviewed allowlist: fix the content "
+                  "in the private repository, keep it under an excluded path "
+                  "(public-surface.txt), or — for a deliberate mention only — add an exact "
+                  "entry with a reason to .ci/public-readiness-allowlist.txt.")
             return 2
-        print("✓ public-readiness gate (strict): no blocklist hits")
+        print("✓ public-readiness gate (strict): no blocklist hits outside the reviewed "
+              "allowlist")
         return 0
     if violations:
         print(f"PUBLIC-READINESS GATE: FAIL — {len(violations)} blocklist hit(s) "

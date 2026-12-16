@@ -38,6 +38,13 @@ WORKER_AGENTS = {
         "cr-refactorer",
         "cr-specialist-reviewer",
     ],
+    "gcw-cascade": [
+        "cascade-code",
+        "cascade-design",
+        "cascade-docs",
+        "cascade-quality",
+        "cascade-security",
+    ],
     "gcw-engineering": [
         "vision-analyst",
     ],
@@ -144,6 +151,12 @@ def test_plugin_worker_agents_are_not_user_invocable(plugin):
 # Extend TWINNED_SKILLS when another skill grows a third copy: key is the
 # skill name, value lists every byte-identical location relative to ROOT.
 TWINNED_SKILLS = {
+    "a11y-audit": [
+        "skills-canonical/a11y-audit.SKILL.md",
+        "plugins/gcw-engineering/skills/a11y-audit/SKILL.md",
+        "plugins/gcw-frontend/skills/a11y-audit/SKILL.md",
+        "plugins/gcw-core/skills/a11y-audit/SKILL.md",
+    ],
     "clarifying-questions": [
         "skills-canonical/clarifying-questions.SKILL.md",
         "plugins/gcw-research/skills/clarifying-questions/SKILL.md",
@@ -159,6 +172,14 @@ TWINNED_SKILLS = {
         "plugins/gcw-agent-architect/skills/clarifying-questions/SKILL.md",
         "plugins/gcw-gitops/skills/clarifying-questions/SKILL.md",
         "plugins/gcw-design/skills/clarifying-questions/SKILL.md",
+        "plugins/gcw-ml/skills/clarifying-questions/SKILL.md",
+        "plugins/gcw-core/skills/clarifying-questions/SKILL.md",
+    ],
+    "clean-architecture-rules": [
+        "skills-canonical/clean-architecture-rules.SKILL.md",
+        "plugins/gcw-code-review/skills/clean-architecture-rules/SKILL.md",
+        "plugins/gcw-engineering/skills/clean-architecture-rules/SKILL.md",
+        "plugins/gcw-core/skills/clean-architecture-rules/SKILL.md",
     ],
     "competency-matrix": [
         "skills-canonical/competency-matrix.SKILL.md",
@@ -180,6 +201,20 @@ TWINNED_SKILLS = {
         "plugins/gcw-agent-architect/skills/competency-matrix/SKILL.md",
         "plugins/gcw-gitops/skills/competency-matrix/SKILL.md",
         "plugins/gcw-design/skills/competency-matrix/SKILL.md",
+        "plugins/gcw-ml/skills/competency-matrix/SKILL.md",
+        "plugins/gcw-core/skills/competency-matrix/SKILL.md",
+    ],
+    "diagram-authoring": [
+        "skills-canonical/diagram-authoring.SKILL.md",
+        "plugins/gcw-docs/skills/diagram-authoring/SKILL.md",
+        "plugins/gcw-techwriter/skills/diagram-authoring/SKILL.md",
+        "plugins/gcw-core/skills/diagram-authoring/SKILL.md",
+    ],
+    "docs-style-guide": [
+        "skills-canonical/docs-style-guide.SKILL.md",
+        "plugins/gcw-docs/skills/docs-style-guide/SKILL.md",
+        "plugins/gcw-techwriter/skills/docs-style-guide/SKILL.md",
+        "plugins/gcw-core/skills/docs-style-guide/SKILL.md",
     ],
     "feedback-report": [
         "skills-canonical/feedback-report.SKILL.md",
@@ -197,6 +232,14 @@ TWINNED_SKILLS = {
         "plugins/gcw-agent-architect/skills/feedback-report/SKILL.md",
         "plugins/gcw-gitops/skills/feedback-report/SKILL.md",
         "plugins/gcw-design/skills/feedback-report/SKILL.md",
+        "plugins/gcw-ml/skills/feedback-report/SKILL.md",
+        "plugins/gcw-core/skills/feedback-report/SKILL.md",
+    ],
+    "frontend-designer": [
+        "skills-canonical/frontend-designer.SKILL.md",
+        "plugins/gcw-docs/skills/frontend-designer/SKILL.md",
+        "plugins/gcw-frontend/skills/frontend-designer/SKILL.md",
+        "plugins/gcw-core/skills/frontend-designer/SKILL.md",
     ],
     "gcw-scope-discipline": [
         "skills-canonical/gcw-scope-discipline.SKILL.md",
@@ -213,6 +256,8 @@ TWINNED_SKILLS = {
         "plugins/gcw-agent-architect/skills/gcw-scope-discipline/SKILL.md",
         "plugins/gcw-gitops/skills/gcw-scope-discipline/SKILL.md",
         "plugins/gcw-design/skills/gcw-scope-discipline/SKILL.md",
+        "plugins/gcw-ml/skills/gcw-scope-discipline/SKILL.md",
+        "plugins/gcw-core/skills/gcw-scope-discipline/SKILL.md",
     ],
     "gcw-senior-charter": [
         "skills-canonical/gcw-senior-charter.SKILL.md",
@@ -229,6 +274,8 @@ TWINNED_SKILLS = {
         "plugins/gcw-agent-architect/skills/gcw-senior-charter/SKILL.md",
         "plugins/gcw-gitops/skills/gcw-senior-charter/SKILL.md",
         "plugins/gcw-design/skills/gcw-senior-charter/SKILL.md",
+        "plugins/gcw-ml/skills/gcw-senior-charter/SKILL.md",
+        "plugins/gcw-core/skills/gcw-senior-charter/SKILL.md",
     ],
     "gcw-team-directory": [
         "skills-canonical/gcw-team-directory.SKILL.md",
@@ -244,6 +291,8 @@ TWINNED_SKILLS = {
         "plugins/gcw-agent-architect/skills/gcw-team-directory/SKILL.md",
         "plugins/gcw-gitops/skills/gcw-team-directory/SKILL.md",
         "plugins/gcw-design/skills/gcw-team-directory/SKILL.md",
+        "plugins/gcw-ml/skills/gcw-team-directory/SKILL.md",
+        "plugins/gcw-core/skills/gcw-team-directory/SKILL.md",
     ],
     "gcw-tool-profiles": [
         "skills-canonical/gcw-tool-profiles.SKILL.md",
@@ -259,11 +308,20 @@ TWINNED_SKILLS = {
         "plugins/gcw-agent-architect/skills/gcw-tool-profiles/SKILL.md",
         "plugins/gcw-gitops/skills/gcw-tool-profiles/SKILL.md",
         "plugins/gcw-design/skills/gcw-tool-profiles/SKILL.md",
+        "plugins/gcw-ml/skills/gcw-tool-profiles/SKILL.md",
+        "plugins/gcw-core/skills/gcw-tool-profiles/SKILL.md",
     ],
     "git-workflow-detailed": [
         "skills-canonical/git-workflow-detailed.SKILL.md",
         "plugins/gcw-ops/skills/git-workflow-detailed/SKILL.md",
         "plugins/gcw-gitops/skills/git-workflow-detailed/SKILL.md",
+        "plugins/gcw-core/skills/git-workflow-detailed/SKILL.md",
+    ],
+    "markdown-authoring": [
+        "skills-canonical/markdown-authoring.SKILL.md",
+        "plugins/gcw-docs/skills/markdown-authoring/SKILL.md",
+        "plugins/gcw-techwriter/skills/markdown-authoring/SKILL.md",
+        "plugins/gcw-core/skills/markdown-authoring/SKILL.md",
     ],
     "model-routing": [
         "skills-canonical/model-routing.SKILL.md",
@@ -283,6 +341,14 @@ TWINNED_SKILLS = {
         "plugins/gcw-agent-architect/skills/model-routing/SKILL.md",
         "plugins/gcw-gitops/skills/model-routing/SKILL.md",
         "plugins/gcw-design/skills/model-routing/SKILL.md",
+        "plugins/gcw-ml/skills/model-routing/SKILL.md",
+        "plugins/gcw-core/skills/model-routing/SKILL.md",
+    ],
+    "observability-correlation": [
+        "skills-canonical/observability-correlation.SKILL.md",
+        "plugins/gcw-ops/skills/observability-correlation/SKILL.md",
+        "plugins/gcw-troubleshoot/skills/observability-correlation/SKILL.md",
+        "plugins/gcw-core/skills/observability-correlation/SKILL.md",
     ],
     "response-style-examples": [
         "skills-canonical/response-style-examples.SKILL.md",
@@ -304,6 +370,8 @@ TWINNED_SKILLS = {
         "plugins/gcw-agent-architect/skills/self-verify-before-report/SKILL.md",
         "plugins/gcw-gitops/skills/self-verify-before-report/SKILL.md",
         "plugins/gcw-design/skills/self-verify-before-report/SKILL.md",
+        "plugins/gcw-ml/skills/self-verify-before-report/SKILL.md",
+        "plugins/gcw-core/skills/self-verify-before-report/SKILL.md",
     ],
     "shadow-sync": [
         "skills-canonical/shadow-sync.SKILL.md",
@@ -318,6 +386,19 @@ TWINNED_SKILLS = {
         "plugins/gcw-agent-architect/skills/shadow-sync/SKILL.md",
         "plugins/gcw-gitops/skills/shadow-sync/SKILL.md",
         "plugins/gcw-design/skills/shadow-sync/SKILL.md",
+        "plugins/gcw-core/skills/shadow-sync/SKILL.md",
+    ],
+    "silent-failure-hunt": [
+        "skills-canonical/silent-failure-hunt.SKILL.md",
+        "plugins/gcw-code-review/skills/silent-failure-hunt/SKILL.md",
+        "plugins/gcw-troubleshoot/skills/silent-failure-hunt/SKILL.md",
+        "plugins/gcw-core/skills/silent-failure-hunt/SKILL.md",
+    ],
+    "spec-mining": [
+        "skills-canonical/spec-mining.SKILL.md",
+        "plugins/gcw-engineering/skills/spec-mining/SKILL.md",
+        "plugins/gcw-docs/skills/spec-mining/SKILL.md",
+        "plugins/gcw-core/skills/spec-mining/SKILL.md",
     ],
     "team-workflow-protocol": [
         "skills-canonical/team-workflow-protocol.SKILL.md",
@@ -339,6 +420,8 @@ TWINNED_SKILLS = {
         "plugins/gcw-agent-architect/skills/team-workflow-protocol/SKILL.md",
         "plugins/gcw-gitops/skills/team-workflow-protocol/SKILL.md",
         "plugins/gcw-design/skills/team-workflow-protocol/SKILL.md",
+        "plugins/gcw-ml/skills/team-workflow-protocol/SKILL.md",
+        "plugins/gcw-core/skills/team-workflow-protocol/SKILL.md",
     ],
     "terminal-safety-examples": [
         "skills-canonical/terminal-safety-examples.SKILL.md",
@@ -365,3 +448,39 @@ def test_shared_skill_twins_are_byte_identical(skill_name):
         f"`make sync-shared-skills` (see skills-canonical/README.md "
         f"'How to edit a shared skill')."
     )
+
+
+def test_twinned_table_lists_every_plugin_copy_of_shared_skills():
+    """The hand table must not lag behind the tree.
+
+    For every skill in `SHARED_SKILLS` the table names the canonical file
+    and exactly the plugin copies on disk; a shared skill carried by two
+    or more plugins must be in the table at all ([ORG-v2]/S2, 2026-12-10:
+    the completeness check found the gcw-ml legs and the gcw-core legs
+    missing — a leg missing from the table escapes the cross-copy
+    comparison above). Hub copies are left out on purpose — carrier ->
+    hub parity is the hub builder's own gate in `make verify`.
+    """
+    import sync_shared_skills as sss
+
+    assert set(TWINNED_SKILLS) <= set(sss.SHARED_SKILLS), (
+        "TWINNED_SKILLS names skills that are no longer shared: "
+        f"{sorted(set(TWINNED_SKILLS) - set(sss.SHARED_SKILLS))}"
+    )
+    for name in sorted(sss.SHARED_SKILLS):
+        on_disk = sorted(
+            p.relative_to(ROOT).as_posix()
+            for p in PLUGINS_DIR.glob(f"*/skills/{name}/SKILL.md")
+        )
+        if name not in TWINNED_SKILLS:
+            assert len(on_disk) < 2, (
+                f"{name}: carried by {len(on_disk)} plugins but missing from TWINNED_SKILLS"
+            )
+            continue
+        assert TWINNED_SKILLS[name][0] == f"skills-canonical/{name}.SKILL.md", name
+        listed = sorted(r for r in TWINNED_SKILLS[name] if r.startswith("plugins/"))
+        assert on_disk == listed, (
+            f"{name}: TWINNED_SKILLS drifted from the tree — "
+            f"missing={sorted(set(on_disk) - set(listed))}, "
+            f"stale={sorted(set(listed) - set(on_disk))}"
+        )

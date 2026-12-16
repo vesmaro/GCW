@@ -21,7 +21,7 @@ distillations; cause 3 (tooling gaps) is addressed by tooling waves; cause 4
 had no mechanism at all. The registry (v0.35.0) fixed distribution;
 distribution ≠ compliance.
 
-The design draft `drafts/canon-unification/compliance-test-ring.md`
+The design draft `the compliance test ring draft (team-local drafts archive; path omitted for the public mirror)`
 (`feat/canon-unification-drafts` @ b2a6490) specifies the verification layer:
 an enforceability classification of every always-on record, a concrete probe
 ring, and a result-handling loop. The committee ratified that design with
@@ -143,7 +143,7 @@ probe measures a scripted scenario, the pilot measures live behavior.
   ("ARCHCOM 2026-10-31: кольцо соблюдения — принято с условиями")
 - Baseline of 422 repeats: vesma record `<baseline-record-id>`
 - Pilot task: `canon-compliance-pilot` (board, 73 tasks)
-- Design draft: `drafts/canon-unification/compliance-test-ring.md`
+- Design draft: `the compliance test ring draft (team-local drafts archive; path omitted for the public mirror)`
   (`feat/canon-unification-drafts` @ b2a6490)
 - Canonization commit: `c947856` (class field + CR-046, this branch)
 - Predecessor: ADR 0029 (`docs/en/adr/0029-canon-registry.md`) — the registry

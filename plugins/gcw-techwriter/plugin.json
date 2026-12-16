@@ -4,6 +4,10 @@
   "description": "GCW · Tech Writer: dev-docs to code, API references (OpenAPI/JSDoc/PyDoc), runbooks, ADRs, task descriptions, changelogs, release notes. Team-facing companion to GCW: Docs Writer.",
   "version": "0.1.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "gcw-senior-charter",
     "gcw-scope-discipline",

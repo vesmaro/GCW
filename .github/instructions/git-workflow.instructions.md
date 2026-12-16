@@ -199,6 +199,33 @@ bound to an engine release) — goes through the Specialist. Other roles
 (including Tech Lead) prepare content and briefs, but never touch version
 numbers, tags, or release artifacts themselves.
 
+**Decision vs execution — the monopoly bounds hands, not decisions (owner
+directive 2026-12-10).** The GWS monopoly is the right of EXECUTION of
+release movements; it is NOT a limit on the Tech Lead's right to DECIDE on
+the GWS surface. A Tech Lead decision about release conduct is
+authoritative for the Git Workflow Specialist: GWS is a subordinate
+specialist who may disagree — the weight of that argumentation is recorded
+in the decision — but the decided course stands, is fixed by the Tech
+Lead, and the Specialist executes it through the release pipeline as any
+other release movement. Reading the monopoly as «a TL decision on the
+release surface is invalid» misreads it (adjudicated precedent: the
+PR #122 «merge only» case — the flaw was the missing consultation with
+the specialist, NOT the decision itself). The consultation duty runs
+alongside (canon CR-060 `consult-before-decide`): before a WEIGHTY
+decision on the GWS surface the Tech Lead consults the Specialist first —
+position-first, argument weight recorded. Decision authority stops at
+owner-only gates: a ratified release policy, a MAJOR bump (CR-009), and
+the Specialist's STOP on a policy-conflicting brief (§ Version authority)
+all still hold.
+
+> **RU:** Монополия GWS — право ИСПОЛНЕНИЯ релизных движений, а не
+> ограничение права решения ТЛ: решения ТЛ на поверхности GWS приоритетны;
+> GWS — подчинённый специалист с правом профессиональной позиции (вес
+> аргументации фиксируется в решении), решение фиксирует ТЛ. Перед весомым
+> решением на поверхности GWS ТЛ совещается со специалистом (CR-060).
+> Owner-only гейты (ратифицированная политика, MAJOR-бамп, STOP на
+> конфликт брифа с политикой) остаются в силе.
+
 ### Release landscape check — pre-cut (canon CR-009, 2026-10-27)
 
 Before deciding ANY release movement, the Git Workflow Specialist (and any

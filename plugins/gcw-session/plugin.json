@@ -4,6 +4,10 @@
   "description": "GCW · Session lifecycle workflow: bootstrap context, save checkpoints, and prepare handoffs with optional Vesma integration.",
   "version": "0.4.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "session-bootstrap",
     "checkpoint-format",

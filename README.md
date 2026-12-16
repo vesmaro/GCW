@@ -10,7 +10,7 @@
 
 **English** | [Русский](README.ru.md)
 
-**Version:** `v0.46.0` (2026-12-03) — the public mirror epoch: BREAKING rename of the public memory identifiers `mnemos` → `vesma` (tools, tags, plugin and agent names follow the live vesma v6.x server surface; ADR 0038); the VS Code plugin is portable — prompts ship as skills (46 agents, 132 skills, zero non-portable model pins) and the marketplace distribution rebuilds deterministically from the canon; the engine installs from its own release payload (#113 — the fail-closed payload gate, step 6c, runs green); the public mirror mechanism (ADR 0037: `public-surface.txt` classifier + `scripts/public_mirror.py`); the release producer hardened (chain arguments, private-repo chain fetch, temp/staging/log hygiene, "green" means installable); strict-zero de-personalization — the public-readiness verdict is `publishable`; suite 1080 tests green.
+**Version:** `v0.52.0` (2026-12-11) — the org-structure epoch: plugin manifests become a typed, gated surface (schema gate; departments declare the base unit `gcw-core` — rule R1), the bundle link matrix is generated from manifests + agent bodies and consumed by the engine (rule R2 — the degradation report names the losses; rule R3 — uninstall refuses while dependents live), the catalog gate canonizes seven multi-plugin skills into `gcw-core` and enforces the wired-or-marked rule, the PLN canon lands (CR-065–CR-071: plan-point closure, one living roadmap, the session-closure gate, the project charter, wired-or-marked, the proposal registry), roadmap freshness + the project registry ship, and the public-mirror readiness gates are green again; the full suite runs green.
 
 > **🎯 Reference baseline:** `v0.19.0` (2026-08-12) is the project's designated
 > **reference / rollback baseline**. If a future release breaks, roll back to
@@ -24,9 +24,9 @@
 
 | Feature | Description |
 |---|---|
-| 🧩 **Plugins & agents** | 46 agents in 21 plugins, each with its own specialization |
-| 📝 **Instructions** | 29 `*.instructions.md` files with rules for all agents (`applyTo: '**'`) |
-| 🛠️ **Skills** | 123 skills (canonical + plugin-local), mirrored into the plugins that declare them |
+| 🧩 **Plugins & agents** | 51 agents in 22 plugins, each with its own specialization |
+| 📝 **Instructions** | 34 `*.instructions.md` files with rules for all agents |
+| 🛠️ **Skills** | 124 skills (canonical + plugin-local), mirrored into the plugins that declare them |
 | 🔒 **Security** | §11/§11a/§11b/§11c honest reporting + anti-loop guard, terminal-safety T1–T6 gate, compromise disclosure |
 | 🔄 **Git workflow** | Trunk-based, SemVer, Conventional Commits, release-completion gate |
 | 🧠 **Memory (Vesma pack)** | Cross-session memory (recall / search / checkpoint) — ships from the [Vesma integration pack](https://github.com/vesmaro/vesma), not from GCW |
@@ -196,13 +196,16 @@ Details: [docs/en/vscode_plugin_integration.md](docs/en/vscode_plugin_integratio
   - [`gcw-design`](plugins/gcw-design/) — UI/UX Designer (design lead / design gate)
   - [`gcw-qa`](plugins/gcw-qa/) — Senior QA Engineer
   - [`gcw-ops`](plugins/gcw-ops/) — SRE/DevOps
+  - [`gcw-gitops`](plugins/gcw-gitops/) — Git Workflow Specialist: branching, SemVer, releases
   - [`gcw-ml`](plugins/gcw-ml/) — ML department: Dataset Engineer / ML Engineer / Neural Architect
   - [`gcw-security`](plugins/gcw-security/) — Senior Security Engineer
   - [`gcw-techwriter`](plugins/gcw-techwriter/) — Tech Writer
   - [`gcw-research`](plugins/gcw-research/) — Researcher orchestrator + workers
   - [`gcw-troubleshoot`](plugins/gcw-troubleshoot/) — Troubleshooter orchestrator + workers
   - [`gcw-code-review`](plugins/gcw-code-review/) — Code Reviewer orchestrator + workers
+  - [`gcw-cascade`](plugins/gcw-cascade/) — whole-project cascade review, on the owner's word only
   - [`gcw-docs`](plugins/gcw-docs/) — Docs Writer + authoring skills
+  - [`gcw-agent-architect`](plugins/gcw-agent-architect/) — Agent Architect: agents, skills, instructions, prompts
   - [`gcw-executor`](plugins/gcw-executor/) — disciplined task executor + analyst
   - [`gcw-model-ops`](plugins/gcw-model-ops/) — Model Manager (models.yaml / tool-profiles.yaml)
   - [`gcw-vesma`](plugins/gcw-vesma/) — memory curator agents (memory canon handed off to the Vesma pack)

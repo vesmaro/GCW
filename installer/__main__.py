@@ -49,6 +49,14 @@ def _print_resolve(result, verbose: bool) -> None:
         print(f"related (listing only, install with --with-related): {len(result.related)}")
         for ref in result.related:
             print(f"  ~ {ref}")
+    # R2 ([ORG-v2]/S4, rules R2/R6): the degradation report renders at
+    # resolve/install/dry-run — advisory forever, never a plan change.
+    if result.degradation is not None:
+        lines = result.degradation.render()
+        if lines:
+            print("degradation report (R2 advisory — operational edges stay soft):")
+            for line in lines:
+                print(line)
     if verbose:
         print("plan:")
         for line in result.verbose_plan():
@@ -87,17 +95,21 @@ def _make_engine(args, profile: str):
 def _run_install(args) -> int:
     from installer.channel import parse_channel
 
+    if args.profile == "vscode-plugin":
+        return _run_vsp(args, "install")
     engine = _make_engine(args, args.profile)
     seed = _parse_seed(args.target)
     channel = parse_channel(args.channel)
     if channel.kind == "release":
         return _run_install_release(args, engine, seed, channel)
     from installer.resolver import resolve
+    from installer.bundle_matrix import load_repo_matrix
 
     index = engine.index()
     result = resolve(
         index, seed, channel_spec=args.channel, with_related=args.with_related,
         source_root=engine.source_root,
+        matrix=load_repo_matrix(engine.source_root),
     )
     if args.dry_run:
         _print_resolve(result, verbose=True)
@@ -145,9 +157,56 @@ def _print_outcome(outcome) -> None:
     print(f"lock: {outcome.lock_path}")
 
 
+def _run_engine_uninstall_guard(args) -> int:
+    """R3 pre-check boundary ([ORG-v2]/S4, rule R3): uninstalling a
+    structurally depended-upon plugin while dependents live is REFUSED
+    with per-consumer enumeration; the closure counts the INSTALLED set
+    (the profile lock), never the fresh tree, and the full teardown seed
+    'all' passes by design. The file-removal flow itself arrives with F2
+    uninstall scope — until then a passing pre-check honestly reports
+    that nothing was removed."""
+    from installer.uninstall import guard_uninstall
+
+    engine = _make_engine(args, args.profile)
+    index = engine.index()
+    target = args.target or "all"
+    lock_path = engine.state_root / engine.profile.name / "gcw.lock"
+    guard_uninstall(index, lock_path, target)
+    raise SystemExit(
+        "R3 pre-check passed (no structural dependents in the installed set); "
+        "engine removal flows are not wired for profile "
+        f"{args.profile!r} yet (F2 uninstall scope) — nothing was removed"
+    )
+
+
+def _run_vsp(args, mode: str) -> int:
+    """The vscode-plugin surface (S2a-v1): build → publish → consume is a
+    whole-tree flow, not the component pipeline — dispatched to the profile
+    module before the Engine is ever constructed."""
+    from installer.profiles.vscode_plugin import run_mode
+
+    if mode == "install" and args.target not in ("all", "plugin:gcw"):
+        raise SystemExit(
+            f"the vscode-plugin surface has no sub-targets — use 'all' or 'plugin:gcw', got {args.target!r}"
+        )
+    if getattr(args, "channel", None):
+        raise SystemExit("--from does not apply to --profile vscode-plugin (the marketplace remote is the channel)")
+    if getattr(args, "with_related", False):
+        raise SystemExit("--with-related does not apply to --profile vscode-plugin")
+    return run_mode(
+        mode,
+        home=args.home,
+        source_root=args.source,
+        state_root=args.state_root,
+        dry_run=getattr(args, "dry_run", False),
+    )
+
+
 def _run_update(args) -> int:
     from installer.maintenance import update
 
+    if args.profile == "vscode-plugin":
+        return _run_vsp(args, "update")
     engine = _make_engine(args, args.profile)
     report = update(engine, verbose=args.verbose)
     for line in report.render():
@@ -160,6 +219,12 @@ def _run_update(args) -> int:
 def _run_rollback(args) -> int:
     from installer.maintenance import rollback
 
+    if args.profile == "vscode-plugin":
+        raise SystemExit(
+            "rollback does not apply to --profile vscode-plugin: the consumer clone is a "
+            "git mirror of the marketplace remote (pin an older dist with the publish "
+            "tooling instead); the engine keeps no lock archives for this surface"
+        )
     if not args.previous and not args.to:
         print("rollback needs --previous or --to <archive|release@tag>", file=sys.stderr)
         return 2
@@ -178,12 +243,14 @@ def _run_rollback(args) -> int:
 def _run_resolve(args) -> int:
     from installer.index import build_index
     from installer.resolver import resolve
+    from installer.bundle_matrix import load_repo_matrix
 
     index = build_index(Path(args.source))
     result = resolve(
         index, _parse_seed(args.target),
         channel_spec=args.channel, with_related=args.with_related,
         source_root=Path(args.source),
+        matrix=load_repo_matrix(Path(args.source)),
     )
     _print_resolve(result, args.verbose)
     return 0
@@ -220,10 +287,10 @@ def main(argv: list[str] | None = None) -> int:
 
     def add_common(p, *, profile=True):
         if profile:
-            p.add_argument("--profile", required=True, choices=("copilot", "zcode", "pi"))
+            p.add_argument("--profile", required=True, choices=("copilot", "zcode", "pi", "vscode-plugin"))
         p.add_argument("--source", default=str(REPO_DEFAULT), help="source tree root")
         p.add_argument("--state-root", default=str(_default_state_root()))
-        p.add_argument("--home", default=None, help="profile storage root override (zhome/.copilot)")
+        p.add_argument("--home", default=None, help="profile storage root override (zhome/.copilot; vscode-plugin: the user-home root)")
         p.add_argument("--agents-dir", default=None, help="pi: agents root (PI_AGENTS_DIR)")
         p.add_argument("--agent-dir", default=None, help="pi: canon-core dir (PI_AGENT_DIR)")
         p.add_argument("--verbose", action="store_true")
@@ -245,6 +312,15 @@ def main(argv: list[str] | None = None) -> int:
     p_rb.add_argument("--to", default=None,
                       help="gcw.lock.<ts> name, sha256 prefix, or release@<tag> (Ф3 zip epoch)")
 
+    p_rm = sub.add_parser("remove", aliases=["uninstall"],
+                          help="vscode-plugin: remove the consumer registration; "
+                               "other profiles: R3 pre-check only (removal flows "
+                               "arrive with F2 uninstall scope)")
+    add_common(p_rm)
+    p_rm.add_argument("target", nargs="?", default=None,
+                      help="non-vscode profiles: plugin:<name> or all (R3 pre-check target)")
+    p_rm.add_argument("--dry-run", action="store_true")
+
     p_res = sub.add_parser("resolve", help="listing only: plan, pulled, related")
     p_res.add_argument("target")
     p_res.add_argument("--source", default=str(REPO_DEFAULT))
@@ -259,7 +335,11 @@ def main(argv: list[str] | None = None) -> int:
     p_lock.add_argument("--lock", default=None)
     p_lock.add_argument("--quiet", action="store_true")
 
-    p_ver = sub.add_parser("verify", help="VG-01..14 gates (see python3 -m installer.verify -h)")
+    p_ver = sub.add_parser("verify", help="VG-01..14 gates (see python3 -m installer.verify -h); "
+                                           "--profile vscode-plugin runs the marketplace surface checks instead")
+    p_ver.add_argument("--profile", default=None, choices=("vscode-plugin",),
+                       help="surface verify: only vscode-plugin is wired")
+    p_ver.add_argument("--home", default=None, help="vscode-plugin: the user-home root to verify")
     p_ver.add_argument("--source", default=str(REPO_DEFAULT),
                        help="source tree root (forwarded as verify --root)")
     p_ver.add_argument("--gate", action="append",
@@ -297,6 +377,15 @@ def main(argv: list[str] | None = None) -> int:
             largs.append("--quiet")
         return lock_main(largs)
     if args.mode == "verify":
+        if args.profile == "vscode-plugin":
+            from installer.profiles.vscode_plugin import run_mode
+
+            return run_mode(
+                "verify",
+                home=args.home,
+                source_root=args.source,
+                state_root=_default_state_root(),
+            )
         from installer.verify import main as verify_main
 
         # Forward the full verify CLI (mirror of the lock dispatch above):
@@ -324,6 +413,14 @@ def main(argv: list[str] | None = None) -> int:
         return _run_update(args)
     if args.mode == "rollback":
         return _run_rollback(args)
+    if args.mode in ("remove", "uninstall"):
+        if args.profile == "vscode-plugin":
+            if args.target:
+                raise SystemExit(
+                    f"the vscode-plugin surface has no sub-targets — got {args.target!r}"
+                )
+            return _run_vsp(args, "remove")
+        return _run_engine_uninstall_guard(args)
     if args.mode == "resolve":
         return _run_resolve(args)
     if args.mode == "cache":

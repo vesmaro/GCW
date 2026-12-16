@@ -58,20 +58,21 @@
 - [`shadow-sync`](../../../../skills-canonical/shadow-sync.SKILL.md) — Post-change shadow documentation sync workflow — every senior agent that edits files MUST apply this skill after an implementation slice to keep docs in sync continuously. Cross-cutting; lives in canonical and is propagated to every senior plugin.
 - [`api-helper`](../../../../plugins/gcw-docs/skills/api-helper/SKILL.md) — Generate minimal, correct API client helpers and example usage for a given model or external API.
 - [`discovery-interview`](../../../../plugins/gcw-docs/skills/discovery-interview/SKILL.md) — Run a structured discovery interview to scope a feature or product with stakeholders and produce a prioritised summary and acceptance criteria.
-- [`frontend-designer`](../../../../plugins/gcw-docs/skills/frontend-designer/SKILL.md) — Generate production-ready UI (HTML/CSS or React/Tailwind) from a short description and shared design tokens.
+- [`frontend-designer`](../../../../skills-canonical/frontend-designer.SKILL.md) — Generate production-ready UI (HTML/CSS or React/Tailwind) from a short description and shared design tokens.
 - [`github-repo-skill`](../../../../plugins/gcw-docs/skills/github-repo-skill/SKILL.md) — Read and analyze a repository, suggest refactorings, generate summaries, and propose PRs.
 - [`marketing-pack`](../../../../plugins/gcw-docs/skills/marketing-pack/SKILL.md) — Reusable workflows for audience research, offer creation, and campaign briefs.
 - [`mcp-builder`](../../../../plugins/gcw-docs/skills/mcp-builder/SKILL.md) — Guide and generator for creating Model Context Protocol (MCP) servers to expose your APIs, databases, and tools to agents.
 - [`notebook-skill`](../../../../plugins/gcw-docs/skills/notebook-skill/SKILL.md) — Read and write structured notes in Notion, Google Docs or Obsidian and produce periodic digests.
-- [`gcw-skill-creator`](../../../../plugins/gcw-docs/skills/gcw-skill-creator/SKILL.md) — Capture a long prompt or multi-step workflow and turn it into a reusable named GCW skill (slash command).
+- [`gcw-skill-creator`](../../../../plugins/gcw-docs/skills/gcw-skill-creator/SKILL.md) — Two modes — create turns a long prompt/workflow into a reusable named GCW skill (slash command); stocktake is the read-only hygiene audit of the skill catalog (usage, duplicates, dangling refs, dead candidates).
 - [`superpowers`](../../../../plugins/gcw-docs/skills/superpowers/SKILL.md) — End-to-end feature delivery: clarify requirements, propose design, implement code with tests, and produce a final report.
 - [`web-scraper`](../../../../plugins/gcw-docs/skills/web-scraper/SKILL.md) — Guided web crawling and extraction for research tasks (firecrawl). Run in a forked context for safety.
 - [`webapp-testing`](../../../../plugins/gcw-docs/skills/webapp-testing/SKILL.md) — Run integration/smoke tests for a web app and summarize results.
-- [`markdown-authoring`](../../../../plugins/gcw-docs/skills/markdown-authoring/SKILL.md) — Author CommonMark/GFM-compliant Markdown with consistent heading hierarchy, code fences,
+- [`markdown-authoring`](../../../../skills-canonical/markdown-authoring.SKILL.md) — Author CommonMark/GFM-compliant Markdown with consistent heading hierarchy, code fences,
 - [`latex-document`](../../../../plugins/gcw-docs/skills/latex-document/SKILL.md) — Author LaTeX documents (articles, reports, theses, papers) with proper class selection, package
 - [`pdf-export`](../../../../plugins/gcw-docs/skills/pdf-export/SKILL.md) — Convert Markdown or LaTeX source to high-quality PDF using pandoc, weasyprint, or tectonic. Pick
-- [`diagram-authoring`](../../../../plugins/gcw-docs/skills/diagram-authoring/SKILL.md) — Author diagrams as code using Mermaid, PlantUML, or D2. Pick the right notation per diagram type; embed inline in Markdown or render to SVG/PNG for static docs.
-- [`docs-style-guide`](../../../../plugins/gcw-docs/skills/docs-style-guide/SKILL.md) — Apply consistent voice, tone, terminology, and formatting across project documentation. Resolve
+- [`diagram-authoring`](../../../../skills-canonical/diagram-authoring.SKILL.md) — Author diagrams as code using Mermaid, PlantUML, or D2. Pick the right notation per diagram type; embed inline in Markdown or render to SVG/PNG for static docs.
+- [`docs-style-guide`](../../../../skills-canonical/docs-style-guide.SKILL.md) — Apply consistent voice, tone, terminology, and formatting across project documentation. Resolve
+- [`spec-mining`](../../../../skills-canonical/spec-mining.SKILL.md) — Однопассовое извлечение поведенческой спецификации из легаси-кода: flat-инвентарь Requirement (WHEN→THEN) / Invariant с метаданными от точки enforcement (стабильный id, entities, enforced: File.method(), test-якорь, статически прослеживаемые depends_on/triggers); token-стратегия sample-and-expand (входные точки → трассировка на один уровень вниз; стопы: внешняя граница / 3 файла без нового / 15 файлов; остаток — deferred-список); cross-validation по вызывающим (контракт = на что опираются вызовы, не докстринг); uncertainty вместо догадок; якорь свежести Last verified: <sha>. Выход — tpl-spec/EARS или spec-inventory.md по компоненту (НЕ OpenSpec-формат донора). Для дельта-режима и онбординга brownfield. Исполняют senior-system-engineer / tech-writer — процедура, не агент.
 
 ## Воркеры (subagents)
 

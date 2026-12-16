@@ -13,7 +13,8 @@ dual-run and the F2 lock (spec §6.3).
 Provenance (F-10, `installed_via`): the requested node -> standalone;
 component deps -> standalone (a dependency outlives the dependent);
 plugin members -> plugin:<name>; plugins pulled by includes[] ->
-plugin:<bundle> (bundle uninstall cascades, legacy parity
+bundle:<bundle> (the [ORG-v2]/S4 enum surface for the bundle
+attribution — bundle uninstall cascades, legacy parity
 manage_customizations.py:1100-1148); plugins pulled by dependencies[]
 -> standalone (spec §5.2: uninstalling the dependent does not remove
 the dependency); seed all -> all.
@@ -61,7 +62,7 @@ class PlanStep:
     node: Comp | str  # (kind, id) | plugin:<name>
     reason: str  # requested | dep-of:<ref> | member-of:<n> | includes-of:<n>
     #             | dep-plugin-of:<n> | all
-    installed_via: str  # standalone | plugin:<name> | all (F-10)
+    installed_via: str  # standalone | plugin:<name> | bundle:<name> | all (F-10)
 
     @property
     def is_plugin(self) -> bool:
@@ -241,7 +242,7 @@ def build_plan(index: SourceIndex, seed: Seed) -> list[PlanStep]:
                 via[node] = "standalone"
                 reasons[node] = "requested"
             elif reached_via == "include":
-                via[node] = f"plugin:{includer}"
+                via[node] = f"bundle:{includer}"  # [ORG-v2]/S4 enum: bundle attribution
                 reasons[node] = f"includes-of:{includer}"
             else:  # dependency: outlives the dependent (spec §5.2)
                 via[node] = "standalone"

@@ -1,0 +1,16 @@
+{
+  "name": "gcw-product-office",
+  "displayName": "🏛️ Product Office (bundle)",
+  "description": "GCW · Mission bundle: the product office line - discovery, charter, roadmap, acceptance (product, research, design, tech writer). Core gcw-core arrives via the R1 closure.",
+  "version": "0.1.0",
+  "author": "GCW",
+  "type": "bundle",
+  "includes": [
+    "gcw-product",
+    "gcw-research",
+    "gcw-design",
+    "gcw-techwriter"
+  ],
+  "skills": [],
+  "agents": []
+}

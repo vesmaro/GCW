@@ -67,7 +67,7 @@ Two supporting decisions:
   names. In a public clone the gate runs with the generic shapes only and
   says so in one line.
 - **The manifest starts provisional.** "Everything tracked, except
-  `drafts/`, `.ci/` and `.archcom_research.txt`", plus the nested rules the
+  `the team-local drafts archive`, `.ci/` and `.archcom_research.txt`", plus the nested rules the
   structure inventory found (the two `.ci` files the repository's own checks
   read; the research dumps under `docs/references/`). The public-surface
   inventory refines it.

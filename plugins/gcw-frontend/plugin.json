@@ -4,6 +4,10 @@
   "description": "GCW · Senior Frontend Developer: components with tests, accessibility (WCAG 2.2 AA), design tokens, performance budgets, responsive review, API integration, state management.",
   "version": "0.1.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "gcw-senior-charter",
     "gcw-scope-discipline",

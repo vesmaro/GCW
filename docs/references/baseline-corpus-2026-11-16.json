@@ -46,10 +46,11 @@
       "reproduce": "find . -name 'SKILL.md' -not -path './wt/*' -not -path './.git/*' | wc -l"
     },
     "skill_duplicate_names_across_plugins": {
-      "value": 22,
-      "expected": 22,
+      "value": 24,
+      "expected": 24,
       "meaning": "skill NAMES present in the skills/ tree of more than one plugin (names, not files; byte-identity of such pairs is the parity gate's subject, scripts/check_skill_parity.py, precedent v0.39.0)",
-      "reproduce": "find plugins -path '*/skills/*/SKILL.md' | awk -F'/skills/' '{split($2,a,\"/\"); print a[1]\"\\t\"$1}' | sort -u | awk -F'\\t' '{c[$1]++} END{for(n in c) if(c[n]>1) print n}' | wc -l"
+      "reproduce": "find plugins -path '*/skills/*/SKILL.md' | awk -F'/skills/' '{split($2,a,\"/\"); print a[1]\"\\t\"$1}' | sort -u | awk -F'\\t' '{c[$1]++} END{for(n in c) if(c[n]>1) print n}' | wc -l",
+      "moved": "2026-12-10: 22 -> 23, conscious baseline move (owner GO, GWS) - silent-failure-hunt deliberately twinned in gcw-code-review + gcw-troubleshoot by the ECC assimilation wave (#116-#121; owner roster 2026-12-05, ADR-0039 s.3; commits 2520ac1, 9fdb06f). 23 -> 24 (wave #2, same GO pattern): spec-mining twinned in gcw-engineering + gcw-docs (owner decision, ECC F2-c ext). Ф0 measured 22 at cc7f168 - original value preserved in git history."
     },
     "instructions_global": {
       "value": 34,

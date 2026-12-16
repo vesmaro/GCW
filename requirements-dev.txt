@@ -1,2 +1,8 @@
 pytest>=7.0
 jsonschema>=4.0
+pyyaml>=6.0
+# The hermes bridge test module imports hermes_bridge_mcp — the package and
+# its runtime dependency (mcp) are part of what "test deps" mean since the
+# cluster test runner (14.12); the dev box used to satisfy this from stray
+# environments, which is exactly what the cluster job may not rely on.
+./integrations/hermes/bridge

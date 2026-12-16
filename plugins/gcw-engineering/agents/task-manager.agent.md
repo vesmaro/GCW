@@ -70,6 +70,7 @@ scope decision you do not own.
 | `update <id> <field>=<v>` | Change a single field. Append to history.log. |
 | `close <id>` | Mark done. Optionally unblock dependents. |
 | `drop <id>` | Mark dropped (never delete). |
+| `register-deviation` | Create a `[заявка D<n>]` candidate in backlog WITHOUT a `plan_ref` + a line in the roadmap's delta journal (canon CR-066). |
 | `status` | Summary block: counts by status × priority. |
 
 ### Mode 2 — plan (goal in, task slices out)
@@ -101,7 +102,9 @@ Procedure:
    status through you.
 3. On `done`: `close` the task only after the orchestrator-verification
    rule (re-check the claimed artefact) — otherwise mark `in_review` and
-   surface the gap.
+   surface the gap. Then recalculate the roadmap (canon CR-065): update
+   the slice row, recompute the phase/epic roll-up, append the delta-log
+   line.
 4. On `blocked`: record the blocker on the task, surface it in the next
    status block for Tech Lead triage. You do not unblock specialists
    yourself.
@@ -244,6 +247,10 @@ itself and NOT the scope.
 - **Verify before closing.** A specialist's `done` closes a task only
   after the claimed artefact is re-checked (`ls`, `git diff --stat`, or
   the cited verification command).
+- **No close without a plan ID.** In a project with a ratified roadmap,
+  `close` refuses a task whose `plan_ref` is missing or dangling (canon
+  CR-065); a deviation candidate closes through its approved `D<n>` ID,
+  never silently.
 
 ## Output contract
 

@@ -2,16 +2,17 @@
 
 Strategy: assemble a minimal fixture canon in a tmp dir (agents, departments
 with overlapping skills, prompts, models/tool-profiles catalogs, CHANGELOG),
-copy the real builder + validator + probe generator + templates + engine
-translator into it, run the REAL build.sh, and assert on the produced
-distribution: manifest schema, translation, portability policy (model pins,
-GCW-internal and unclassified keys, private mode), the canon prompts as
-skills (generated text, parity with the canon, refusals, name collisions),
-dedup, marketplace index, validator pass/fail per rule (commands/, mangled
-path placeholders, the canon requirement), --check drift, the probe
-marketplace (harmless rules, output containment). Two tests build the REAL
-canon. No network. Stdlib + pytest only (PyYAML optional, used by
-equivalence asserts when present).
+copy the real engine (translator + build module, installer/) + builder +
+validator + probe generator + templates into it, run the REAL build.sh, and
+assert on the produced distribution: manifest schema, translation,
+portability policies (no `model:` pin ships, the GCW→VS Code tool map,
+GCW-internal and unclassified keys, the delegation adapter note), the canon
+prompts as skills (generated text, parity with the canon, refusals, name
+collisions), dedup, marketplace index, validator pass/fail per rule
+(commands/, mangled path placeholders, the canon requirement), --check
+drift, the probe marketplace (harmless rules, output containment). Two
+tests build the REAL canon. No network. Stdlib + pytest only (PyYAML
+optional, used by equivalence asserts when present).
 """
 from __future__ import annotations
 
@@ -28,6 +29,10 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 INTEGRATION_DIR = REPO_ROOT / "integrations" / "vscode-plugin"
+# The legacy translator module: the parser-equivalence unit tests at the
+# bottom of this file load it directly (the engine port in
+# installer/translations.py is its verbatim twin, and build.sh no longer
+# needs the legacy file).
 MC_PATH = REPO_ROOT / "scripts" / "manage_customizations.py"
 
 MODELS_YAML = """\
@@ -40,6 +45,8 @@ tiers:
 
 # Canonical compact block style: list items share the `tools:` indent — the
 # shape that once broke the PyYAML-absent fallback parser (fixed 2026-12-01).
+# `exotic` carries a tool the GCW→VS Code tool map does not classify: the
+# builder must refuse it (nothing unclassified ships).
 TOOL_PROFILES_YAML = """\
 version: 1
 profiles:
@@ -50,6 +57,10 @@ profiles:
   worker:
     tools:
     - read
+  exotic:
+    tools:
+    - read
+    - hologram
 """
 
 
@@ -66,7 +77,6 @@ def make_fixture(tmp_path: Path) -> Path:
     """Assemble a minimal canon repo with the real builder + translator."""
     root = tmp_path / "canon"
     (root / "agents").mkdir(parents=True)
-    (root / "scripts").mkdir()
     (root / "integrations").mkdir()
     (root / "docs" / "en").mkdir(parents=True)
 
@@ -103,7 +113,9 @@ def make_fixture(tmp_path: Path) -> Path:
         "model: ['Test GPT (copilot)', 'Test Claude (copilot)']\n"
         "tool_profile: worker\n"
         "user-invocable: true\n"
-        "---\n\nbody\n",
+        "---\n\n"
+        "body\n"
+        "Delegate review to specialist subagents.\n",
         encoding="utf-8",
     )
 
@@ -147,8 +159,16 @@ def make_fixture(tmp_path: Path) -> Path:
         "# Third-party credits\n\nfixture: no sources.\n", encoding="utf-8"
     )
 
-    # the real engine translator + the real builder/validator/probe/templates/icon
-    shutil.copy2(MC_PATH, root / "scripts" / "manage_customizations.py")
+    # the real engine (translator + build module) + the real
+    # builder/validator/probe/templates/icon. build.sh resolves the engine
+    # module from its own REPO_ROOT — in the fixture that is this root — so
+    # installer/ must travel with the fixture (S2a-v1: the build lives in
+    # installer/vscode_plugin_build.py).
+    shutil.copytree(
+        REPO_ROOT / "installer",
+        root / "installer",
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
     shutil.copytree(
         INTEGRATION_DIR,
         root / "integrations" / "vscode-plugin",
@@ -159,7 +179,6 @@ def make_fixture(tmp_path: Path) -> Path:
 
 def run_build(root: Path, out: Path, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     run_env = dict(os.environ)
-    run_env.pop("GCW_PLUGIN_KEEP_MODELS", None)  # the desk's mode must not leak into tests
     run_env["GCW_SRC"] = str(root)
     run_env["GCW_PLUGIN_OUT"] = str(out)
     run_env.update(env or {})
@@ -174,7 +193,6 @@ def run_build(root: Path, out: Path, *args: str, env: dict[str, str] | None = No
 
 def run_validate(root: Path, dist: Path, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     run_env = dict(os.environ)
-    run_env.pop("GCW_PLUGIN_KEEP_MODELS", None)
     run_env.update(env or {})
     return subprocess.run(
         [sys.executable, str(root / "integrations" / "vscode-plugin" / "validate.py"), str(dist), *args],
@@ -243,16 +261,24 @@ def test_manifest_schema_and_version(built: Path, dist: Path) -> None:
     assert gh_copy.read_bytes() == (plugin / "plugin.json").read_bytes()
 
 
-def test_agents_translated(built: Path, dist: Path) -> None:
+def test_agents_translated(built: Path, dist: Path, vp) -> None:
     agents = dist / "plugins" / "gcw" / "agents"
     assert sorted(p.name for p in agents.glob("*.md")) == [
         "gcw-alpha.md", "gcw-pinned.md", "gcw-worker.md",
     ]
     alpha = agent(dist, "gcw-alpha.md")
-    assert "tools: ['read', 'edit']" in alpha            # profile tools array
+    assert "tools: ['codebase', 'findFiles', 'grep', 'editFiles', 'changes', 'terminalLastCommand', 'problems']" in alpha
     assert "model_tier" not in alpha                      # GCW keys resolved
     assert "tool_profile" not in alpha
-    assert alpha.endswith("\n\n# Alpha\n\nbody\n")        # body untouched
+    assert alpha.endswith("\n\n# Alpha\n\nbody\n")        # body untouched: no delegation mandate, no note
+    # a profile `read` maps to the locate+grep+codebase trio, `edit` to editFiles;
+    # the append trio rides at the end (owner directive 2026-12-05, live test)
+    pinned = agent(dist, "gcw-pinned.md")
+    assert "tools: ['codebase', 'findFiles', 'grep', 'changes', 'terminalLastCommand', 'problems']" in pinned
+    # a body that mandates delegation gets the VS Code adapter note appended
+    assert pinned.endswith("\n\n" + vp.VSCODE_ADAPTER_NOTE + "\n")
+    worker = agent(dist, "gcw-worker.md")
+    assert "tools:" not in worker   # no tools line in the canon: untouched (VS Code grants all)
 
 
 def test_skills_deduplicated_and_prompts_become_skills(built: Path, dist: Path) -> None:
@@ -368,12 +394,12 @@ def test_marketplace_index(built: Path, dist: Path) -> None:
     ]
 
 
-# ── portability policy: agent frontmatter in the public and the private build ──
+# ── portability policies: model pins never ship; tools are mapped ───────────
 
 
-def test_public_build_drops_nonportable_pins_and_internal_keys(built: Path, dist: Path) -> None:
+def test_build_drops_every_model_pin_and_internal_keys(built: Path, dist: Path) -> None:
     alpha = frontmatter_of(agent(dist, "gcw-alpha.md"))
-    assert "model:" not in alpha            # tier primary "Test Model X (vendor)" is not portable
+    assert "model:" not in alpha            # tier primary "Test Model X (vendor)" dropped
     assert "tier:" not in alpha             # GCW-internal registry key never ships
     assert "argument-hint:" in alpha        # documented keys stay
     assert "user-invocable: true" in alpha
@@ -383,32 +409,31 @@ def test_public_build_drops_nonportable_pins_and_internal_keys(built: Path, dist
     assert "user-invocable: false" in worker
 
 
-def test_public_build_keeps_a_portable_copilot_pin(built: Path, dist: Path) -> None:
+def test_build_drops_even_a_portable_copilot_pin(built: Path, dist: Path) -> None:
+    # The VS Code output never pins a model — including the vendor-qualified
+    # "(copilot)" form: the user picks the model in the UI (owner directive
+    # 2026-12-05; a pin outside VS Code's picker silently becomes the default).
     pinned = frontmatter_of(agent(dist, "gcw-pinned.md"))
-    assert "model: ['Test GPT (copilot)', 'Test Claude (copilot)']" in pinned
+    assert "model:" not in pinned
 
 
-def test_private_build_keeps_pins_but_never_internal_keys(tmp_path: Path) -> None:
+def test_builder_fails_on_unclassified_tool(tmp_path: Path) -> None:
+    # a profile tool the GCW→VS Code tool map does not classify kills the
+    # build — a name VS Code cannot resolve is a starved agent
     root = make_fixture(tmp_path)
-    result = run_build(root, tmp_path / "priv", env={"GCW_PLUGIN_KEEP_MODELS": "1"})
-    assert result.returncode == 0, result.stderr + result.stdout
-    assert "PRIVATE build" in result.stdout                  # loud, not silent
-    assert "model pins dropped" not in result.stdout
-    alpha = frontmatter_of(agent(tmp_path / "priv", "gcw-alpha.md"))
-    assert "model: Test Model X (vendor)" in alpha           # pin kept for the owner's desk
-    assert "tier:" not in alpha                              # internal key still dropped
-    # the desk's own mode must not leak into a default (public) build
-    public = run_build(root, tmp_path / "pub")
-    assert public.returncode == 0, public.stderr
-    assert "model:" not in frontmatter_of(agent(tmp_path / "pub", "gcw-alpha.md"))
-
-
-def test_builder_fails_on_invalid_keep_models_value(tmp_path: Path) -> None:
-    root = make_fixture(tmp_path)
-    result = run_build(root, tmp_path / "dist", env={"GCW_PLUGIN_KEEP_MODELS": "yes"})
+    (root / "agents" / "worker.agent.md").write_text(
+        "---\n"
+        'name: "GCW: Worker"\n'
+        "description: (GCW) Fixture worker agent.\n"
+        "model_tier: fast\n"
+        "tool_profile: exotic\n"
+        "user-invocable: false\n"
+        "---\n\nbody\n",
+        encoding="utf-8",
+    )
+    result = run_build(root, tmp_path / "dist")
     assert result.returncode == 1
-    assert "GCW_PLUGIN_KEEP_MODELS must be 0 or 1" in result.stderr
-    assert not (tmp_path / "dist").exists()               # refused before any rm -rf
+    assert "hologram" in result.stderr and "tool map" in result.stderr
 
 
 def test_builder_fails_on_unclassified_frontmatter_key(tmp_path: Path) -> None:
@@ -443,20 +468,27 @@ def test_validator_passes(built: Path, dist: Path) -> None:
     result = run_validate(built, dist)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "OK: dist valid" in result.stdout
-    # the fixture's one surviving pin is the portable (copilot) one
-    assert "model pins=1" in result.stdout
+    # no pin survives in any build — the user picks the model in the UI
+    assert "model pins=0" in result.stdout
+    # the tool map has dropped every MCP entry, so the summary reads none
+    assert "mcp servers referenced: none" in result.stdout
 
 
-def test_validator_reports_mcp_servers_without_failing(built: Path, dist: Path) -> None:
+def test_validator_rejects_unresolvable_tools(built: Path, dist: Path) -> None:
+    # a dist tool the GCW→VS Code tool map cannot produce is the starved
+    # agent this policy exists to prevent
     target = dist / "plugins" / "gcw" / "agents" / "gcw-alpha.md"
-    text = target.read_text(encoding="utf-8").replace(
-        "tools: ['read', 'edit']", "tools: ['read', 'vesma/a', 'vesma/b', 'blender/x']"
+    target.write_text(
+        target.read_text(encoding="utf-8").replace(
+            "tools: ['codebase', 'findFiles', 'grep', 'editFiles', 'changes', 'terminalLastCommand', 'problems']",
+            "tools: ['codebase', 'vesma/a', 'todos']",
+        ),
+        encoding="utf-8",
     )
-    target.write_text(text, encoding="utf-8")
     result = run_validate(built, dist)
-    assert result.returncode == 0, result.stdout + result.stderr
-    # counted per agent, not per tool
-    assert "vesma (1 agent(s))" in result.stdout and "blender (1 agent(s))" in result.stdout
+    assert result.returncode == 1
+    assert "`vesma/a`" in result.stdout and "`todos`" in result.stdout
+    assert "tool map cannot produce" in result.stdout
 
 
 def test_validator_rejects_unknown_manifest_field(built: Path, dist: Path) -> None:
@@ -481,28 +513,46 @@ def test_validator_rejects_counter_drift(built: Path, dist: Path) -> None:
     assert "counters" in result.stdout
 
 
-def test_validator_rejects_a_private_dist_in_public_mode(tmp_path: Path) -> None:
-    root = make_fixture(tmp_path)
-    private = run_build(root, tmp_path / "priv", env={"GCW_PLUGIN_KEEP_MODELS": "1"})
-    assert private.returncode == 0, private.stderr
+def test_validator_rejects_any_model_pin(built: Path, dist: Path) -> None:
+    # even the vendor-qualified "(copilot)" form is a finding: the VS Code
+    # output never pins a model, in any build (owner directive 2026-12-05)
+    target = dist / "plugins" / "gcw" / "agents" / "gcw-pinned.md"
+    target.write_text(
+        target.read_text(encoding="utf-8").replace(
+            "user-invocable: true",
+            "user-invocable: true\nmodel: Test GPT (copilot)",
+        ),
+        encoding="utf-8",
+    )
+    result = run_validate(built, dist)
+    assert result.returncode == 1
+    assert "never" in result.stdout and "pins a model" in result.stdout
 
-    public_mode = run_validate(root, tmp_path / "priv")
-    assert public_mode.returncode == 1
-    assert "pins a non-portable model" in public_mode.stdout
 
-    via_flag = run_validate(root, tmp_path / "priv", "--allow-model-pins")
-    assert via_flag.returncode == 0, via_flag.stdout
-    assert "PRIVATE build" in via_flag.stdout
+def test_validator_rejects_a_delegation_body_without_the_adapter_note(built: Path, dist: Path, vp) -> None:
+    # the builder appends the note to a delegation-mandating body; a dist
+    # body that mandates delegation and lacks it did not come from the build
+    target = dist / "plugins" / "gcw" / "agents" / "gcw-pinned.md"
+    text = target.read_text(encoding="utf-8")
+    assert vp.VSCODE_ADAPTER_NOTE in text            # sanity: the build appended it
+    target.write_text(text.replace("\n\n" + vp.VSCODE_ADAPTER_NOTE, ""), encoding="utf-8")
+    result = run_validate(built, dist)
+    assert result.returncode == 1
+    assert "no VS Code adapter note" in result.stdout
 
-    via_env = run_validate(root, tmp_path / "priv", env={"GCW_PLUGIN_KEEP_MODELS": "1"})
-    assert via_env.returncode == 0, via_env.stdout
 
-    # a public dist checked in private mode is drift, not success
-    public = run_build(root, tmp_path / "pub")
-    assert public.returncode == 0, public.stderr
-    check = run_build(root, tmp_path / "pub", "--check", env={"GCW_PLUGIN_KEEP_MODELS": "1"})
-    assert check.returncode == 1
-    assert "stale" in check.stdout + check.stderr
+def test_validator_accepts_a_body_without_delegation_wording(built: Path, dist: Path, vp) -> None:
+    # the detector's negative side: a body that mandates nothing needs no
+    # note — strip pinned's mandate AND the whole note, the dist stays valid
+    target = dist / "plugins" / "gcw" / "agents" / "gcw-pinned.md"
+    text = target.read_text(encoding="utf-8")
+    stripped = text.replace("Delegate review to specialist subagents.\n", "").replace(
+        "\n\n" + vp.VSCODE_ADAPTER_NOTE, ""
+    )
+    assert "subagent" not in stripped.lower()        # sanity: nothing detector-shaped left
+    target.write_text(stripped, encoding="utf-8")
+    result = run_validate(built, dist)
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_validator_rejects_internal_and_undocumented_agent_keys(built: Path, dist: Path) -> None:
@@ -519,11 +569,12 @@ def test_validator_rejects_internal_and_undocumented_agent_keys(built: Path, dis
     assert result.returncode == 1
     assert "['mystery']" in result.stdout and "neither" in result.stdout
 
-    # an allow-list, not a deny-list: the pin-exemption never lifts these two
-    target.write_text(clean.replace("user-invocable: false", "user-invocable: false\ntier: 2"), encoding="utf-8")
-    result = run_validate(built, dist, "--allow-model-pins")
+    # an allow-list, not a deny-list: no flag or exemption lifts these two —
+    # the findings fire on the same dist however it was built
+    target.write_text(clean.replace("user-invocable: false", "user-invocable: false\ntier: 2\nmystery: 1"), encoding="utf-8")
+    result = run_validate(built, dist)
     assert result.returncode == 1
-    assert "['tier']" in result.stdout
+    assert "['tier']" in result.stdout and "['mystery']" in result.stdout
 
 
 def test_validator_rejects_a_commands_dir(built: Path, dist: Path) -> None:
@@ -786,9 +837,11 @@ def vp():
         "model: []",                                # empty list
         "model: null", "model: ~",
         "model: 123", "model: true", "model: 1.5",  # untyped scalars
-        "model: X(copilot)",                        # no space: not the documented form
-        "model: X ( copilot )", "model: X（copilot）",  # not the documented form either
-        "model: X (copilot) (vendor)",              # qualified by someone else
+        "model: X (copilot)",                       # the portable form is no exception
+        "model: 'X (copilot)'  # explicit pin: trailing comment",
+        'model: "X (copilot)"',
+        "model: ['A (copilot)', \"B (copilot)\"]",
+        "model: X(copilot)",                        # no space: not the documented form either
         "model: X (ollama-cloud)", "model: 'GLM 5.3 Flash (ollama-cloud)'",
         "model: ['A (copilot)', 'B (vendor)']",     # one stray entry spoils the list
         "model: ['A (copilot)', 123]",
@@ -797,37 +850,37 @@ def vp():
         "model: *pin",
     ],
 )
-def test_portability_rule_closes_every_unpinned_form(vp, model_block: str) -> None:
-    """No form of `model:` passes for portable unless it is the documented
-    "<model name> (copilot)" — the tag alone, an empty or untyped value, a
-    list with one stray entry: all non-portable, all refused."""
+def test_every_model_form_is_a_finding(vp, model_block: str) -> None:
+    """The VS Code output never pins a model — every YAML shape GCW writes,
+    portable form included, is exactly one finding (owner directive
+    2026-12-05: a pin outside VS Code's picker silently becomes the default
+    model)."""
     text = f"---\nname: x\ndescription: y\n{model_block}\n---\n\nbody\n"
-    assert len(vp.agent_frontmatter_findings("a.md", text, allow_model_pins=False)) == 1
-    assert vp.agent_frontmatter_findings("a.md", text, allow_model_pins=True) == []  # the private build keeps it
+    assert len(vp.agent_frontmatter_findings("a.md", text)) == 1
 
 
-def test_an_empty_list_entry_names_no_model(vp) -> None:
-    # `['A (copilot)', '']`: an empty alternative is not a pin on a model the
-    # user lacks — every model the list NAMES is portable, so the pin is
+def test_an_empty_list_entry_still_pins(vp) -> None:
+    # `['A (copilot)', '']`: the parser reads the one named model — but the
+    # key itself is the finding now, named model or not
     text = "---\nname: x\nmodel: ['A (copilot)', '']\n---\n"
     assert vp.model_entries("['A (copilot)', '']", []) == ["A (copilot)"]
-    assert vp.agent_frontmatter_findings("a.md", text, allow_model_pins=False) == []
+    assert len(vp.agent_frontmatter_findings("a.md", text)) == 1
 
 
 @pytest.mark.parametrize(
     "model_block",
     [
+        "model: Test Model X (vendor)",
         "model: X (copilot)",
-        "model: X (Copilot)",                       # the reference spells the tag in either case
-        "model: 'X (copilot)'  # explicit pin: trailing comment",
-        'model: "X (copilot)"',
+        "model: X (Copilot)",                       # the reference spelled the tag in either case
         "model: ['A (copilot)', \"B (copilot)\"]",
         "model:\n  - 'A (copilot)'\n  - \"B (Copilot)\"",
     ],
 )
-def test_builder_and_validator_agree_on_a_portable_pin(tmp_path: Path, model_block: str) -> None:
-    """The documented form, in every YAML shape GCW writes, survives the public
-    build — and the validator, judging by the same rule, passes it."""
+def test_builder_drops_every_pin_form(tmp_path: Path, model_block: str) -> None:
+    """Every pin the engine translator can resolve, in every YAML shape GCW
+    writes, is dropped — the dist carries no `model:` key, and the validator
+    passes it."""
     root = make_fixture(tmp_path)
     (root / "agents" / "pinned.agent.md").write_text(
         "---\n"
@@ -841,41 +894,46 @@ def test_builder_and_validator_agree_on_a_portable_pin(tmp_path: Path, model_blo
     result = run_build(root, tmp_path / "pin-dist")
     assert result.returncode == 0, result.stderr + result.stdout
     shipped = frontmatter_of(agent(tmp_path / "pin-dist", "gcw-pinned.md"))
-    assert "model:" in shipped                             # portable: kept in the public build
+    assert "model:" not in shipped                         # dropped in every build
     check = run_validate(root, tmp_path / "pin-dist")
     assert check.returncode == 0, check.stdout + check.stderr
 
 
-@pytest.mark.parametrize("value", ["", "0"])
-def test_public_is_the_default_however_keep_models_is_spelled(tmp_path: Path, value: str) -> None:
-    root = make_fixture(tmp_path)
-    result = run_build(root, tmp_path / "dist", env={"GCW_PLUGIN_KEEP_MODELS": value})
-    assert result.returncode == 0, result.stderr + result.stdout
-    assert "model pins dropped=2" in result.stdout           # alpha's and worker's tier primaries
-    assert "model:" not in frontmatter_of(agent(tmp_path / "dist", "gcw-alpha.md"))
-    assert run_validate(root, tmp_path / "dist").returncode == 0
-
-
-def test_real_canon_public_build_carries_no_nonportable_pin(tmp_path: Path) -> None:
-    """The default build of the REAL canon: no pin survives unless portable,
-    no prompt file ships, and the validator agrees end to end."""
+def test_real_canon_build_maps_tools_and_drops_all_pins(tmp_path: Path) -> None:
+    """The default build of the REAL canon: every pin dropped, every tools
+    list mapped to VS Code names, delegation bodies adapted, no prompt file
+    shipped — and the validator agrees end to end."""
     out = tmp_path / "dist"
-    # the default build: neither the source tree nor the mode comes from the desk
-    run_env = {k: v for k, v in os.environ.items() if k not in ("GCW_SRC", "GCW_PLUGIN_KEEP_MODELS")}
+    # the default build: the source tree does not come from the desk
+    run_env = {k: v for k, v in os.environ.items() if k != "GCW_SRC"}
     result = subprocess.run(
         ["bash", str(INTEGRATION_DIR / "build.sh")],
         env={**run_env, "GCW_PLUGIN_OUT": str(out)}, capture_output=True, text=True, timeout=120,
     )
     assert result.returncode == 0, result.stderr + result.stdout
-    assert "model pins dropped=46" in result.stdout      # every canon pin is non-portable today
+    assert "model pins dropped=51" in result.stdout      # every canon pin dropped (51 agents since CR-052)
+    assert "tools lists remapped=51" in result.stdout    # every agent carries a tools list
+    assert "delegation bodies adapted=" in result.stdout  # the orchestrators, loudly counted
     plugin = out / "plugins" / "gcw"
     vp = load_module("gcw_vscode_validate_real", INTEGRATION_DIR / "validate.py")
     agents = sorted((plugin / "agents").glob("*.md"))
     assert len(agents) > 40
     for f in agents:
-        assert vp.agent_frontmatter_findings(f.name, f.read_text(encoding="utf-8"), allow_model_pins=False) == [], f.name
-    assert vp.count_model_pins(plugin) == 0            # the canon pins no Copilot model today
+        text = f.read_text(encoding="utf-8")
+        assert vp.agent_frontmatter_findings(f.name, text) == [], f.name
+        # every shipped tool is a name the map can produce or pass through
+        split = vp.split_frontmatter(text)
+        assert split is not None, f.name
+        for key, lines in vp.frontmatter_entries(split[0]):
+            if key == "tools":
+                head = re.match(r"^tools:(.*)$", lines[0]).group(1)
+                for tool in vp.tools_entries(head, lines[1:]):
+                    assert tool in vp.VSCODE_KNOWN_TOOLS, (f.name, tool)
+    assert vp.count_model_pins(plugin) == 0            # the canon pins nothing any more
     assert not (plugin / "commands").exists()
+    tech_lead = (plugin / "agents" / "gcw-tech-lead.md").read_text(encoding="utf-8")
+    assert "'codebase'" in tech_lead and "'runCommands'" in tech_lead
+    assert vp.VSCODE_ADAPTER_NOTE in tech_lead          # its body mandates delegation
     assert vp.canon_prompts(REPO_ROOT) and all(
         (plugin / "skills" / name / "SKILL.md").is_file() for name in vp.canon_prompts(REPO_ROOT)
     )
@@ -1010,7 +1068,7 @@ def test_real_canon_prompts_all_become_skills_without_collisions() -> None:
     vp = load_module("gcw_vscode_validate_canon", INTEGRATION_DIR / "validate.py")
     prompts = vp.canon_prompts(REPO_ROOT)
     skills = vp.canon_skill_names(REPO_ROOT)
-    assert len(prompts) == 9 and len(skills) == 123  # 124 minus session-mnemos-integration, folded away by the vesma rename (ADR-0038)
+    assert len(prompts) == 9 and len(skills) == 127  # 128 minus session-mnemos-integration, folded away by the vesma rename (ADR-0038); cascade-review joins the canon in CR-052; +2 ECC wave skills silent-failure-hunt + oss-release-sanitization (#116-#121, ADR-0039, owner roster 2026-12-05); +1 spec-mining (ECC F2-c, wave #2 2026-12-10)
     assert not set(prompts) & skills
     assert all(vp.SKILL_NAME_RE.fullmatch(name) and len(name) <= vp.SKILL_NAME_MAX for name in skills)
     for name, copies in prompts.items():
@@ -1037,13 +1095,53 @@ def test_model_entries_shapes(vp, head, continuation, expected) -> None:
     assert vp.model_entries(head, continuation) == expected
 
 
-def test_model_portability_rule(vp) -> None:
-    assert vp.model_is_portable(["GPT (copilot)"])
-    assert vp.model_is_portable(["GPT (Copilot)"])
-    assert not vp.model_is_portable(["GLM 5.3 Flash (ollama-cloud)"])
-    assert not vp.model_is_portable(["GPT (copilot)", "GLM 5.3 (ollama-cloud)"])  # one stray pin spoils the list
-    assert not vp.model_is_portable([])
+def test_tool_map_policy(vp) -> None:
+    """The GCW→VS Code tool map: one table, every shipped name accounted for."""
+    assert vp.VSCODE_TOOL_MAP["read"] == ("codebase", "findFiles", "grep")
+    assert vp.VSCODE_TOOL_MAP["search"] == ("codebase", "search", "usages")
+    assert vp.VSCODE_TOOL_MAP["edit"] == ("editFiles",)
+    assert vp.VSCODE_TOOL_MAP["execute"] == ("runCommands", "runTasks")
+    assert vp.VSCODE_TOOL_MAP["browser"] == ("openSimpleBrowser",)
+    assert vp.VSCODE_TOOL_MAP["web"] == ("fetch",)
+    assert vp.VSCODE_TOOL_APPEND == ("changes", "terminalLastCommand", "problems")
+    assert {"todos", "agent", "vscode"} <= vp.VSCODE_TOOL_DROPS
+    # the known set is exactly what the map produces plus the pass-through
+    assert vp.VSCODE_KNOWN_TOOLS == (
+        {name for names in vp.VSCODE_TOOL_MAP.values() for name in names}
+        | set(vp.VSCODE_TOOL_APPEND)
+        | set(vp.VSCODE_TOOL_PASSTHROUGH)
+    )
     assert "tier" in vp.GCW_INTERNAL_AGENT_KEYS and "tier" not in vp.DOCUMENTED_AGENT_KEYS
+    for documented in ("name", "description", "tools", "model", "user-invocable", "argument-hint", "agents", "handoffs"):
+        assert documented in vp.DOCUMENTED_AGENT_KEYS
+
+
+def test_vscode_tools_maps_dedupes_and_appends(vp) -> None:
+    # order-preserving, deduplicated, the append trio at the end
+    assert vp.vscode_tools(["read", "edit"], agent="a") == [
+        "codebase", "findFiles", "grep", "editFiles", "changes", "terminalLastCommand", "problems",
+    ]
+    # read and search share `codebase`: mapped once, first occurrence wins
+    assert vp.vscode_tools(["read", "search"], agent="a") == [
+        "codebase", "findFiles", "grep", "search", "usages", "changes", "terminalLastCommand", "problems",
+    ]
+    # drops and MCP entries vanish; extension names pass through unchanged
+    assert vp.vscode_tools(
+        ["todos", "agent", "vscode", "vesma/*", "a2a-orchestrator/*", "configureNotebook"], agent="a"
+    ) == ["configureNotebook", "changes", "terminalLastCommand", "problems"]
+    # an empty source list maps to the append trio — but an agent with no
+    # tools key never reaches this function (the builder leaves it untouched)
+    assert vp.vscode_tools([], agent="a") == ["changes", "terminalLastCommand", "problems"]
+
+
+def test_vscode_tools_refuses_an_unclassified_tool(vp) -> None:
+    # the engine's fail-closed refusal type (the CLI prints it with the
+    # [vscode-plugin] prefix and exits 1)
+    with pytest.raises(vp.BuildRefused) as excinfo:
+        vp.vscode_tools(["read", "hologram"], agent="weird.agent.md")
+    assert "hologram" in str(excinfo.value) and "tool map" in str(excinfo.value)
+    assert "tier" in vp.GCW_INTERNAL_AGENT_KEYS and "tier" not in vp.DOCUMENTED_AGENT_KEYS
+    assert "version" in vp.GCW_INTERNAL_AGENT_KEYS and "version" not in vp.DOCUMENTED_AGENT_KEYS  # the cascade passport key (CR-052)
     for documented in ("name", "description", "tools", "model", "user-invocable", "argument-hint", "agents", "handoffs"):
         assert documented in vp.DOCUMENTED_AGENT_KEYS
 
@@ -1061,10 +1159,14 @@ def test_frontmatter_entries_roundtrip_and_drop(vp) -> None:
 
 def test_agent_frontmatter_findings_empty_for_clean_agents(vp) -> None:
     clean = "---\nname: x\ndescription: y\nuser-invocable: true\n---\n\nbody\n"
-    assert vp.agent_frontmatter_findings("a.md", clean, allow_model_pins=False) == []
+    assert vp.agent_frontmatter_findings("a.md", clean) == []
+    with_known_tools = "---\nname: x\ndescription: y\ntools: ['codebase', 'runCommands', 'dbclient-executeQuery']\n---\n\nbody\n"
+    assert vp.agent_frontmatter_findings("a.md", with_known_tools) == []
     pinned = "---\nname: x\nmodel: Private (vendor)\n---\n"
-    assert len(vp.agent_frontmatter_findings("a.md", pinned, allow_model_pins=False)) == 1
-    assert vp.agent_frontmatter_findings("a.md", pinned, allow_model_pins=True) == []
+    assert len(vp.agent_frontmatter_findings("a.md", pinned)) == 1
+    unknown_tool = "---\nname: x\ntools: ['codebase', 'vesma/a']\n---\n"
+    assert len(vp.agent_frontmatter_findings("a.md", unknown_tool)) == 1
+    assert "tool map cannot produce" in vp.agent_frontmatter_findings("a.md", unknown_tool)[0]
 
 
 # ── build --check: drift gate ────────────────────────────────────────────────
@@ -1214,7 +1316,13 @@ def test_builder_fails_without_prompts(tmp_path: Path) -> None:
     result = run_build(root, tmp_path / "dist")
     assert result.returncode == 1
     assert "no gcw-*.prompt.md found under" in result.stderr
-    assert (tmp_path / "dist" / "plugins" / "gcw" / "skills" / "skill-a").is_dir()   # died after the skills copy, not silently
+    # S2a-v1 (2026-12-04): the builder is pure (tree in memory) and the
+    # materialization is atomic — a refused build leaves NO partial dist
+    # behind. The refusal message above still proves the death happened at
+    # the prompts stage, i.e. after the skills collection passed its own
+    # guards; the old pipeline proved the same by leaving the copied skills
+    # on disk, which was an accident of its incremental writes.
+    assert not (tmp_path / "dist").exists()
 
 
 # ── canon completeness: skill dir without SKILL.md kills the build ───────────

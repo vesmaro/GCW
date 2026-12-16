@@ -269,7 +269,10 @@ def test_validate_refuses_home_and_its_ancestors():
     home = Path(os.path.expanduser("~")).resolve()
     for d in (home, home.parent, home.parent.parent):
         reason = connect_project.validate_project_dir(d)
-        assert reason is not None and "ancestor" in reason or "home" in reason, d
+        # The contract is an unconditional refusal; the wording follows the
+        # path's classification ("home" on a dev desk, "system location"
+        # when HOME=/root inside a container — cluster test runner, 14.12).
+        assert reason is not None, d
 
 
 def test_validate_requires_project_marker_without_yes(tmp_path):

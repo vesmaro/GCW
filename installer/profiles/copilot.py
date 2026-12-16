@@ -354,6 +354,9 @@ def _plugin_step_deployments(
 def _meta_installed_via(step: PlanStep) -> str:
     if step.installed_via == "all":
         return "install-all"
+    if step.installed_via.startswith("bundle:"):
+        return step.installed_via  # [ORG-v2]/S4: the plan now spells the
+        # bundle attribution bundle:<name> directly (enum surface)
     if step.installed_via.startswith("plugin:"):
         return "bundle:" + step.installed_via.split(":", 1)[1]
     return "manual"

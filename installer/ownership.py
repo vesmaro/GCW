@@ -63,11 +63,17 @@ def resolve_key(path: Path | str) -> str:
 
 # Surfaces (К-6). zcode-domain and mirror belong to the zcode profile;
 # pi-native is the pi profile's agents root; copilot domains are
-# per-kind directories owned by the copilot profile.
+# per-kind directories owned by the copilot profile. The vscode-plugin
+# surface is the marketplace consumer registration: the marketplace clone,
+# the settings.json key and the installed.json entry (the profile module
+# defines which exact units are recorded — shared JSON files are recorded
+# by their OWN entry/key digest, never by the whole-file bytes, because
+# foreign writers legitimately churn those files).
 SURFACE_ZCODE = "zcode"
 SURFACE_MIRROR = "mirror"
 SURFACE_PI = "pi-native"
 SURFACE_COPILOT = "copilot"
+SURFACE_VSCODE_PLUGIN = "vscode-plugin"
 
 
 @dataclass
@@ -79,7 +85,9 @@ class Record:
     id: str
     digest: str  # sha256:... of the deployed bytes (tree digest for dirs)
     installed_at: str
-    installed_via: str  # standalone | plugin:<name> | all | update | rollback
+    # F-10 provenance ([ORG-v2]/S4 enum: bundle:<name> is the bundle
+    # attribution surface; plugin:<name> remains the member-spelling):
+    installed_via: str  # standalone | plugin:<name> | bundle:<name> | all | update | rollback
 
 
 @dataclass

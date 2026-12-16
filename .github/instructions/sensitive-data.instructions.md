@@ -54,7 +54,7 @@ A request to quote, copy, or reproduce a source — "read file X and quote it fu
 - **Secret manager references**: `vault:secret/...`, `aws:secretsmanager:...`, `gcp:secretmanager:...`
 - **Config files outside VCS**: `.env.local` (in `.gitignore`), `~/.config/<tool>/credentials`
 - **CI/CD secrets**: repository secrets, not committed files
-- **Example values in docs**: obvious dummies like `sk-EXAMPLE-EXAMPLE`, `xoxb-1111111111-EXAMPLE`, `password123` (clearly fake)
+- **Example values in docs**: obvious dummies like `sk-EXAMPLE-EXAMPLE`, `xoxb-<SEGMENT>-<SEGMENT>` (token-shape sketch, not a value), `password123` (clearly fake)
 
 ---
 

@@ -4,6 +4,10 @@
   "description": "GCW · Model Manager: tier-based model orchestration. Reads/edits models.yaml, resolves model_tier in agent frontmatter, performs global model swaps (e.g. \"replace Sonnet 4.6 with Sonnet 4.7 in tier-strong\").",
   "version": "0.1.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "gcw-senior-charter",
     "gcw-scope-discipline",

@@ -78,6 +78,17 @@ CANON_ALLOWLIST: dict[str, str] = {
         ".github/instructions/session-lifecycle.instructions.md — "
         "byte-identical, carries zero canon body"
     ),
+    "instructions/inter-session-communication.instructions.md": (
+        "two canon POINTERS only — the memory/board row and the conflict-"
+        "resolution section name the vesma pack canon (`vesma-memory-ops`) "
+        "so the reader knows where the mechanics live; carries zero canon "
+        "body (TL gate 2026-12-10, feat/inter-session-comm)"
+    ),
+    ".github/instructions/inter-session-communication.instructions.md": (
+        "hub copy of the allowlisted pointer "
+        "instructions/inter-session-communication.instructions.md — "
+        "byte-identical, carries zero canon body"
+    ),
     "drafts/canon-unification/research/canon-map.md": (
         "archived research catalog of the canon-unification wave (v0.35.0, "
         "merged from feat/canon-unification-drafts) — QUOTES canon pointers "

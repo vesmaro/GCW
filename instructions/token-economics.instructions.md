@@ -22,6 +22,31 @@ An agent that burns 15K tokens reconstructing state has less budget for reasonin
 | Forward raw subagent output | ~2 000 | Structured 5-bullet summary | ~200 (10×) |
 | Re-decide settled question | ~1 000 | `vesma_search` first | ~100 (10×) |
 
+## Measured evidence (ECC, MIT)
+
+An external measured datapoint backing the same economics — paraphrased
+here; the numbers are quoted as evidence from the donor document, not
+measurements of ours.
+
+Source: affaan-m/ECC, `docs/token-optimization.md` (MIT license), as
+captured 2026-12-05 — the live donor has since been rewritten and no
+longer carries these numbers. The settings below are the donor's
+reported measurements on agent sessions:
+
+| Lever (donor setting) | Reported effect | Reading |
+|-----------------------|-----------------|---------|
+| `MAX_THINKING_TOKENS` 31999 → 10000 | ≈ −70% hidden token cost | Overhead knobs dominate the invisible bill: the default thinking budget burns most tokens invisibly, before any visible output exists |
+| Subagents dispatched on a junior model | ≈ −80% token spend for bulk work | Delegating bounded reader/verifier work to a cheaper tier is the single largest saving |
+| Session hygiene (`/clear`, `/compact`, `/cost`) | cost stays visible, dead context pruned | Unchecked context accretes; visibility plus periodic reset keeps the burn measurable |
+
+The same levers are formalized on our side by the model-tier policy in
+`models.yaml` (flagship / strong / fast / cheap): bulk readers and
+verifiers run on `fast`/`cheap`, decisions on `strong`/`flagship` — the
+donor's ≈ −80% subagent saving is the measured argument for that split.
+The hygiene row is the operational sibling of the memory gates G1–G4 and
+of rule 6 above: visible cost, extract instead of dump, checkpoint before
+compaction.
+
 ## Rules
 
 1. **Recall before reading.** `vesma_recall_context` before reading project files.

@@ -1,0 +1,45 @@
+# docs/projects.yaml — project registry of the GCW team.
+# PLN procedure (spec drafts/pln-procedure-spec-2026-12-10.md §1.4/§I.6;
+# ADR 0040). Enforced by scripts/roadmap_freshness.py at the wave gate
+# (HARD since the PLN materialization wave 2026-12-11; the shadow-mode
+# precedent is the ORG-S2 catalog-gate path).
+#
+# Schema gcw.projects/1 — parsed with the stdlib yamlmini subset
+# (scripts/config_shield/yamlmini.py); anything outside the subset is a
+# parse failure and the gate fails closed.
+#
+#   schema          registry schema tag (gcw.projects/1)
+#   projects        mapping KEYED BY SLUG — duplicate slugs are structurally
+#                   impossible: yamlmini refuses duplicate mapping keys
+#   title           human-readable project name
+#   repo            repo whose tree carries the roadmap (plan truth is in-repo)
+#   roadmap         canonical roadmap path, docs/roadmap-<slug>.md (target
+#                   path; the draft stays in drafts/ until the publication
+#                   wave — the registry never points into drafts/)
+#   roadmap_status  live (file exists at the canonical path; freshness
+#                   gates it: presence, "обновлён:" wave bound, sections,
+#                   plan IDs) | planned (not materialized yet; freshness
+#                   treats planned+missing as SKIP, planned+present as
+#                   WARN "flip to live")
+#   plan_prefix     uppercase plan-ID prefix used by the roadmap rows;
+#                   token-overlap-checked against the slug
+#   plan_owner      plan owner slugs (current default: tl+tm)
+#   status          active | paused | killed (killed requires killed_on)
+schema: gcw.projects/1
+projects:
+  ecc-assimilation:
+    title: ECC assimilation (Ассимиляция ECC)
+    repo: GCW
+    roadmap: docs/roadmap-ecc-assimilation.md
+    roadmap_status: live
+    plan_prefix: ECC
+    plan_owner: tl+tm
+    status: active
+  org-structure-v2:
+    title: Org structure v2 materialization (Орг-структура v2)
+    repo: GCW
+    roadmap: docs/roadmap-org-structure-v2.md
+    roadmap_status: live
+    plan_prefix: ORG-v2
+    plan_owner: tl+tm
+    status: active

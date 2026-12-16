@@ -4,6 +4,10 @@
   "version": "0.1.0",
   "description": "GCW Chief of Staff — entry point and dispatch hub for the IT-team. Routes a user's request to the right senior; can either invoke the senior as a subagent (default) or advise the user who to talk to.",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "license": "MIT",
   "skills": [
     "gcw-senior-charter",

@@ -4,6 +4,10 @@
   "description": "GCW · Hypothesis-driven deep troubleshooting with cheap verifier workers, arbitration, and compact handoff reporting.",
   "version": "0.4.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "troubleshoot-core",
     "hypothesis-framework",
@@ -13,6 +17,7 @@
     "observability-correlation",
     "escalation-routing",
     "ts-handoff-format",
+    "silent-failure-hunt",
     "model-routing",
     "competency-matrix",
     "team-workflow-protocol"

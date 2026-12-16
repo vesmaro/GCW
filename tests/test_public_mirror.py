@@ -22,7 +22,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -140,8 +139,11 @@ def ls_tree(repo: Path, ref: str) -> dict[str, str]:
     return result
 
 
-def tool_tempdirs() -> list[str]:
-    return sorted(Path(tempfile.gettempdir()).glob("public-mirror-*"))
+def tool_tempdirs(base: Path) -> list[str]:
+    """The tool's temporary work directories under a base directory (the
+    tool honors TMPDIR, so a test can scope the check to a private base —
+    the shared system tempdir carries leftovers and concurrent sessions)."""
+    return sorted(base.glob("public-mirror-*"))
 
 
 def forget_kept_logs(proc: subprocess.CompletedProcess) -> None:
@@ -157,11 +159,17 @@ def forget_kept_logs(proc: subprocess.CompletedProcess) -> None:
 
 
 @needs_make
-def test_plan_reports_the_surface_runs_every_gate_and_writes_nothing(tmp_path):
+def test_plan_reports_the_surface_runs_every_gate_and_writes_nothing(tmp_path, monkeypatch):
     repo = build_repo(tmp_path / "src")
     (repo / "README.md").write_text("dirty working copy\n")  # a dry run ignores the working tree
     before = repo_state(repo)
-    tempdirs = tool_tempdirs()
+    # the tool builds its temporary object store under TMPDIR: scope the
+    # nothing-left-behind check to a private base — the system tempdir is
+    # shared with other sessions and keeps the logs of refused runs by design
+    tmp_base = tmp_path / "tmp"
+    tmp_base.mkdir()
+    monkeypatch.setenv("TMPDIR", str(tmp_base))
+    tempdirs = tool_tempdirs(tmp_base)
 
     proc = mirror(repo, "plan")
 
@@ -178,7 +186,7 @@ def test_plan_reports_the_surface_runs_every_gate_and_writes_nothing(tmp_path):
     assert re.search(r"gate d — link integrity: PASS", text)
     assert "VERDICT: publishable (nothing was written)" in text
     assert repo_state(repo) == before
-    assert tool_tempdirs() == tempdirs  # the temporary object store is gone
+    assert tool_tempdirs(tmp_base) == tempdirs  # the temporary object store is gone
 
 
 def test_plan_diffs_against_the_current_public_branch(tmp_path):

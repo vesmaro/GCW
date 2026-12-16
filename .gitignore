@@ -70,3 +70,8 @@ integrations/tools/impeccable/.last-report.txt
 
 # CANON-MAP — generated hub-docs render target (archcom К-7: generated, never committed)
 /docs/CANON-MAP.md
+
+# session worktrees / scratch / pytest fixtures — never commit (CR-037 hygiene; add -A trap, incident 2026-12-15)
+/wt/
+/scratch/
+/pytest-of-*/

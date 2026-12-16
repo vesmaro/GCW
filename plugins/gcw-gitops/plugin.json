@@ -4,6 +4,10 @@
   "description": "GCW · Git Workflow Specialist: branching model, SemVer versioning, PR workflow, release process (13 steps), hotfix flow (10 steps), tagging policy, branch protection, CI/CD integration, changelog management, multi-release backporting, semantic commit grouping.",
   "version": "0.1.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "gcw-senior-charter",
     "gcw-scope-discipline",

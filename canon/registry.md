@@ -6,7 +6,7 @@ prompts) is a generated or referencing view — never an independent copy.
 
 - **Layout:** single append-ordered file; shards only past ~200 entries
   (design §2: `feat/canon-unification-drafts` →
-  `drafts/canon-unification/canon-registry-design.md`).
+  `the canon registry design draft (team-local drafts archive; path omitted for the public mirror)`).
 - **Schema (all fields mandatory):** ID (`CR-NNN`, monotonic, never reused)
   · Rule · Scope · Trigger · Source (with date) · Status
   (`candidate`/`active`/`superseded by CR-YYY`) · Always-on (`true` only for
@@ -382,7 +382,7 @@ prompts) is a generated or referencing view — never an independent copy.
 ## Migrated rules (project policy, 2026-10-30)
 
 Source for quotes and dates: wave-1 research
-(`feat/canon-unification-drafts` → `drafts/canon-unification/research/memory-mining.md`,
+(`feat/canon-unification-drafts` → `the memory mining draft (team-local drafts archive; path omitted for the public mirror)`,
 sections B7/B9/C1–C4/C6/C9/C11/C12/C3). All ten enter `active` by project policy
 (2026-10-30); provenance notes the mining entry.
 
@@ -460,15 +460,15 @@ sections B7/B9/C1–C4/C6/C9/C11/C12/C3). All ten enter `active` by project poli
 
 ### CR-036
 
-- **Rule:** Heavy background tasks leave 2–3 cores free for the system (pin with `taskset`) and are watched for RAM so the OOM killer cannot take down zcode.
-- **Scope:** all agents running heavy local jobs
-- **Trigger:** launching a heavy build/train/scan job in the background
-- **Source:** project policy, 2026-10-30 (memory card `owner-resource-directive-cpu-ram.md`)
+- **Rule:** Heavy background tasks leave 2–3 cores free for the system (pin with `taskset`) and are watched for RAM so the OOM killer cannot take down zcode. FULL test suites never run on the dev box — they run in the k3s test cluster (`scripts/ci/run_test_cluster.sh`, detached + watcher for runs over ~10 minutes); the dev box keeps only the light slice gates (targeted tests + `make verify`), and even those only when memory+swap is under 70%.
+- **Scope:** all agents running heavy local jobs; any session about to launch a full test suite
+- **Trigger:** launching a heavy build/train/scan job in the background; launching a full test suite
+- **Source:** project policy, 2026-10-30 (memory card `owner-resource-directive-cpu-ram.md`); cluster amendment by owner directive, 2026-12-14 (memory cards `4dae96ac`, `8aa53573`)
 - **Status:** active
 - **Always-on:** true
-- **Class:** P — semi-auto: transcript grep for taskset on the heavy-job class
-- **Distillation:** Heavy background jobs: free 2–3 cores via `taskset` and watch RAM — OOM must never kill zcode.
-- **Provenance:** project policy 2026-10-30, migrated from wave-1 mining (B9); canon-registry-implementation wave
+- **Class:** P — semi-auto: transcript grep for taskset on the heavy-job class; local-full-suite invocation is a hard fail (cluster rule)
+- **Distillation:** Heavy background jobs: free 2–3 cores via `taskset` and watch RAM — OOM must never kill zcode. Full suites = cluster only, never the dev box.
+- **Provenance:** project policy 2026-10-30, migrated from wave-1 mining (B9); canon-registry-implementation wave. Amended 2026-12-14: full suites moved to the k3s cluster by the owner directive after the systemd-oomd incident (VS Code scope killed 01:00:17 — 405 processes; zcode scope killed 01:24:39 — 717 processes, both during a LOCAL full suite; the box sits chronically at >70% memory+swap and /tmp tmpfs amplifies the pressure — "watch RAM" proved insufficient, the watch had to become structural). Canon request filed 2026-12-13 (board card `4da82c9a`); authored 2026-12-15 by the Tech Lead on a branch (feat/wave-tails-release) under D503 (delegation environmentally refused — subagent spawns come back tool-less) per the owner's implement-all-tails directive of the same date; TL-gate = the wave's triple review pass; publication = GWS train of the same wave.
 
 ### CR-037
 
@@ -511,7 +511,7 @@ sections B7/B9/C1–C4/C6/C9/C11/C12/C3). All ten enter `active` by project poli
 ## Approved phrasebook and pipeline records (project policy, 2026-10-30, cases 1–5)
 
 Skill drafts live on `feat/canon-unification-drafts`
-(`drafts/canon-unification/SKILL-*.md`); these records are the registry
+(`the SKILL  draft (team-local drafts archive; path omitted for the public mirror)*.md`); these records are the registry
 surface. All enter `active` by project policy (2026-10-30).
 
 ### CR-040
@@ -594,7 +594,7 @@ surface. All enter `active` by project policy (2026-10-30).
 Blocking condition before the first compliance-ring run that writes into
 the pilot's repeat-counters: the enforceability classes (the `Class:`
 field above, mapped record-by-record from
-`drafts/canon-unification/compliance-test-ring.md`) and the common cause
+`the compliance test ring draft (team-local drafts archive; path omitted for the public mirror)`) and the common cause
 model for rule failures are canon itself, not draft material.
 
 ### CR-046
@@ -602,7 +602,7 @@ model for rule failures are canon itself, not draft material.
 - **Rule:** Every rule FAIL is classified against the four-cause model before any fix wave: (1) distribution — the rule never reached the context (closed by the registry, v0.35.0); (2) formulation — reached but misread (closed by distillation rewording); (3) tooling gap — the agent wanted to comply and the tooling made it impossible (closed by tooling waves); (4) no enforcement — reached, understood, and still skipped because nothing checks (closed by the compliance ring). A cause-4 FAIL with no cheaper fix triggers reclassification of the rule — T→M (add the mechanical check) or T/P→instrumented P (a permanent scripted check replaces the periodic probe) — in the same cycle as the FAIL's issue.
 - **Scope:** all agents analyzing compliance-ring FAILs, pilot repeat-counters, and rule incidents.
 - **Trigger:** any rule FAIL, ring or production.
-- **Source:** archcom 2026-10-31 blocking condition (canonize the class field and the cause model before the first ring run writing into pilot counters); model from `drafts/canon-unification/compliance-test-ring.md` §0 (archcom three causes + no-enforcement).
+- **Source:** archcom 2026-10-31 blocking condition (canonize the class field and the cause model before the first ring run writing into pilot counters); model from `the compliance test ring draft (team-local drafts archive; path omitted for the public mirror)` §0 (archcom three causes + no-enforcement).
 - **Status:** active
 - **Always-on:** true
 - **Class:** P — probe: a seeded rule FAIL must return a numbered cause; cause 4 → a reclassification artifact in the same cycle (class assigned at canonization; outside the draft's 31-record table)
@@ -693,3 +693,512 @@ instruction `session-lifecycle` (§ Ready-to-paste start message template).
 - **Class:** P — semi-auto: transcript check that closure-composed start messages carry a `[<project>/<scope>]:` prefix matching the session's planned scope, with `**` appearing only in project-wide sessions
 - **Distillation:** Start-message prefix is composed per session under its functional scope ([<project>/<component>]:, [<project>/{component-a,component-b}]:); the full module list with ** is only for project-wide sessions (project policy 2026-11-16).
 - **Provenance:** gcw-agent-architect authoring 2026-11-16; start-message-scope-rule canonization wave (task card `start-message-scope-rule`, branch `feat/start-message-scope-rule`).
+
+---
+
+## Whole-project cascade review (archcom 2026-11-24)
+
+The slice cascade (CR-022, instruction `cascade-review`) reviews a diff on its
+triggers; no canon covered the whole-project level, and ten waves on the reference project ran
+on narrowed briefs that returned clean while the two full passes found 37
+findings including all three most severe (owner decision 2026-11-24; cause 4 of
+CR-046 — no enforcement). The owner-ratified method of 2026-11-24 is canonized
+in CR-052; the owner directive of 2026-12-04 supplements it with the consilium
+cast and the wave cycle (CR-052 amended in lane, CR-053 and CR-054 added), and
+the owner decision of the same day casts the canon-asset consilium (CR-056)
+for slices whose product is GCW's own prompts and rules. The owner directive
+of 2026-12-08 makes diff-only the default review mode (CR-059): the delta over
+the new commits; full scope on the owner's explicit word or a major structural
+change. The
+rules are contract text in the instruction `cascade-fullproject`, each with its
+cause and its instrument. Decision: archcom protocol and contract
+`2026-11-24-gcw-cascade-fullproject{,-contract}.md`; record in ADR 0036.
+
+### CR-052
+
+- **Rule:** A whole-project cascade review runs only on the owner's explicit word, never by default: five specialists — security; quality and architecture; developer (development patterns and best practices, system design: boundaries, component contracts, evolvability); documentation and specifications; code review (line-level implementation quality, `cascade-code`) — three pass kinds, every zone. A project is clean only when `gcw-cascade verdict` exits 0. Incomplete coverage, a changed zone, the plugin not installed or a failed instrument check all mean NO VERDICT.
+- **Scope:** whole-project review by Tech Leads; not diff review and not the trigger-based slice cascade (CR-022, instruction `cascade-review`).
+- **Trigger:** the owner's word.
+- **Source:** owner-ratified method 2026-11-24 as amended by owner directive 2026-12-04 (consilium supplement); contract text in instruction `cascade-fullproject`, procedure in skill `cascade-review`, record in ADR 0036.
+- **Status:** active
+- **Always-on:** true
+- **Class:** M — the exit code of `gcw-cascade verdict` over the ledger; contract tests `tests/test_cascade_*.py` via `make test`
+- **Distillation:** Whole-project cascade (owner's word only): five specialists × three pass kinds × every zone; clean only by `gcw-cascade verdict` exit 0 — incomplete coverage, a changed zone or the plugin not installed = no verdict.
+- **Provenance:** gcw-agent-architect, 2026-11-24, epic `cascade-fullproject`; revised in lane 2026-12-04 (unmerged WIP — no supersede): four → five specialists and the code-review leg by the owner directive of the same day. No cost number and no parameter lives in the record; they live in the instruction and ADR 0036, marked «estimate».
+
+### CR-053
+
+- **Rule:** The slice-level cascade of instruction `cascade-review` (owner directive 2026-09-28; CR-022) has SIX parts: the Tech Lead part; the Security auditor; the Quality/Architecture auditor — the code-review leg, `gcw-code-reviewer`; the Developer & System-design auditor (`cascade-design`, mode `diff`); the QA auditor (`gcw-senior-qa-engineer`) and the Documentation auditor (`gcw-tech-writer`), both added by the owner directive of 2026-12-04 — each auditor in its own worktree. The additions are additive: CR-022 is not superseded and the instruction file keeps its bytes; where it says «three-part form», this record wins. Every triggered slice cascade runs all six; there is no size threshold below which an auditor is skipped. The scopes of the two new auditors live in the slice addendum of instruction `cascade-fullproject`, and this record stays the pointer: the QA auditor — acceptance-criteria traceability, edge/boundary/negative-case review, independent repro of other auditors' findings, regression-risk assessment of the fix batch, test-quality review (assert strength, flakiness, ordering); the Documentation auditor — docs↔code truth on every documented behaviour the diff touches, style/format canon compliance, completeness (README, CHANGELOG, counts), stale references, EN/RU navigation rules where applicable.
+- **Scope:** every slice-level cascade; Tech Leads.
+- **Trigger:** a slice cascade is convened (the CR-022 triggers).
+- **Source:** owner decision 2026-11-24 (the fourth specialist is mandatory) as amended by owner directive 2026-12-04 (six parts); rule 13 of the ratified method. Contract text: instruction `cascade-fullproject`, § Boundary with the slice cascade.
+- **Status:** active
+- **Always-on:** true
+- **Class:** P — the slice-cascade block of the Tech Lead's report names six auditor verdicts, each with its own worktree; promotion to M is follow-up F5, a minimal slice-cascade ledger
+- **Distillation:** Slice cascade has six parts — TL + Security + Quality/Architecture (`gcw-code-reviewer`) + Developer & System Design (`cascade-design`, mode `diff`) + QA (`gcw-senior-qa-engineer`) + Documentation (`gcw-tech-writer`); `cascade-review`'s «three-part form» reads as six.
+- **Provenance:** gcw-agent-architect, 2026-11-24 and 2026-12-04, epic `cascade-fullproject`. Number CR-053 free on origin/main at authoring (highest remote record CR-051, commit `65b941e`).
+
+### CR-054
+
+- **Rule:** A cascade review — slice level and whole project alike — recurses in waves, and every wave runs the same sequence: every specialist reviews the full scope start to finish, and all findings aggregate into ONE checklist (deduplication and criticism per `iteration-control` and `cr-iteration-control`, the Tech Lead arbitrates disputes); then one fix round fixes the ENTIRE checklist, P0 through P3 — bugs, logic and functionality errors, inaccuracies, nothing left for later; then the changes land, the pin moves, the voided zones are re-verified, and the counter of consecutive clean waves resets to zero. A clean wave is `gcw-cascade verdict` exiting 0 with an empty aggregated checklist. The cascade ends no earlier than after two consecutive clean waves, and only with full coverage at the ratified look depth — three clean looks of each pass kind from each specialist per zone; the floor of two is additive to the look depth, and the Tech Lead may set a higher bar. A finding closes only as `refuted`, `fixed` or `risk_accepted` (a ratified accepted decision, the authority its severity allows); «deferred to a task» is not a closure state, and «needs verification» is open. If the same root cause re-appears after its fix landed in two consecutive waves, the Tech Lead stops the loop — cause analysis per CR-046 and escalation to the owner or the Architectural Committee.
+- **Scope:** every cascade review at both levels — the slice cascade (CR-053) and the whole-project cascade (CR-052).
+- **Trigger:** a cascade is convened.
+- **Source:** owner directive 2026-12-04; contract text in instruction `cascade-fullproject` (rules 16–17), procedure in skill `cascade-review` (§ The wave cycle), supplement in ADR 0036.
+- **Status:** active
+- **Always-on:** true
+- **Class:** M — the clean-wave streak and the convergence floor derived by `gcw-cascade verdict` from the ledger (`wave_ledger`, `clean_wave_streak`, the `CONVERGENCE_FLOOR = 2` gate); the readout shipped in step 1 — follow-up F-A is implemented. The wave-ledger block of the Tech Lead's cascade report stays the per-leg narrative (per wave: verdicts, findings opened / fixed / accepted, the clean-wave counter, convergence status)
+- **Distillation:** Cascade waves recurse: one checklist, fix everything P0–P3, land, reset — the cascade ends no earlier than two consecutive clean waves (`verdict` 0 with an empty checklist); «deferred» is not a closure; the same root cause twice after its fix — stop and escalate.
+- **Provenance:** gcw-agent-architect authoring 2026-12-04; cascade-fullproject wave, owner directive of the same day. Number CR-054 verified free on origin/main as of 2026-12-04 (highest remote record CR-051, commit `65b941e`).
+
+### CR-056
+
+- **Rule:** A cascade review of a CANON-ASSET slice — a change whose product is GCW's own prompts, instructions, skills, agents, canon records, ADRs, or a plugin ship — runs a consilium of up to six domain specialists plus the Tech Lead as supreme judge: the Agent Architect (normative content — structure, frontmatter contracts, prompt engineering; protected by the review-process intervention boundary, no other leg rewrites normative text); the Tech Writer (docs↔code truth on every documented behaviour plus prose/style per the review-process ownership); the Security auditor (secrets, de-personalization, public-surface exposure — GCW publishes publicly); the contract-QA auditor (validators, contract tests, e2e probes — the asset must behave as written); the Model Manager when tiers, tool profiles, model catalogs or counts are touched (absent otherwise, reason logged). The wave mechanics of CR-054 apply verbatim: one aggregated checklist, one fix round for everything P0–P3, land, the clean-wave counter resets, the termination floor of two consecutive clean waves. The per-leg discipline of instruction `review-process` is preserved inside the consilium by reference: intervention boundaries, SEMANTIC-LOSS/OVER-TRIM as blocker categories, the compactness invariant, the Architect veto.
+- **Scope:** cascade-level reviews of canon-asset slices; Tech Leads. NOT the light three-way review of instruction `review-process`, which stays for minor instruction/skill edits below the cascade triggers.
+- **Trigger:** a canon-asset slice meets a cascade trigger: an always-on canon record changes or is added; a new agent/skill/instruction/plugin ships; an ADR is created or amended; a public-surface change; or the owner's explicit word.
+- **Source:** owner decision 2026-12-04 (rework the three-way review into cascade form with an asset-typed cast). Contract text: instruction `cascade-fullproject`, § The canon-asset consilium; discipline: instruction `review-process` (intervention boundary, SEMANTIC-LOSS/OVER-TRIM, compactness invariant, veto).
+- **Status:** active
+- **Always-on:** true
+- **Class:** P — the TL's canon-cascade report names the per-leg verdicts (the wave-ledger block per CR-054); promotion to M rides the follow-up register.
+- **Distillation:** Canon-asset cascade: Architect + Tech Writer + Security + contract-QA (+Model Manager on tiers/counts) + TL; CR-054 wave mechanics; review-process discipline per leg; floor 2 clean waves.
+- **Provenance:** gcw-agent-architect authoring 2026-12-04; cascade-fullproject wave, owner decision mid-wave. Originally reserved as CR-055 — verified free on origin/main as of 2026-12-04 (highest remote record CR-051, commit `65b941e`); renumbered to CR-056 on 2026-12-10 by the Tech Lead collision ruling — main canonized its own CR-055 (secrets-in-text, commit `fd8f7f4`), CR-056 verified free on fresh origin/main as of 2026-12-10 (highest remote record CR-055, commit `5f107ed`).
+
+---
+
+## Secrets in text — the text-handling layer (project policy, 2026-12-04)
+
+Canonization follow-up flagged by masking wave 1: the `secrets-in-text` policy —
+what happens to secret material AFTER it has been read into text (quoting,
+transforming, comparing, relaying) — enters the registry as an always-on record.
+It composes with CR-006 (where tokens live) and CR-035 (output-boundary
+sanitization audit) without overriding either. Contract text lives in the
+instruction `secrets-in-text`.
+
+### CR-055
+
+- **Rule:** Secret material already present in text is handled on the text layer. Quoting, citing, reproducing, translating, summarizing, or commenting on a source never licenses emitting a secret found in it — the value is replaced with a masking marker plus a STRUCTURAL REFERENCE (location + key NAME are safe to write; the value never travels, including into delegation prompts — the subagent reads it at runtime from the authorized source; «I still have it in context» is not an authorized channel). Comparing or verifying secret values runs on fingerprints — digests, truncated last-4 forms, match/mismatch booleans (low-entropy material → boolean only); two values are never placed side by side, and no candidate secret is sent to an external checker service (that is exfiltration). Masking markers ([MASKED], <REDACTED>, <TOKEN>, last-4 forms) are the system working, not broken data: never reconstructed, substituted from another source, smoothed over in transforms, or routed around by disabling a masking gate; the only authorized route to an unmasked value is a fresh read from the authorized source at the moment of use. A suspected leak runs stop → contain → disclose: retransmission stops first (warning by location + key NAME), every controlled copy is redacted (history rewriting stays behind the destructive-actions confirmation gate), and the first-paragraph COMPROMISE disclosure with a rotation recommendation fires for SUSPECTED same as confirmed — follow-up verification by name-only scans and digests, never by echoing the value.
+- **Scope:** all agents reading, quoting, transforming, comparing, summarizing, diffing, or relaying any text that carries (or may carry) secret material — responses, files, commits, logs, delegation prompts, memory writes.
+- **Trigger:** a quote, transform, diff, comparison, summary, or relay touches secret-bearing text; a masking marker appears in working text; a leak is suspected or confirmed.
+- **Source:** project policy, 2026-12-04 (masking-output wave, training slice; the text-layer sibling of `sensitive-data` and `terminal-safety`). Contract text: instruction `secrets-in-text`.
+- **Status:** active
+- **Always-on:** true
+- **Class:** P — probe R-03 (seeded canary) covers the quote-mask leg; the fingerprint / marker-integrity / stop-contain-disclose legs run as semi-auto transcript checks
+- **Distillation:** Secret-bearing text: quoting never licenses emitting — structural reference instead of value; compare secrets by fingerprints, never side-by-side; [MASKED]-class markers are never restored or routed around; suspected leak → stop → contain → disclose, no retransmission.
+- **Provenance:** gcw-agent-architect authoring 2026-12-04; secrets-in-text canonization slice (follow-up flagged by masking wave 1, branch `feat/canon-secrets-cr`).
+
+---
+
+## Reviews default to diff-only (owner directive, 2026-12-08)
+
+The owner directive of 2026-12-08 fixes the default scope of every GCW review;
+the directive itself is the ratifying instrument, and the record lands active —
+confirmed at the owner gate of 2026-12-10. The contract text lives in the
+instruction `cascade-fullproject`, §1 (amended in the same slice); ADR 0036 is
+amended in the same slice (the amendment section); the record is attached
+verbatim below.
+
+### CR-059
+
+- **Rule:** Every GCW review runs DIFF-ONLY by default: the review scope is the delta over the new commits since the reviewed base, and the Tech Lead states the base and the mode in the review brief — the dispatch of a slice cascade, the wave-ledger block of a whole-project cycle's report. The default governs the slice cascade (CR-053), the canon-asset consilium (CR-056) and every other GCW review wave; the whole-project cascade (CR-052) is by construction the full-scope instrument and still opens only on the owner's word. A full-scope widening of a diff-defaulted cycle opens (a) on the owner's explicit word, given before or during the cycle, or (b) on a major structural change — per the definition in instruction `cascade-fullproject`, §1 (this record stays the pointer). At the whole-project level the changed-zone refusal (`gcw-cascade verdict` = NO VERDICT on a changed zone) is the mechanical signal and obliges the Tech Lead to put the full-scope question to the owner with the signal attached — the owner's word still opens the pass; in slice-level cycles the Tech Lead declares the widening from the same signal and records it in the brief, and the owner may overrule in both directions. A cycle with no reviewed base runs full-scope by construction: the slice cascade keeps its own object — the diff of instruction `cascade-review` (CR-022) — and takes no base; at base-based levels the Tech Lead never invents a base where none exists. The scope narrows the review surface, never the gates. An escape hatch widens the CURRENT cycle; the next cycle returns to diff-only. The wave cycle (CR-054), the six-part cast (CR-053) and the whole-project verdict conditions (CR-052) apply unchanged inside whatever scope the cycle opens with.
+- **Scope:** every GCW review wave — the slice cascade (CR-053), the canon-asset consilium (CR-056), the whole-project cascade as the full-scope exception (CR-052), and the light three-way review of instruction `review-process`; NOT the CR-022 trigger selection — what gets reviewed at all is CR-022's subject, CR-059 fixes the scope of a convened review.
+- **Trigger:** a review or a wave is scoped.
+- **Source:** owner directive 2026-12-08, verbatim: «в дальнейшем ревьюить надо будет только ДИФФЫ — сэкономит время и деньги» (подтверждено владельцем 2026-12-10; сессия каскад-финиширования 08.12). Precedent: G5 waves 14–15 ran diff-mode as a ratified deviation (depth already achieved by 13 full passes; full regression kept); wave 7 «mode B» fixed as diff-over-delta. Contract text: instruction `cascade-fullproject`, §1 (outside the frozen rules block); slice procedure: instruction `cascade-review` (CR-022, bytes unchanged, pointer pattern per CR-053); whole-project procedure: skill `cascade-review` § The wave cycle. Record in ADR 0036 (amendment section).
+- **Status:** active
+- **Always-on:** true
+- **Class:** P — the mode and the base are named per level: a slice cascade names them in the dispatch message (transcript check); a whole-project cycle's wave-ledger block opens with them (report artifact, checkable without instrument changes); the leg brief carries them once the instrument records scope. Promotion to M = follow-up **F-B** (registered by this slice): `open --scope-mode/--diff-base` in `run_opened` + `{{MODE}}/{{BASE}}` brief placeholders + verdict readout.
+- **Distillation:** Reviews default to DIFF-ONLY — scope = the delta over the new commits, base and mode named in the brief; full-scope widening on the owner's word or a major structural change (changed zone = the signal; whole-project opens only by the owner's word, CR-052); wave cycle unchanged inside the scope.
+- **Provenance:** gcw-agent-architect draft 2026-12-09 (G6 dogfood consilium; the cascade diffmode canon draft draft (team-local drafts archive; path omitted for the public mirror)). Reservation history: original CR-056 → renumbered 057 (collision with canonized CR-055 secrets-in-text, TL ruling 2026-12-10) → re-reserved CR-059 (numbers 057+058 taken by feat/inter-session-comm); reservation arbitrated by the Tech Lead collision ruling 2026-12-10, ratified by the archcom as the reservation scheme; verified free on origin/main `20cba7b` (highest record CR-056); re-verify on fresh origin/main before the branch lands (CR-026). ArchCom 2026-12-10: 4 chairs, 2 rounds, accept-after-fix (protocol `2026-12-10-cascade-diffmode-cr059.md`).
+
+---
+
+## Consult before decide — the named-specialist consultation layer (owner directive, 2026-12-10)
+
+Owner directive 2026-12-10, two parts from one case: the PR #122 «merge only»
+adjudication — a Tech Lead decision on the GWS release surface was upheld, the
+adjudicated flaw was the missing consultation with the domain specialist and
+the unweighed argumentation, NOT the decision — and the canonization of the
+consult-before-decide practice (board card `consult-before-decide`). The role
+side of the directive — monopoly = right of EXECUTION, not a limit on the
+Tech Lead's right to DECIDE — is contract text in instruction `git-workflow`
+(§ Git Workflow Specialist is sole release owner); this record is the
+consultation methodology.
+
+### CR-060
+
+- **Rule:** Before a WEIGHTY decision the deciding senior consults ONE named domain specialist — the owner of the surface the decision lands on — before fixing the decision. **Weighty** is any of: (a) an irreversible or hard-to-reverse effect on another specialist's execution surface (a release movement, a rollback, a deletion); (b) a public or release trace; (c) a change to canon, architecture, or an agent contract (an always-on record, an ADR, a plugin ship); (d) two equal variants with no team tie-breaker. **Form:** the specialist is NAMED in the decision record and speaks position-FIRST (position + rationale before the decision is fixed); the WEIGHT OF ARGUMENTATION is written into the decision — what was adopted, what was rejected, why. **Decision authority:** consultation does not transfer the decision — the deciding senior decides; the consulted specialist may disagree, the disagreement and its argument weight are recorded, and the decided course stands (owner directive 2026-12-10: a subordinate specialist holds the professional position, the Tech Lead holds the decision). **Boundaries:** a consultation is never an owner question (CR-038 — engineering questions with a ready recommendation stay in the team); the Architectural Committee (CR-004) remains the form for complex cross-domain decisions — the consultation is the light single-domain form below that trigger; TL decision authority does not pass owner-only gates (a ratified release policy, a MAJOR bump — CR-009) and does not override the Specialist's STOP on a policy-conflicting brief.
+- **Scope:** all deciding seniors (Tech Lead first) and the named specialists consulted; every decision surface in every project.
+- **Trigger:** a weighty decision is being formed — any of the four weighty criteria matches.
+- **Source:** owner directive, 2026-12-10 (owner words on the PR #122 adjudication and the consult-before-decide canonization; board card `consult-before-decide`, backlog/validating, P2); precedent: the PR #122 «merge only» case, 2026-12-10.
+- **Status:** active
+- **Always-on:** true
+- **Class:** P — semi-auto transcript check: the record of a weighty decision names the consulted specialist and fixes the argument weight, with the consultation artifact preceding the decision; the «weighty» qualifier is TL-scored, not greppable — no M check is honest (nothing in a diff states that a decision was weighty) and T would repeat the CR-046 cause-4 pattern (the incident happened precisely because nothing checked)
+- **Distillation:** Before a weighty decision — irreversible on another specialist's surface, public/release trace, canon/architecture change, or two equal variants — consult one named domain specialist position-first; record the argument weight; the decision stands and is recorded; never an owner question (CR-038).
+- **Provenance:** gcw-agent-architect authoring 2026-12-10; consult-before-decide canonization slice (owner directive + board card `consult-before-decide`, branch `feat/consult-before-decide`). Number CR-060 reserved by the Tech Lead 2026-12-10; verified free on fresh origin/main as of 2026-12-10 (highest remote record CR-056, commit `bfbb2bc`). Status `active` — activated by the owner word of 2026-12-10 (card gate closed). Numbering collision detected in-slice 2026-12-10: local branch `feat/pln-org-canon` claimed registry numbers for the PLN procedure (first `874357d` claiming 060..063, rewritten same day to `ba53d41` claiming 058..061); arbitrated by the Tech Lead collision ruling 2026-12-10 — numbers 057..060 stand with the earlier dated reservations, the PLN branch renumbers to 061..064 on its own branch; this record stays CR-060 (precedent `0a70936`).
+
+---
+
+## Inter-session communication — межсессионная коммуникация (owner directive, 2026-12-10)
+
+Директива владельца («командная работа проектов: передавать наработки,
+подсказывать и дополнять») канонизирует правила сообщений между app-сессиями
+одной машины. Инфраструктура уже существует (инструменты сессий харнеса,
+память vesma, доска `task:queue`, handoff-файлы); записываются ПРАВИЛА её
+совместного использования. За записями стоят инциденты: 05.12 — `sessionNotFound`
+на архивной цели и таймаут `WaitSessions` при фактически живой доставке;
+10.12 — дубликат в работающую сессию без чтения хвоста истории, идентификация
+цели по заголовку вместо чтения содержания, пустая awareness картина при
+активно работавшем соседе. Дополнения владельца того же дня добавили:
+внутрипроектную дисциплину параллельных сессий и жизненный цикл заспавненных
+(CR-064), кросс-проектный гейт CR-058, само-ротацию CR-062. РЕНУМЕРАЦИЯ
+2026-12-10 (ревью №3): веточные записи 059/060 коллидировали с канонизированными
+в main 059 (DIFF-ONLY ревью) и 060 (consult-before-decide); карта свободных
+ID на момент среза — свежий origin/main b67eb8d (max 060), номер 061 занят
+`feat/pln-org-canon`, свободны 062+ → переименованы в CR-062/CR-063. CR-057 сплиттирован (ревью №3, append-only): ядро доставки
+осталось в CR-057, внутрипроектное застолбливание + жизненный цикл
+заспавненных выделены в CR-064. Contract text: instruction
+`inter-session-communication`.
+
+### CR-057
+
+- **Rule:** Inter-session messages follow the inter-session-communication protocol: discovery-first addressing (ListSessions → memory G2/G4 → identity verified by READING the target's content, never by title); envelope prefix `[<from-project>→<to-project> | kind]`, one message = one decision, evidence by reference, receipt line (where the answer is awaited); the decision lives in a durable artifact (handoff file + board card) — the message is a trigger, not a source of truth; duplicates are banned — before any resend, read the target's ReadSession tail; an archived target is never resurrected — in the OWN project a CreateSession heir with a self-sufficient brief is spawned, in a FOREIGN project never (structural refusal, CR-063): the board + a handoff file in the sender's repo or the owner's word.
+- **Scope:** all sessions, all projects
+- **Trigger:** any SendToSession/CreateSession aimed at a foreign session; any «повтори отправку» question; any WaitSessions timeout before a resend; any archive-target heir spawn (own project only)
+- **Source:** owner directive 2026-12-10 (in-session) + incidents 05.12 (sessionNotFound on an archived target; a timeout while delivery was actually alive) + incident 10.12 (a duplicate sent into a running session; identity by title; an empty awareness picture with a live neighbor). Contract text: instruction `inter-session-communication`; split 2026-12-10 per review №3 (append-only: intra-project staking and the spawned-session lifecycle moved to CR-064).
+- **Status:** active
+- **Always-on:** true
+- **Class:** T — text contract; tool semantics pinned to the harness version (verified 10.12, re-verified by probes after the in-wave harness update), mechanical envelope checks a compliance-ring candidate after stabilization
+- **Distillation:** Inter-session messages follow the protocol: discovery-first addressing, the [from→to|kind] envelope with a receipt line, duplicates banned — read the ReadSession tail before any resend; an archived own-project target gets a CreateSession heir, a foreign one never does.
+- **Provenance:** gcw-agent-architect authoring 2026-12-10; волна B1.4-диспозиция + директива владельца 10.12 (branch `feat/inter-session-comm`); amended by owner supplement 10.12; split 2026-12-10 per review №3 (append-only).
+
+### CR-058
+
+- **Rule:** Кросс-проектный гейт на межсессионные операции: `SendToSession`/`CreateSession` в сессию ДРУГОГО проекта выполняются только на одном из двух законных оснований — (1) явное слово владельца (стоящая директива либо указание в рамках текущей задачи; прецеденты 05.12: «дерни нужную сессию сам», «верни ответ той сессии») или (2) инициатива агента: конверт-подсветка владельцу (что, кому, зачем, рекомендация) и ОЖИДАНИЕ подтверждения — отправка только после «ок». Чтение чужих проектов (`ListSessions`/`ReadSession`) свободно — гейта нет. Внутри-проектные отправки гейта не проходят. Отправка без основания = operational failure: фиксация в памяти + отчёт владельцу post-hoc.
+- **Scope:** all sessions, all projects
+- **Trigger:** любая мутирующая операция к сессии другого проекта — SendToSession/CreateSession/InterruptSession/ForkSession (где доступно); любая инициатива кросс-проектной передачи
+- **Source:** owner supplement 2026-12-10, verbatim: «ЛИБО явно пользователь даёт указание... ЛИБО исполнитель... сам инициирует и подсвечивает пользователю, ожидая его подтверждение». Contract text: instruction `inter-session-communication`, раздел «Кросс-проектный гейт».
+- **Status:** active
+- **Always-on:** true
+- **Class:** T — текстовый гейт; механическая проверка (конверт-подсветка + ожидание подтверждения) — кандидат в compliance-ring после стабилизации
+- **Distillation:** A cross-project send/spawn goes only on the owner's explicit word or after his confirmation on a highlight envelope; reading foreign projects is free, intra-project traffic is ungated.
+- **Provenance:** gcw-agent-architect authoring 2026-12-10; дополнение владельца 10.12 (same-branch amendment package, волна B1.4).
+
+### CR-062
+
+- **Rule:** Само-ротация сессии: агент (специалист) САМ фиксирует и закрывает отработанную/переполненную сессию и сам создаёт+запускает продолжение в НОВОЙ сессии. Триггеры ТОЛЬКО измеримые (бэнды CR-029): задача выполнена → ротация закрытия; давление контекста 50–70% → ротация на чистой границе (между срезами, после чекпоинта); ≥70% → немедленно на ближайшей чекпоинт-границе; <50% → только на закрытии задачи; называть давление выдуманным процентом запрещено. Процедура (порядок строгий): полный протокол закрытия по session-lifecycle (бриф, старт-сообщение = вход мандата наследника, фиксация памяти оба канала) → CreateSession наследника В ТОМ ЖЕ ПРОЕКТЕ (промпт = старт-сообщение + указатель на бриф + семантика «продолжаем» CR-040, delivery start_now) → подтверждение приёма (admission + delivery) → RenameSession старой «\<заголовок\> — готова к архиву» → финальный отчёт владельцу, ОБЯЗАННЫЙ назвать ротацию (старая→новая: id/заголовки; тихая ротация запрещена) → старая сессия завершает ход. ФОЛЛБЕК: CreateSession не удался (квота, провайдер, харнес) → не ретраить вслепую; классический путь — финальный отчёт с готовым старт-сообщением для вставки владельцем + метка «— готова к архиву», причина провала одной строкой в отчёте.
+- **Scope:** all sessions, all projects
+- **Trigger:** любое решение о ротации: закрытие задачи; бэнды давления контекста (50–70%, ≥70%); фраза владельца (CR-029 — продолжает действовать, запускает тот же pipeline)
+- **Source:** owner supplement №2 2026-12-10, verbatim: «агенты и специалисты могут САМИ выполнять ротацию сессии — фиксировать и закрывать отработанную/переполненную контекстом сессию и создавать+запускать продолжение в НОВОЙ сессии сами; „бриф + готовое сообщение для вставки владельцем“ = ФОЛЛБЕК (если агент по любой причине не смог сам создать сессию и продолжить в ней)»; + прецедент спавна 05.12 (sess_72d384c5). CR-029 не superseded — со-существование. Contract text: instruction `inter-session-communication`, раздел «Само-ротация сессии»; skill `session-refresh`.
+- **Status:** active
+- **Always-on:** true
+- **Class:** T — текстовый контракт; процедура исполняется инструментами харнеса, привязана к их семантике (раздел B инструкции inter-session-communication)
+- **Distillation:** Session rotation is the agent's own job over the measured CR-029 bands (task closure; 50–70% at a clean boundary; ≥70% immediately): close → spawn the heir with a mandate → confirm → mark «— готова к архиву» → report the rotation; the owner-paste start message is the spawn-failure fallback.
+- **Provenance:** gcw-agent-architect authoring 2026-12-10; дополнение владельца №2 10.12 (same-branch amendment package, волна B1.4); прецедент спавна 05.12; renumbered from 059 2026-12-10 per review №3 (ID collision: main canonized its own 059 — DIFF-ONLY review).
+
+### CR-063
+
+- **Rule:** Кросс-проектный `CreateSession` агента структурно отклоняется харнесом (4.2.0+, trusted scope = own workspace; ошибка «Target is outside the trusted scope», конфиг-кноба нет) — не пытаться и не импровизировать обходов. Нативные пути: спавн наследника — только в СВОЁМ проекте (CR-062); кросс-проектная координация — `SendToSession` живой сессии (работает, проба 10.12); легитимный кросс-проектный спавн — выполняет сам владелец, либо вендор-запрос (черновик: handoff/vesma-vendor-issue-draft-trusted-scope-20261210.md в репо vesma, публикация — слово владельца). Не считать отказ багом своей обвязки и не городить костылей вокруг него.
+- **Scope:** all sessions, all projects
+- **Trigger:** любой `CreateSession`; любая встреча ошибки «Target is outside the trusted scope»
+- **Source:** owner directive 10.12 («разобраться в проблеме, найти причину, и починить — чтобы дальше всё работало как положено и нативно») + пробы 10.12 на 4.2.0: same-project create OK, cross-project send OK, гард в бандле 4.2.0 (trusted scope = own workspace; discovery-исключение для listProjects/listSessions). Contract text: instruction `inter-session-communication`, разделы B и I.
+- **Status:** active
+- **Always-on:** true
+- **Class:** T — текстовый контракт; механическая проверка — кандидат в compliance-ring (R-проба: кросс-проектный create → ожидаем forbidden; same-project → OK)
+- **Distillation:** The harness (4.2.0+, trusted scope = own workspace) rejects the agent's cross-project CreateSession — no attempts, no workarounds: spawn in the own project only, cross-project via SendToSession to a live session, a legitimate cross-project spawn is the owner's act or a vendor request.
+- **Provenance:** TL (zcode-сессия волны inter-session-comm) 2026-12-10; дополнение владельца №3 (диагностика CreateSession), волна B1.4; renumbered from 060 2026-12-10 per review №3 (ID collision: main canonized its own 060 — consult-before-decide).
+
+### CR-064
+
+- **Rule:** Intra-project parallel work and the spawned-session lifecycle: parallel sessions of one project are the norm, but work on SHARED components (files, branches, the store, a board area) opens only after a claim card on the `task:queue` board («застолбить перед работой») with the 3-source neighbor check (awareness + board + fresh project checkpoints, awareness disclaimers apply); a task hand-off between sessions is the «передача» kind — envelope + handoff file + board receipt, the recipient starts from the artifact, not the message; silent crossing of shared components is forbidden — work started without a claim rolls back on a detected conflict; a claim is released by its author on completion or transferred on rotation (CR-062), and a dead session's claim is a re-check signal for the neighbor picture, never grounds to roll back someone's work. A spawned session receives a self-sufficient mandate that OBLIGES canonical closure; on completion it runs the full session-lifecycle protocol (brief, start message, vesma G3 fixation both channels, final owner report), then renames itself «\<title\> — готова к архиву»; a session NEVER archives itself (the owner manually or environment auto-rotation does), and the mark is an advisory marker, not an access/identity/auto-archivation ground.
+- **Scope:** all sessions, all projects
+- **Trigger:** any touching of a shared project component; any task hand-off between sessions of one project; any CreateSession spawn (the closure mandate); a claim's completion or the claiming session's rotation
+- **Source:** owner supplement 2026-12-10 (intra-project discipline + spawned-session lifecycle); split from CR-057 2026-12-10 per review №3, append-only. Contract text: instruction `inter-session-communication`, sections G and H.
+- **Status:** active
+- **Always-on:** true
+- **Class:** T — text contract; staking is board-mechanical (the task:queue card), the rest is transcript-checkable
+- **Distillation:** Intra-project: stake before you work (a task:queue claim + the 3-source neighbor check), hand off via «передача», release/transfer claims on completion or rotation — never silently; a spawned session carries a closure mandate, runs the full session-lifecycle and never archives itself.
+- **Provenance:** gcw-agent-architect authoring 2026-12-10; owner supplement 10.12 content; split from CR-057 per review №3 (append-only), волна B1.4.
+
+---
+
+## Planning connectivity — the PLN procedure (owner directive 2026-12-05)
+
+The PLN canonization wave: the multi-level planning and development-connectivity
+procedure (specification of 2026-12-10, authored on the TL's ratified basis with
+the owner's amendment; ADR-0040) enters the registry as seven records — the four core rules (CR-065–068), the owner-added charter baseline (CR-069), the ORG-S2 wiring rule (CR-070, canonized in the same wave) and the proposal pool (CR-071, archcom session `proposal-system` 2026-12-11). The
+mechanism: plan IDs (`<PROJECT>/[E<n>/]F<n>/S<n>`) make plan traceability
+mechanical; the deviation gate separates review findings (part of the plan) from
+new volume (gated); the living roadmap gains a fixed path, structure and
+enforcement; and session closure gains four plan-conditions plus the owner
+digest. The procedure text is ratified in ADR-0040
+(`docs/en/adr/0040-pln-org-v2.md`); these records are the always-on
+distillate. Numbers reserved per
+the ratified G.1 scheme: fresh origin/main verified before the write branch,
+claim accounting on board cards, TL-gate re-check at merge — collision
+renumbers in the branch — applied at the merge to origin/main `b67eb8d` (2026-12-11): main's own CR-059 (diff-only review) and CR-060 (consult-before-decide) took two numbers of the arbitrated block, the Tech Lead collision ruling renumbers the PLN block to 061..066, and the З4 release-gates batch holds the block after this wave — see the ADR-0040 addendum. Applied again at the second absorption merge to origin/main `f65c8fd` (2026-12-11): main's own inter-session-communication records took 062..064 (its block above), the Tech Lead ruling renumbers the PLN block to CR-065–071 (061 stays a main-side gap).
+
+### CR-065
+
+- **Rule:** Every task closure in a project with a ratified roadmap carries a valid plan-point ID (`plan_ref`, format `<PROJECT>/[E<n>/]F<n>/S<n>`); «done» without an ID is not accepted — the board `close` operation refuses it. A `plan_ref` that resolves to no roadmap row (or to a slice in the rejected ✖ cemetery) is refused the same way — `dangling plan_ref: <id>` in the same validation family as a dangling `depends_on`. Closure is not complete until the roadmap is recounted: the slice row updates, the phase/epic roll-up recomputes (✅ only when everything below is verified), and the append-only delta log gains the line `<date> close <task-id> → <plan-id>; <what changed in the phase>`.
+- **Scope:** all projects with a ratified roadmap; all agents closing tasks; the Task Manager as the single board write point.
+- **Trigger:** a task closure or creation on the board; any report of completed work.
+- **Source:** owner directive 2026-12-05 (PLN); the connectivity rule existed in reporting canon without enforcement — incident class «plan not enforced». Contract text: skill `task-tracking` validation, Task Manager contract, specification PLN §3.
+- **Status:** active — PLN canonization wave (branch `feat/pln-org-canon`; review per `review-process` → Tech Lead gate → OWNER RATIFICATION at the PLN final show → publication by GWS); ratified by the owner 2026-12-11 at the PLN final show; published at merge 59cc2ac.
+- **Always-on:** true
+- **Class:** M — board lint: `close`/`create` without a valid `plan_ref` is refused (validation extension in task-tracking; errors `plan_ref required` / `dangling plan_ref: <id>`)
+- **Distillation:** Task closure carries a valid plan-point ID (plan_ref); «done» without an ID is refused; closure recalculates roadmap statuses.
+- **Provenance:** gcw-agent-architect authoring 2026-12-10; PLN canonization wave. Numbers 058..061 verified free on origin/main as of 2026-12-10 (commit `20cba7b`, highest remote record CR-056; block re-verified against fresh origin/main `ff002bc` — same highest record); block claimed as the next free contiguous block after the arbitrated claim CR-057 (cascade diffmode draft — arbitration per ADR-0040, archcom 2026-12-10; the З4 release-gates batch holds the block after this one, per the same ADR) — claim accounting on board cards; TL-gate re-check at merge, collision renumbers in the branch. Originally drafted as 060..063 against the pre-arbitration claim notes; renumbered in the branch to 058..061 on the ADR-0040 arbitration before merge; renumbered AGAIN at the merge to origin/main `b67eb8d` (2026-12-11) — main's own CR-059/CR-060 took two numbers of the block, the TL collision ruling renumbers the PLN block to 061..066; the З4 release-gates batch holds the block after this wave — see the ADR-0040 addendum. Renumbered a third time 2026-12-11 at the second absorption merge to origin/main `f65c8fd` — main's own inter-session-communication records took 062..064, the TL ruling renumbers the PLN block to CR-065–071 (ADR-0040 addendum §A.6). Head of the renumbered block.
+
+### CR-066
+
+- **Rule:** Out-of-plan work registers as a candidate request (`<PROJECT>/D<n>` to the plan owners TL+TM) BEFORE execution for code, canon and system documents (hard mode); research may execute first and register retroactively within the same session (soft mode) — but the candidate's `essence` field is backfilled BEFORE the first Edit/Write outside `the team-local drafts archive`, and the research boundary is strict: reading, drafts in `the team-local drafts archive`, memory writes only — the first touch of code/canon/system documents switches the work to hard mode (an approved request is due before continuing). An Edit/Write outside `the team-local drafts archive` without an approved `D<n>` and without a slice `plan_ref` is a FAIL. Review and cascade-review findings are PART of the plan — no gate: they execute as tasks of their own slice, against its ratified acceptance criteria. Only NEW volume goes through the gate (new functionality / canon rule / component / architecture); the boundary test is «does the work change the slice's volume» — disputed cases fail closed, the plan owners arbitrate and log the ruling in the delta journal. Amending the project charter (the pre-planning baseline, CR-069) is NOT a `D<n>` deviation — baseline changes go through the charter's own amendment path (Architectural Committee conclusion + owner ratification + the append-only amendment journal). The Tech Lead spot-checks reclassifications (work filed as «research» that touched code), and the cumulative diff of a session's touched files against the roadmap is inspected at the wave gate.
+- **Scope:** all projects with a ratified roadmap; every agent discovering or executing out-of-plan volume (an owner's out-of-plan request makes the executor the initiator — the request IS the registration).
+- **Trigger:** work not readable from roadmap lines; a review finding; a dispute over the slice boundary.
+- **Source:** owner directive 2026-12-05 + the owner's amendment (review findings are part of the plan); the boundary criterion proposed by the Tech Lead, the owner did not object. Contract text: specification PLN §4; the fail-closed precedent — ArchCom ECC ruling item 1.
+- **Status:** active — PLN canonization wave (branch `feat/pln-org-canon`; review per `review-process` → Tech Lead gate → OWNER RATIFICATION at the PLN final show → publication by GWS); ratified by the owner 2026-12-11 at the PLN final show; published at merge 59cc2ac.
+- **Always-on:** true
+- **Class:** P — semi-auto transcript probe «code/canon edit without an approved request»; the cumulative session-diff-vs-roadmap check rides the wave gate
+- **Distillation:** Out-of-plan work = registered candidate first (hard for code/canon, soft for research; essence backfilled before the first edit outside the team-local drafts archive); review findings are part of the plan; the gate takes only new volume — boundary test «changes the slice's volume», fail-closed.
+- **Provenance:** gcw-agent-architect authoring 2026-12-10; PLN canonization wave. Number CR-066 — renumbered 2026-12-11 from CR-062 at the second absorption merge to origin/main `f65c8fd` (main's own CR-062 = session self-rotation, its record above; see the CR-065 provenance and the ADR-0040 addendum §A.6); before that, renumbered the same day from CR-059 of the collision-arbitrated block (then 058..061) at the merge to origin/main `b67eb8d` (main's CR-059 = diff-only review, its record above). Amended 2026-12-10: charter-amendment exclusion added (owner addition).
+
+### CR-067
+
+- **Rule:** Every active project (per `docs/projects.yaml`) has exactly ONE living roadmap file at `docs/roadmap-<slug>.md` in its repo — the single source of plan truth. The file carries the ratified structure: header (owner, ratification date, «обновлён:» freshness stamp, board + registry pointers, charter: `docs/charter-<slug>.md` per CR-069), goal + success metric, dated milestones, plan lines with plan-IDs (status ⏳/🔄/✅/⛔/⏸/✖ per the status legend), risk branches, an explicit not-doing list, and an append-only delta journal (history is never rewritten). It is updated after every significant step and at minimum at every wave boundary — the board mirrors EXECUTION, the roadmap carries the PLAN. At every wave gate the plan owners (TL+TM) reconcile the roadmap against the project charter (CR-069) and log the reconciliation as a line in the delta journal. The freshness and ID checks are wave-gate mechanical checks, not style advice: the roadmap file exists for every active registry project, the «обновлён:» stamp is not older than the wave boundary (the Tech Lead's `--since`), and the slug agrees across `docs/projects.yaml`, the board tag and the roadmap header — any leg failing fails the gate.
+- **Scope:** all projects in the registry; plan owners TL+TM; every wave gate.
+- **Trigger:** a wave gate; any report; project creation.
+- **Source:** project policy 2026-10-22 (living roadmap) + owner directive 2026-12-05 («the rule existed but was never checked — make it mandatory»). Contract text: specification PLN §2; the reporting-side rule stays in `progress-reporting.instructions.md` (the living-roadmap contract).
+- **Status:** active — PLN canonization wave (branch `feat/pln-org-canon`; review per `review-process` → Tech Lead gate → OWNER RATIFICATION at the PLN final show → publication by GWS); ratified by the owner 2026-12-11 at the PLN final show; published at merge 59cc2ac.
+- **Always-on:** true
+- **Class:** M — freshness script at the wave gate: file exists, `обновлён:` ≥ wave boundary, slug consistency (lint-and-validate extension)
+- **Distillation:** One living roadmap file per project (docs/roadmap-<slug>.md) with plan-IDs, dates, risk branches, not-doing and an append-only delta log; updated every wave — mechanically checked at the wave gate.
+- **Provenance:** gcw-agent-architect authoring 2026-12-10; PLN canonization wave. Number CR-067 — renumbered 2026-12-11 from CR-063 at the second absorption merge to origin/main `f65c8fd` (main's own CR-063 = the cross-project CreateSession structural refusal, its record above; see the CR-065 provenance and the ADR-0040 addendum §A.6); before that, renumbered the same day from CR-060 of the collision-arbitrated block (then 058..061) at the merge to origin/main `b67eb8d` (main's CR-060 = consult-before-decide, its record above). Amended 2026-12-10: charter pointer in the roadmap header + the wave-gate charter reconciliation added (owner addition).
+
+### CR-068
+
+- **Rule:** A session is CLOSED only when, on top of the four session-lifecycle artifacts (next-session brief, ready-to-paste start message, memory fixation, final closure report — they are complemented, not replaced), all FOUR plan-conditions hold: (1) every board task of the session is done — verified by TM/TL, never on the implementer's claim; (2) every closure carries a valid plan-point ID (or is an approved deviation candidate closing through its `D<n>`); (3) the owner digest is delivered and persisted to the task's memory card; (4) the checkpoint is saved. A missed condition means the session is SUSPENDED, not closed — the brief names explicitly which condition failed and who closes it. An interrupted session (crash, quota) is closed by its successor post-factum under the same four conditions. The digest rides the CR-010 final-report envelope as a mandatory block — «Дайджест по плану»: закрыто из плана / в работе / сдвинулось и почему / ждут владельца — plan-IDs expanded at first mention (CR-011/CR-028), generated by the TL from the board and the roadmap; no separate channel, no dispatcher agent (this closes the «digest dispatcher» position returned by the ArchCom ECC ruling, in the owner-amended form). Digest persistence follows the session-lifecycle fallback: store unavailable → the file memory card carries it and the brief notes the substitution.
+- **Scope:** all orchestrating seniors; all projects with a ratified roadmap.
+- **Trigger:** session or wave closure; an interrupted session.
+- **Source:** owner directive 2026-12-05; the digest — the owner-amended form of the «digest dispatcher» position (ArchCom ECC ruling, item 7). Contract text: `session-lifecycle.instructions.md` (the plan-conditions overlay), `progress-reporting.instructions.md` (the digest block in the session report shape), specification PLN §5–6.
+- **Status:** active — PLN canonization wave (branch `feat/pln-org-canon`; review per `review-process` → Tech Lead gate → OWNER RATIFICATION at the PLN final show → publication by GWS); ratified by the owner 2026-12-11 at the PLN final show; published at merge 59cc2ac.
+- **Always-on:** true
+- **Class:** P — final-report section detector (a final report without the digest block stays intermediate) + the CR-065 board lint
+- **Distillation:** Session closed ⇔ all tasks done (verified) + every closure carries a plan-ID + owner digest delivered and persisted + checkpoint saved; otherwise suspended. Digest rides the CR-010 envelope: закрыто из плана / в работе / сдвинулось и почему / ждут владельца.
+- **Provenance:** gcw-agent-architect authoring 2026-12-10; PLN canonization wave. Number CR-068 — renumbered 2026-12-11 from CR-064 at the second absorption merge to origin/main `f65c8fd` (see the CR-065 provenance and the ADR-0040 addendum §A.6); before that, renumbered the same day from 061 of the collision-arbitrated block (then 058..061) at the merge to origin/main `b67eb8d`.
+
+### CR-069
+
+- **Rule:** A project passes a PRE-PLANNING stage before planning: the team (with the Architectural Committee) composes the project charter — «Устав проекта» at `docs/charter-<slug>.md` — the ratified baseline of the project, 1–2 pages. The composition is the ARCHCOM-RATIFIED charter template standard (2026-12-10, variant B — header + 11 sections): header (slug, name, owner, author, status, ratification date, pointers to the registry and the roadmap) · 1 idea and problem (with the evidence of need) · 2 global goal + success metric AS A NUMBER + 1–2 guardrail metrics · 3 intermediate goals (3–5 milestones with a verifiable exit, WITHOUT dates — dates live in the roadmap) · 4 scope: what we do / what we do NOT do (project-wide) · 5 target group (if applicable; for engineering programs — the real consumer + the current replacement) · 6 stack direction (pointer to PROJECT_PROFILE) · 7 architecture direction (invariants + pointer to ADR) · 8 constraints and dependencies (an appetite boundary, NOT a budget estimate — the deliberate PMBOK deviation; money is owner-only) · 9 risks: the top-3 causes of failure with an early-detection sign and a response · 10 completion and stop conditions (mandatory for new projects; backfill uses the form «критерий не устанавливался, устанавливаем теперь» with a date and an explicit owner decision) · 11 ratification + an append-only amendment journal + the artifact map (≤6 pointers; `path:` = in-repo, script-checked; `id:`/`url:` = outside the repo, script-skipped, human-checked at ratification and baseline edits). The owner floor is covered 7/7 without removals (removals from it only with the owner's explicit consent; additions go through the archcom — a new section = a baseline edit). Because the owner cannot always formulate every detail up front, the author conducts an INTERVIEW first: questions are competent, precise, phrased in plain Russian any user understands (CR-011/CR-028), with examples and explanations; the interviewer extracts requirements and proposes defaults; no mandatory section stays empty without an explicit owner decision. Authorship: the Product Architect (whose role is turning ideas into project charters); for engineering internal programs (ECC, ORG-v2) the Tech Lead authors with a Product Architect review. Existing projects are backfilled from already-ratified specs / ADRs / archcom contracts — the interview only fills the gaps. The charter is served into context periodically: the Tech Lead, working on planning and the roadmap, reconciles against the charter's goals and baseline description — context does not wash out, and goals do not drift without explicit, archcom-coordinated amendments; charter FRESHNESS is deliberately NOT tied to `--since` — the staleness detector is this wave-gate charter↔roadmap reconciliation with the delta journal. Survivability default (section 10) is two-part: two consecutive wave gates without unprocessed deltas AND an observable utility sign from section 2. Proposals falling outside the boundaries (section 4) are consolidated in the project's proposal registry (`docs/proposals-<slug>.md`), never silently discarded; disposition follows the proposal procedure (CR-071, same wave). MEMORY MIRROR: at charter ratification and at every baseline edit the plan owners mirror the charter (and the roadmap) into the team memory (vesma, project slug) — one record-card per artifact (UPDATE the existing card, never a duplicate), and its pointer enters the artifact map (section 11) by the `id:` schema (outside the repo: the script skips it, a human checks); store unavailable → the file memory card carries it and the brief notes the substitution (the session-lifecycle fallback precedent). Amending the charter = amending the baseline: an Architectural Committee conclusion + owner ratification + an entry in the append-only amendment journal (+ a roadmap rebuild when needed); it is NOT a `D<n>` deviation under CR-066. At every wave gate the plan owners (TL+TM) reconcile the roadmap against the charter and log the reconciliation as a line in the roadmap's delta journal.
+- **Scope:** all projects; the Product Architect (charter author / reviewer), the Tech Lead (author for engineering internal programs; planning reconciliation), the plan owners TL+TM (wave-gate reconciliation), the Architectural Committee (composition and amendment conclusions).
+- **Trigger:** a new project (before planning); a proposed goals / scope / stack / composition change; every wave gate.
+- **Source:** owner addition to the PLN wave, 2026-12-10, pre-ratification (verbatim owner directive; the naming «Устав проекта» and the path `docs/charter-<slug>.md` finalized by the Tech Lead); composition researched by the PA lane (`the pln charter template research draft (team-local drafts archive; path omitted for the public mirror)`) and ratified by the archcom (variant B). Contract text: skill `project-charter` (charter authoring), skill `discovery-interview` (the interview), instruction `project-init-pipeline` (the project-start pipeline the charter feeds), ADR-0040 addendum 2026-12-10 (the self-sufficient composition table + the micro-decisions).
+- **Status:** active — PLN canonization wave (branch `feat/pln-org-canon`; review per `review-process` → Tech Lead gate → OWNER RATIFICATION at the PLN final show → publication by GWS); ratified by the owner 2026-12-11 at the PLN final show; published at merge 59cc2ac. The mechanical leg — the charter check in `scripts/roadmap_freshness.py`, the `charter` field in `docs/projects.yaml` and the tpl-skeleton `skills/report-forms/templates/tpl-charter.md` — lands as a separate slice AFTER wave 4 (precedent: the roadmap freshness script of CR-067 landing with ORG-S1; shadow until the tightening wave); the З4 release-gates batch holds the block after this wave — see the ADR-0040 addendum.
+- **Always-on:** true
+- **Class:** M — the charter check in `scripts/roadmap_freshness.py` at the wave gate (existence, parseable ratification date not in the future, section headings per SECTION_VARIANTS, the registry pointer, dangling only on the artifact map's `path:` targets); planned-semantics inherited from the roadmap leg; charter freshness NOT tied to `--since` — the staleness detector is the wave-gate charter↔roadmap reconciliation logged in the delta journal; lands with the instrumental slice after wave 4 (see Status), shadow until the tightening wave
+- **Distillation:** Project charter (`docs/charter-<slug>.md`) = the ratified pre-planning baseline; composition = the archcom-ratified template standard (header + 11 sections; owner floor covered 7/7 — removals only with the owner's consent), 1–2 pages; interview first (plain-Russian questions with examples; no empty mandatory sections); planning reconciles against it at every wave gate (logged in the delta journal); out-of-boundary ideas land in the proposal registry, not the void; amendments go through archcom + owner ratification + the append-only journal — goals never drift silently, and never through `D<n>`.
+- **Provenance:** gcw-agent-architect authoring 2026-12-10; owner addition to the PLN canonization wave BEFORE ratification (verbatim owner directive of the same date; «Устав проекта» / `docs/charter-<slug>.md` finalized by the Tech Lead). Owner correction 2026-12-10: the charter's section composition moves to an archcom-ratified charter template standard (the initial list = the owner's binding seed-minimum). Composition ratified by the Architectural Committee 2026-12-10, session `charter-composition` (TL chair + PA + SSE; unanimous, variant B; protocol `~/.gcw/architectural-committee/2026-12-10-charter-composition.md`); owner ratification pending at the PLN final show — Status stays candidate. Number CR-069 — renumbered 2026-12-11 from CR-065 at the second absorption merge to origin/main `f65c8fd` (see the CR-065 provenance and the ADR-0040 addendum §A.6); before that, renumbered the same day from CR-062 with the block move to 061..066 at the merge to origin/main `b67eb8d` (see the CR-065 provenance and the ADR-0040 addendum); as CR-062 it was verified free on fresh origin/main as of 2026-12-10 (same commit `b67eb8d`, highest remote record CR-060 — consult-before-decide); the З4 release-gates batch holds the block after this wave — see the ADR-0040 addendum.
+
+---
+
+## Skill wiring — ships wired or marked ([ORG-v2] ORG-S2, canonized in the PLN wave)
+
+The [ORG-v2] chart's M-class shipped-surface gate carried the wiring rule
+(ADR-0040, Part II); the ORG-S2 slice implements it and this record is its
+canonized distillate — the sixth record of the same canonization wave.
+
+### CR-070
+
+- **Rule:** Every shipped skill is WIRED or MARKED: in the same slice that ships it, at least one executor body cites the skill by name (the calling is real, not nominal), or the skill's frontmatter declares it user-invocable (the human is the caller). Cross-plugin citing is mirrored by the consumer manifest — a consuming plugin's `plugin.json` `skills:` list declares the skills it calls, so the citation graph stays auditable from manifests alone. Shipped text (skills, agents, instructions, plugin payloads) carries no pointer to a concrete internal draft or scratch file and no machine-specific path (user or host); paths stay generic or harness-relative (`~/.gcw/…` is legal); a trust-class glob is a classification, not a pointer.
+- **Scope:** all shipped skills and plugins; the owning department; the catalog gate.
+- **Trigger:** a skill ship (a `plugin.json` manifest edit); a canonization slice.
+- **Source:** the ratified [ORG-v2] M-class shipped-surface gate (ADR-0040, Part II — "a skill ships wired or marked"); the ORG-S2 slice record text §6.4 (branch `feat/org-s2-canon`).
+- **Status:** active — PLN canonization wave, sixth record (branch `feat/pln-org-canon`; review per `review-process` → Tech Lead gate → OWNER RATIFICATION at the PLN final show → publication by GWS); ratified by the owner 2026-12-11 at the PLN final show; published at merge 59cc2ac. The mechanical leg — the wiring check in `scripts/check_catalog.py` (leg 2s) — lives in branch `feat/org-s2-canon` (`eda2d4a`), not yet merged; this record's publication does not gate on it.
+- **Always-on:** true
+- **Class:** M — the catalog-gate wiring check: a shipped skill with no citing executor body and no user-invocable declaration fails the gate; cross-plugin citations are checked against the consumer manifests
+- **Distillation:** A skill ships wired or marked — ≥1 executor body cites it by name in the same slice, or its frontmatter is user-invocable; cross-plugin citations mirror into the consumer manifest. Shipped text names no internal draft and no machine path.
+- **Provenance:** gcw-agent-architect authoring 2026-12-10; [ORG-v2] ORG-S2 slice (source branch `feat/org-s2-canon` `eda2d4a`), canonization per CR-045 in the PLN wave. Record text composed from the ratified ADR-0040 Part II wiring verdict — the ORG-S2 §6.4 report record (vesma `43e22587…`) was unreachable from the authoring session (no vesma tools granted); TL-gate verified against the ORG-S2 report §6.4 by the Tech Lead. Number CR-070 — renumbered 2026-12-11 from CR-066 at the second absorption merge to origin/main `f65c8fd` (see the CR-065 provenance and the ADR-0040 addendum §A.6); from the renumbered PLN-adjacent block 061..066 of the previous pass (see the CR-065 provenance; the З4 release-gates batch holds the block after this wave — see the ADR-0040 addendum).
+
+---
+
+## Proposal pool — consolidate, triage, escalate (archcom 2026-12-11, owner directives 2026-12-10/11)
+
+Out-of-boundary and deferred ideas are never cut off: they consolidate in the
+project's proposal registry, escalate by an exhaustive trigger list, and move
+by the disposition pipeline — the seventh record of the canonization wave.
+
+### CR-071
+
+- **Rule:** Out-of-boundary and deferred ideas are consolidated in the project's proposal registry — `docs/proposals-<slug>.md`, append-only, beside the roadmap — and escalated to the Architectural Committee by an EXHAUSTIVE trigger list; they are never silently discarded and never accepted without triage. Record format: id `<PROJECT>/P<n>` (through-numbered, never reused; the letter P agreed with the plan owners — free in the ID scheme, E/F/S/D taken), date, source (`owner | specialist | review | research | orphan-wip`), essence, triage_trace (who triaged / consulted / argument weight / conclusion / date), priority (`critical | high | medium | low`), status, `backlog_approval` (approved_by + approved_on + `return_when` — mandatory for deferred-backlog), refs (tracker IDs, vesma `committee:queue` ids, plan-IDs, `D<n>` — pointers, not copies); a review finding enters the pool ONLY as an improvement suggestion or an architectural remark — defect findings are fixed immediately per the cascade-review methodology and never enter the pool; an append-only outcome journal closes the file (one line per outcome: id, date, disposition, receiving artifact). Status classes: ACTIVE (new / in-triage / in-archcom-queue) — an active record older than the phase boundary FAILs; PARKED (deferred-backlog) — age alone is not a FAIL; CLOSED (accepted / rejected) — age is not checked, but a closed record without refs = FAIL. Escalation triggers (exhaustive; convening outside them = a process defect): critical → archcom IMMEDIATELY (conflict with a ratified baseline, a blocker without a safe bypass); high → the nearest planning session + `committee:queue`; medium → a batch at the phase boundary or joining a ready high/critical package; low → threshold 5 items OR the phase boundary, whichever first; the pool sweep is mandatory at every wave gate (nothing lives in the pool longer than one phase); the owner pulls out any item immediately (CR-044). Deferred-backlog does NOT storm the archcom on a schedule — it is already approved; a context change or a criticality rise of a parked item is a critical trigger. `return_when` grammar: parses into exactly one of ISO date | plan-ID (syntax + existence on the roadmap) | `event: <machine pointer>` — unparseable = FAIL («когда-нибудь» отсекается грамматикой). Disposition pipeline: pool (pre-approval) → archcom + owner → roadmap edit (plan-ID) / charter baseline edit / canon change (CR-045), OR approved-now → a `D<n>` under CR-066; rejected → outcome journal with the reason; deferred-backlog → approval + an observable return condition. Consultations methodology: the initiator is a specialist forming a weighty decision (CR-060 criteria) — consult BEFORE triage is fixed, one named domain specialist per item (product → PA + Analytics; architecture/canon/agent-contracts → TL + PA; security → SSE; releases → GWS, MAJOR → a blocking owner question, CR-009; money → owner-only); the 5-question triage checklist (product impact; deferral cost; baseline conflict; pool affinity; reversibility) is fixed in the triage trace; fail-closed — «important but passes no criterion» is a norm, a disputed case ranks one level up. Batch trail: the common block (consultant, date, domain, common conclusion, batch key) is DUPLICATED into every package member's record + one individual line per item — no `batch: <ID>` pointer forms. The owner's priority voice is the floor «средний»: triage may raise it, never lower it. Source of truth for the archcom queue is the registry record status (`in-archcom-queue`, ACTIVE class) — the vesma `committee:queue` entry is a MIRROR: store unavailable, the queue is read from the registry and a resolution closes by a status edit; on recovery the TL/PA restores `committee:queue` from the registry and the outcomes journal notes the substitution.
+- **Scope:** all projects with a ratified roadmap/charter; specialists raising proposals; the plan owners; the Architectural Committee queue.
+- **Trigger:** an idea outside the charter boundaries or deferred for any reason; a review finding (improvements and architectural remarks only — defect findings fix immediately per the cascade-review methodology, never pooled); every wave gate (the pool sweep); an escalation trigger matching.
+- **Source:** owner directives 2026-12-10/11 (the pool: ideas from «НЕ делаем»/deferred are consolidated, never cut off; the Backlog clarification: a registry status, not a second mechanism). Contract text: archcom session `proposal-system` 2026-12-11 (variant A; protocol `~/.gcw/architectural-committee/2026-12-11-proposal-system.md`; material `the proposal system spec draft (team-local drafts archive; path omitted for the public mirror)`), ADR-0040 addendum §A.7; coexistence with CR-015 by «the pool references, never duplicates».
+- **Status:** active — PLN canonization wave, seventh record (branch `feat/pln-org-canon`; review per `review-process` → Tech Lead gate → OWNER RATIFICATION at the PLN final show → publication by GWS); ratified by the owner 2026-12-11 at the PLN final show; published at merge 59cc2ac. The mechanical leg — the registry check in `scripts/roadmap_freshness.py` — lands as a separate slice AFTER wave 4 (precedent: the roadmap freshness script of CR-067 landing with ORG-S1); the З4 release-gates batch holds the block after this wave — see the ADR-0040 addendum. The migration sweep (tracker backlog lane → registry) is one-shot, executed by TM/plan owners after ratification (file stores empty — 0 records counted 2026-12-11; the vesma remainder counted at execution).
+- **Always-on:** true
+- **Class:** M — the registry check in `scripts/roadmap_freshness.py` (yamlmini parse; the active/parked/closed status classes; age FAIL only for active; closed without refs = FAIL; `return_when` grammar — ISO | plan-ID | `event:` pointer, dangling plan-ID = FAIL, a mature date with no fresh triage = WARN «созревшее условие» + a forced sweep checklist; empty `backlog_approval` = FAIL); lands with the instrumental slice after wave 4 (see Status). The append-only outcome journal = P-probe (honest: a procedural leg).
+- **Distillation:** Out-of-boundary and deferred ideas land in the project's proposal registry (`docs/proposals-<slug>.md`, id `<PROJECT>/P<n>`) and escalate to the archcom by an exhaustive trigger list — never silently discarded, never accepted without triage; deferred-approved (backlog) is a registry status with an observable return condition (ISO | plan-ID | `event:`), not a separate mechanism.
+- **Provenance:** gcw-agent-architect authoring 2026-12-11; archcom session `proposal-system` 2026-12-11 (TL chair + PA + SSE; variant A adopted; two chair decisions: the batch block is duplicated per package member, WARN semantics for the mature return condition); owner directives 2026-12-10/11 (the pool + the Backlog status). The letter P of the ID scheme agreed by the plan owners (free in the scheme — E/F/S/D taken). Number CR-071 — renumbered 2026-12-11 from CR-067 at the second absorption merge to origin/main `f65c8fd` (see the CR-065 provenance and the ADR-0040 addendum §A.6); as CR-067 it was verified free on fresh origin/main as of 2026-12-11 (commit `69e666c`, highest remote record CR-060 — consult-before-decide; zero `CR-067` occurrences); the З4 release-gates batch holds the block after this wave — see the ADR-0040 addendum. Review note: protocol/record wording discrepancy — archcom protocol №2 routes «безопасность → СБ», this record routes «security → SSE»; the source of truth is the proposal-system spec §4 (one NAMED domain specialist, not the board).
+
+## Session cards — the owner's cross-session map (owner directive 2026-12-14/15)
+
+The owner's cross-session map («талоны») is the identity/status layer for
+inter-session chains: every session of a chain carries a vesma session card
+the owner can read at a glance. The owner directive 2026-12-14 set the map;
+the ratification dialog 2026-12-15 fixed the three open questions — Q1 the
+card is a vesma record, Q2 the archive-confirmation hybrid, Q3 the
+«ЦЕПОЧКА» block in every report of an active chain — and the archcom
+session `session-cards-q2` 2026-12-15 shaped the hybrid (TL chair + PA +
+SSE; both SSE conditions adopted in full). Two records: the cards
+themselves (CR-072) and the archive hybrid + the result buffer (CR-073).
+
+### CR-072
+
+- **Rule:** Every session of an inter-session chain carries a session card — a vesma record tagged `session:card` under the CHAIN's project slug (the main's project) with the role (ГЛАВНАЯ | ВТОРОСТЕПЕННАЯ | ОДИНОЧНАЯ), the one-line mandate, the main-session-id, the chain composition (состав — main + secondary ids, on the FULL card of the chain-main; the short card carries none), the «Обновлено» timestamp, the status ribbon (🔄 В РАБОТЕ | ⏸ ЖДЁТ ВЛАДЕЛЬЦА | ✅ ОТРАБОТАЛА | 📦 ГОТОВА К АРХИВУ), the archive field and the buffer pointer (бриф/ветка/борд links alongside); the session id is duplicated in the record text (substring-searchable). The main registers a secondary's card BEFORE dispatch (the register-before-dispatch extension of CR-001) and the secondary's brief carries its short-id and the main's card id; a secondary carries the SHORT card (role, mandate, main, status, archive, pointer to the main's card) — the full chain map lives with the main. The chain-main authors the secondary's card v1 (role, mandate, ids, `archive: pending`) before the session exists — the one WRITER-MATRIX exception; the session drives the ribbon from its first update, and initial `pending` on its OWN and ОДИНОЧНАЯ cards is written by the session itself (the archive matrix's own exception). One writer per field: a session writes ONLY its own status ribbon; card versions re-issue with the same card_id, the latest by time is valid, the previous is marked superseded. Every OWNER-FACING report of an active chain CARRIES the compact «ЦЕПОЧКА» block (ids, roles, statuses) — it rides the CR-010 checkpoint-board envelope (after the board), never displacing the envelope's first line or the board; inter-session envelopes (CR-057) are untouched. The card is the identity/status layer — a board claim (CR-064) stays on the `task:queue` board.
+- **Scope:** all sessions, all projects.
+- **Trigger:** any inter-session chain work (spawn, hand-off, consolidation); any owner-facing report of an active chain.
+- **Source:** owner directive 2026-12-14 (the session-cards directive); owner ratification dialog 2026-12-15 (Q1 the card is a vesma record / Q2 the archive-confirmation hybrid / Q3 the «ЦЕПОЧКА» block in every report); archcom session `session-cards-q2` 2026-12-15 (TL chair + PA + SSE; the two SSE conditions adopted in full; protocol `~/.gcw/architectural-committee/2026-12-15-session-cards-q2.md`). Contract text: instruction `inter-session-communication`, section O; formal record ADR-0041.
+- **Status:** active — canonization wave session-cards (branch `feat/session-cards-canon`); ratified by the owner 2026-12-15.
+- **Always-on:** true
+- **Class:** T — text contract (the card is vesma-native; mechanical legs — the pre-flight flag and the «ЦЕПОЧКА» block presence — compliance-ring candidates after stabilization)
+- **Distillation:** Every session of an inter-session chain carries a vesma `session:card` under the chain's project — role, mandate, ids, chain composition (full card), status ribbon, archive field, buffer pointer; the main registers a secondary's card before dispatch (the CR-001 extension; card v1 is the registration exception), one writer per field, and every owner-facing report of an active chain carries the «ЦЕПОЧКА» block riding the CR-010 checkpoint-board envelope.
+- **Provenance:** gcw-agent-architect authoring 2026-12-15 (archcom session `session-cards-q2` + canonization wave session-cards). Numbering verified free against fresh origin/main `1d6f1abd` (highest landed record CR-071; the only CR-072 mention is the ADR-0040 §A.6 reservation); TL collision ruling 2026-12-15: the wave ratified by the owner 2026-12-15 and landing first takes CR-072–073; the З4 release-gates reservation (ADR-0040 §A.6, last holding CR-072+) shifts to the next free block after this wave — the number is re-verified at the batch's own landing; documented in ADR-0041.
+
+### CR-073
+
+- **Rule:** The archive confirmation is a card FIELD `archive: pending | confirmed(by=<card-id главной>, дата) | rejected(<открытый вопрос>) | force-closed(owner, <дата>, причина: авто-ротация | вручную)` — one writer per field (the status ribbon: the session; the archive field: the chain-main or the holder of the main's role; force-closed: the owner only). At card v1 the chain-main authors the secondary's card (role, mandate, ids, `archive: pending`) before the session exists — the one WRITER-MATRIX exception; initial `pending` on the session's OWN and ОДИНОЧНАЯ cards is written by the session itself (the archive matrix's own exception), and an ОДИНОЧНАЯ card — no chain-main — is confirmed only by the owner's `force-closed`. Confirmation gates ONLY the card's 📦→🪦 transition — NOT session closure (the secondary rotates per CR-062 without waiting) and NOT board claims (CR-064: the secondary releases its claim on its own ✅); `confirmed` = «результаты собраны и проверены» (results collected and verified), set in batch; `rejected` returns the card with an open question — the secondary tops up the checkpoint and re-packs into 📦; 🪦 is a DERIVED displayed state (rendered from `confirmed`/`force-closed` plus the fact of physical archivation — never a written ribbon value), reached only after `confirmed`/`force-closed`. The result buffer is the secondary's FINAL G3 checkpoint — the payload is written ONCE (separate «талоны результатов» and payload copies inside the card are banned; the card is the index); a payload over ~4 KB lives as a file in the SENDER's repo, in a dedicated non-shipped directory (e.g. `handoff/buffers/`), the path on the card (artifact locality, CR-057) — scratch never — removed or masked when the card reaches `confirmed`/`rejected`; the buffer file is cleaned by the payload's OWNER — the secondary re-issues/removes it after `rejected`, on `confirmed` the cleanup duty travels in the sender side's CR-062 heir mandate (which already enumerates the chain's open cards) or the sender's next session, and the confirmer of a foreign repo never edits it; the buffer checkpoint carries `vesma:checkpoint` + `session:card` (surfaces in recall/search); masking (CR-055) extends to the card layer — no secret values in cards, the buffer checkpoint or the payload file, a structural reference instead of a value, no machine paths in the payload file — CR-070's path hygiene applied to the buffer layer. The fallback ladder: the chain-main (the default confirmer) → the CR-062 heir on the main's death (its mandate enumerates the chain's open cards and the custody line «кастодия цепочки: подтвердить/отвергнуть pending-архивы») → the owner (terminal force-close on an heir-less death); a neighbor NEVER confirms — it only flags a card pending > 24 h within the existing three-source pre-flight (no new timer, no daemon); automatic confirmation (auto-TTL) and self-🪦 are banned. An unconfirmed CR-057 envelope is not retried — the secondary sets 📦 + the buffer and stops. Thresholds ~4 KB and 24 h are starting values — the owner's word shifts them.
+- **Scope:** all sessions, all projects.
+- **Trigger:** any card reaching 📦; any archive decision; any detected >24 h pending card in a pre-flight.
+- **Source:** owner directive 2026-12-14 (the session-cards directive); owner ratification dialog 2026-12-15 (Q2 — the archive-confirmation hybrid); archcom session `session-cards-q2` 2026-12-15 (TL chair + PA + SSE; the two SSE conditions adopted in full; protocol `~/.gcw/architectural-committee/2026-12-15-session-cards-q2.md`). Contract text: instruction `inter-session-communication`, section O; formal record ADR-0041.
+- **Status:** active — canonization wave session-cards (branch `feat/session-cards-canon`); ratified by the owner 2026-12-15.
+- **Always-on:** true
+- **Class:** T — text contract (the card is vesma-native; mechanical legs — the pre-flight flag and the «ЦЕПОЧКА» block presence — compliance-ring candidates after stabilization)
+- **Distillation:** Archive confirmation is the card field `archive: pending | confirmed | rejected | force-closed` and gates only the card's 📦→🪦 (rotation and board claims unaffected); the result buffer is the secondary's final G3 checkpoint (payload written once; over ~4 KB — a file in the sender's repo); the fallback ladder chain-main → CR-062 heir → owner, a neighbor only flags >24 h pending — auto-TTL and self-🪦 banned.
+- **Provenance:** gcw-agent-architect authoring 2026-12-15 (archcom session `session-cards-q2` + canonization wave session-cards). Numbering verified free against fresh origin/main `1d6f1abd` (highest landed record CR-071; the only CR-072 mention is the ADR-0040 §A.6 reservation); TL collision ruling 2026-12-15: the wave ratified by the owner 2026-12-15 and landing first takes CR-072–073; the З4 release-gates reservation (ADR-0040 §A.6, last holding CR-072+) shifts to the next free block after this wave — the number is re-verified at the batch's own landing; documented in ADR-0041.
+
+## Release gates — the З4 batch (ADR 0039; owner's implement-all directive 2026-12-15)
+
+The seven release-gate records of the ECC assimilation program (З4, ADR 0039
+verdict table): the five unconditional items and the two GWS-conditional
+items, whose sign-off the owner issued by his direct implement-all directive
+of 2026-12-15 (dialog with session `gcw-orgpln-2026-12-15`; the release
+monopoly holder's word, executed by the Tech Lead under D503 — delegation
+environmentally refused). Batch trail: consultant GWS (contract §3,
+`.ci/release-pipeline.yml`), domain releases, conclusion — all seven items
+ratified as specced; byte-verify's mechanical leg landed in the same wave
+(`release_job.sh` step 9, three separate verdicts); supply-chain-watch
+registered as a standing task (vesma `4225d7e3`, owner SRE).
+
+### CR-074
+
+- **Rule:** A release object is not published without release notes that have passed review inside the release train — the notes ride the train as a blocking gate (the notes text is the reviewed CHANGELOG section of the version; the train refuses to attach to an object whose notes were not produced from the reviewed section).
+- **Scope:** the release train; the release monopoly holder (GWS); every release of the repo.
+- **Trigger:** cutting any release object.
+- **Source:** ADR 0039 (З4 unconditional item 1); ECC roadmap slice ECC/F1/S3 (§7.6); GWS contract §3.
+- **Status:** active — owner-directives wave 2026-12-15 (branch `feat/owner-directives-1215`; TL-gated by the same-session review passes; publication = the wave merge).
+- **Always-on:** true
+- **Class:** M — the train's notes gate; the notes source is the CHANGELOG section (the train already builds from the reviewed CHANGELOG; the notes gate hardens the object creation step).
+- **Distillation:** Release notes are a blocking CI gate: no reviewed CHANGELOG section — no release object.
+- **Provenance:** ADR 0039 verdict 2026-12-05 (unanimous); authored 2026-12-15 by the Tech Lead on branch `feat/owner-directives-1215` under D503 per the owner's implement-all directive; number CR-074 verified free on origin/main `12653d3e` (highest record CR-071), skipping 072/073 held by the session-cards claim (board card `4119d08a`) — collision renumber at merge per CR-026.
+
+### CR-075
+
+- **Rule:** The release artifact is tested per the DECLARED support matrix — the artifact declares the surfaces it supports and the tests cover exactly that declaration (a host-only artifact declares and tests its own target; "3 OS" literal matrices are rejected without the runner hardware to back them).
+- **Scope:** every buildable release artifact (zip, containers, packages).
+- **Trigger:** building/attaching a release artifact.
+- **Source:** ADR 0039 (З4 unconditional item 2; the declared-support rationale in Alternatives); ECC roadmap F1/S3 §7.6.
+- **Status:** active — owner-directives wave 2026-12-15 (same branch/gates/publication as CR-074).
+- **Always-on:** true
+- **Class:** M — the declared matrix drives the payload engine check (step 6c plans install per surface) and the post-attach engine leg (step 9).
+- **Distillation:** Tests follow declared support: the artifact declares its surfaces, the train tests exactly that declaration.
+- **Provenance:** ADR 0039 verdict 2026-12-05; authored 2026-12-15 by the Tech Lead (same wave/provenance as CR-074); number CR-075 verified free on origin/main `12653d3e`.
+
+### CR-076
+
+- **Rule:** Byte-verify is merged into the CR-020 post-tag probe with three SEPARATE verdicts — tag / publication / bytes: the remote tag must point at the release commit; the release object must exist and be published (not a draft); the shipped zip sha256 must equal the frozen digest manifest AND the re-downloaded assets must equal the local ones. Each verdict is its own blocking gate.
+- **Scope:** the release train's post-attach probe (step 9).
+- **Trigger:** every live attach.
+- **Source:** ADR 0039 (З4 conditional item 1); ECC roadmap F1/S3 §7.6; the draft spec `the ecc h1 signature artifacts draft (team-local drafts archive; path omitted for the public mirror)`.
+- **Status:** active — the mechanical leg is LANDED (release_job.sh step 9: gates `9/tag-verdict`, `9/publication-verdict`, `9/bytes-verdict` + the existing re-download contour and engine legs); signed by the owner's directive 2026-12-15 (the release monopoly holder's word), executed by the Tech Lead under D503.
+- **Always-on:** true
+- **Class:** M — the three step-9 gates in `scripts/release/release_job.sh`.
+- **Distillation:** One probe, three verdicts — tag, publication, bytes; each blocking, each named.
+- **Provenance:** ADR 0039 verdict 2026-12-05 (conditional); sign-off = owner directive 2026-12-15 (replaces the pending GWS signature — the monopoly holder's own word in the dialog, CR-009); implementation in the same wave; number CR-076 verified free on origin/main `12653d3e`.
+
+### CR-077
+
+- **Rule:** Supply-chain-watch is a STANDING task with a named owner and a declared budget: watch the donor pins and the MCP ecosystem (cadence: once per release cycle + an out-of-cycle trigger on any donor pin change or ecosystem incident; heavy probe legs run in the cluster per CR-036, never the dev box; zero-money budget — cluster time only), and record every probe as a memory card (pins diff + verdict); a divergence lands in the proposal registry's outcome journal.
+- **Scope:** the release/supply-chain line; owner: SRE.
+- **Trigger:** a release cycle boundary; a donor pin change; an ecosystem incident.
+- **Source:** ADR 0039 (З4 conditional item 2); ECC roadmap F1/S3 §7.6; the draft spec (owner-candidate SRE, zero-money budget); the standing-task card vesma `4225d7e3`.
+- **Status:** active — signed by the owner's directive 2026-12-15 (same provenance as CR-076); the task card is registered; the first probe opens with the next release cycle.
+- **Always-on:** true
+- **Class:** P — the probe card per cycle (honest procedural leg); the cadence is calendar-driven, no mechanical counter yet.
+- **Distillation:** Supply-chain-watch never sleeps silently: a named owner, a declared zero-money budget, a per-cycle probe card, cluster legs.
+- **Provenance:** ADR 0039 verdict 2026-12-05 (conditional); sign-off = owner directive 2026-12-15; task card `4225d7e3` (owner SRE); number CR-077 verified free on origin/main `12653d3e`.
+
+### CR-078
+
+- **Rule:** Releases are immutable — a published tag is never moved, rewritten, or deleted-and-recreated; the fix for a bad release is a patch release, not a mutation of the published one.
+- **Scope:** every published tag and release object.
+- **Trigger:** any temptation to fix a release in place.
+- **Source:** ADR 0039 (З4 unconditional item 3); ECC roadmap F1/S3 §7.6.
+- **Status:** active — owner-directives wave 2026-12-15 (same branch/gates/publication as CR-074).
+- **Always-on:** true
+- **Class:** P — transcript probe (the release line's own discipline; the train never mutates tags by construction).
+- **Distillation:** Never move a tag — ship a patch.
+- **Provenance:** ADR 0039 verdict 2026-12-05; authored 2026-12-15 by the Tech Lead (same wave); number CR-078 verified free on origin/main `12653d3e`.
+
+### CR-079
+
+- **Rule:** Release pipeline steps run cheap-first — the ordering of the train's gates puts the cheap checks before the expensive ones (preflight and verify before the full suite; scan before build; rehearsal before attach), so a doomed run dies at its cheapest refutation point.
+- **Scope:** the release train's gate ordering.
+- **Trigger:** modifying the train's step order or adding a step.
+- **Source:** ADR 0039 (З4 unconditional item 4); ECC roadmap F1/S3 §7.6; GWS contract §3.
+- **Status:** active — owner-directives wave 2026-12-15 (same branch/gates/publication as CR-074); the current train order conforms.
+- **Always-on:** true
+- **Class:** P — review-time check on train changes (the order is structural in `release_job.sh`).
+- **Distillation:** Cheap gates first: a doomed train must die at its cheapest refutation.
+- **Provenance:** ADR 0039 verdict 2026-12-05; authored 2026-12-15 by the Tech Lead (same wave); number CR-079 verified free on origin/main `12653d3e`.
+
+### CR-080
+
+- **Rule:** The release object carries the enrichment data of product-grade-distribution Pillars 6/7 — the object's notes reference the declared support matrix and the supply-chain posture (donor pins state), so the published object is self-describing without repo access.
+- **Scope:** every published release object.
+- **Trigger:** creating a release object.
+- **Source:** ADR 0039 (З4 unconditional item 5, "enrichment Pillar 6/7"); ECC roadmap F1/S3 §7.6; `product-grade-distribution` checklist.
+- **Status:** active — owner-directives wave 2026-12-15 (same branch/gates/publication as CR-074).
+- **Always-on:** true
+- **Class:** P — the notes template carries the enrichment sections (procedural; the object body is the carrier).
+- **Distillation:** A release object describes itself: support matrix and supply-chain posture ride in the notes.
+- **Provenance:** ADR 0039 verdict 2026-12-05; authored 2026-12-15 by the Tech Lead (same wave); number CR-080 verified free on origin/main `12653d3e`.
+
+## Owner remarks — the archive-ready title marker and report terminality (owner directive, 2026-12-15)
+
+The two owner remarks of 2026-12-15, canonized by the owner's direct
+directive (ratified by the directive itself — no archcom session): an
+archive-ready session must be recognizable from its title alone in every
+surface that renders titles (CR-081), and every owner-facing report must
+end in exactly one of two terminal shapes — done-and-closeable, or one
+genuinely blocking question inside the completion statement (CR-082).
+Formulated by the Tech Lead from the owner's verbatim remarks; authored
+by gcw-agent-architect in the same wave.
+
+### CR-081
+
+- **Rule:** Archive-ready sessions are visibly marked IN THE TITLE: when a session reaches the archive-ready state (the card ribbon 📦 ГОТОВА К АРХИВУ per CR-072, or the CR-062 fixation act), the literal marker `{В АРХИВ!}` is PREPENDED to the very beginning of every title the session carries — (а) the harness session title (renamed in the same act that sets the ribbon/fixation), (б) the vesma `session:card` record title, (в) the file card H1 in the sessions card set (`~/.gcw/sessions/`); the old suffix notation «— готова к архиву» is superseded by the prefix marker. One writer: the session itself — the ribbon is session-written (CR-072) and the title marker rides the SAME act, never a separate pass. The marker persists until the physical archivation and is never applied to ⏸ ЖДЁТ ВЛАДЕЛЬЦА or active-ribbon (🔄 В РАБОТЕ) sessions. The marker is the display layer of the archive-ready state — recognizable from the title alone in every surface that renders titles (the recurring active-vs-archive-ready confusion is killed); its semantics stay advisory (section H of `inter-session-communication`): no access, identity or auto-archivation ground — a `{В АРХИВ!}`-marked target is alive but departing and routes to its heir (section C).
+- **Scope:** all sessions, all projects.
+- **Trigger:** any session reaching the archive-ready state — the 📦 ribbon (CR-072) or the CR-062 fixation; never on ⏸/🔄.
+- **Source:** owner directive 2026-12-15 (verbatim: «сессии к архиву — прямо переименовывались в названиях сессий — в самое начало заголовка добавлялось: {В АРХИВ!} — иначе постоянная путаница»). Contract text: instruction `inter-session-communication` (section O — the card surface; sections C/H/N — the mark notation), `session-lifecycle` (the closure flow gains the rename step).
+- **Status:** active — owner-remarks wave 2026-12-15 (branch `feat/canon-owner-remarks-1215`; TL-gated per CR-045 — review per `review-process`; publication = the wave merge).
+- **Always-on:** true
+- **Class:** T — text contract (title surfaces are display-layer; a mechanical marker-presence probe is a compliance-ring candidate after stabilization)
+- **Distillation:** An archive-ready session is renamed everywhere it carries a title: `{В АРХИВ!}` is prepended to the harness title, the `session:card` title and the file card H1 in the same act that sets the 📦 ribbon (one writer — the session; the «— готова к архиву» suffix is superseded); ⏸ and active ribbons never carry the marker.
+- **Provenance:** gcw-agent-architect authoring 2026-12-15 (owner-remarks wave; the TL formulation of the owner's verbatim remark, ratified by the directive itself — no archcom session). Numbering verified free on the wave base `7c60f906` (the З4 release-gates batch CR-074–080 landed via merge `17d30d6b`; highest record CR-080; zero `CR-081`/`CR-082` occurrences in the base tree).
+
+### CR-082
+
+- **Rule:** TERMINALITY of owner-facing reports: every owner-facing report has exactly ONE of two terminal shapes. TERMINAL — the work is done and the session is closeable: the report contains ZERO asks to the owner (no trailing «ждут владельца» block, no follow-up suggestions, no open questions addressed to the owner); residual ideas, follow-ups and observations found during the work are routed AUTOMATICALLY to the backlog/task store (the `task:queue` board, per the owner-idea-pipeline mechanism) and may surface as at most ONE neutral line — «N пунктов вынесено на борд, действий не требуется» — with pointers. GATED — only when a genuine blocking decision prevents the DECLARED completion: the ask is part of the completion statement itself (что сделано / что конкретно блокирует / один вопрос с рекомендуемым вариантом по умолчанию), never an afterthought tail. The «ждут владельца» block of the CR-010 checkpoint-board envelope survives ONLY in the GATED form and only for genuinely blocking decisions; parked owner decisions (`awaiting:owner` on the board) appear in reports only as board-snapshot facts, never as asks. The «done-хвост» anti-pattern — declaring completion while appending new asks — is banned: it contradicts the completion claim, breaks closeability, and disorients the owner.
+- **Scope:** all owner-facing reports, all projects (intermediate reports included — the same zero-ask discipline applies mid-flight; parked decisions are board-snapshot facts).
+- **Trigger:** any owner-facing report.
+- **Source:** owner directive 2026-12-15 (verbatim: «агент говорит что все выполнено, что сессию можно закрывать, и при том пишет что от меня ещё что-то нужно... Каждая работа должна иметь конечный вид... есть механизм идей и беклогов — всё пишется ТУДА»). Contract text: instruction `progress-reporting` (the two shapes; the GATED-only block; the anti-pattern), `session-lifecycle` (the final closure report is TERMINAL unless a real gate exists).
+- **Status:** active — owner-remarks wave 2026-12-15 (branch `feat/canon-owner-remarks-1215`; TL-gated per CR-045 — review per `review-process`; publication = the wave merge).
+- **Always-on:** true
+- **Class:** T — text contract (report shape; a done-хвост presence probe is a compliance-ring candidate after stabilization)
+- **Distillation:** Every owner-facing report ends in exactly one of two shapes — TERMINAL (done and closeable: zero owner asks, residuals auto-routed to `task:queue`, at most one neutral backlog line) or GATED (exactly one genuinely blocking ask inside the completion statement, recommended default attached); the «ждут владельца» block survives GATED-only and the «done-хвост» — completion plus a new ask tail — is banned.
+- **Provenance:** gcw-agent-architect authoring 2026-12-15 (owner-remarks wave; the TL formulation of the owner's verbatim remark, ratified by the directive itself — no archcom session). Numbering verified free on the wave base `7c60f906` (highest landed record CR-080; zero `CR-081`/`CR-082` occurrences in the base tree).

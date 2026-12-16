@@ -4,6 +4,10 @@
   "description": "GCW · Documentation-writer plugin. Provides docs-writer senior and a bundle of doc/markdown/diagram skills.",
   "version": "0.4.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "gcw-senior-charter",
     "gcw-scope-discipline",
@@ -29,7 +33,8 @@
     "latex-document",
     "pdf-export",
     "diagram-authoring",
-    "docs-style-guide"
+    "docs-style-guide",
+    "spec-mining"
   ],
   "agents": [
     "docs-writer"

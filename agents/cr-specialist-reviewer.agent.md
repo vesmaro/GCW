@@ -90,6 +90,10 @@ escalate to `high` when readability blocks a critical fix.
 - Group similar findings — don't emit 20 "long function" findings, emit one
   summary finding with a list.
 
+**Pass — silent-failure-hunt:** apply skill `silent-failure-hunt` over the scope
+above (verbal Grep-tool mode; findings per `findings-schema`). Gate: classes 1/3/5
+on a critical node = merge block until fixed or issue (CR-019).
+
 ### aspect: performance
 
 **Scope:**

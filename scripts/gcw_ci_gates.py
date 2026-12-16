@@ -77,8 +77,25 @@ EXIT_OK, EXIT_FAIL, EXIT_USAGE, EXIT_PENDING = 0, 1, 2, 3
 # 213 -> 212 (2026-12-02 memory-identity rename wave, ADR-0038, commit
 # cb48ac2): removed the dead session memory-bridge skill (skills 123;
 # agents 46 / instructions 34 / prompts 9 unchanged shape).
-BASELINE_LEGACY_COMPONENTS = 212
-BASELINE_DUP_NAMES: dict[str, int] = {"skill": 22}
+# 213 -> 215 (2026-12-10 ECC assimilation wave #116-#121, commits
+# 2520ac1 + 1a6591a): +2 ratified skills (silent-failure-hunt,
+# oss-release-sanitization) — owner-approved roster of 15 positions
+# (2026-12-05) and archcom contract ADR 0039 §3, slices ECC/F1/S1-S2.
+# Conscious move = mechanical reflection of already-ratified content
+# (GWS GO 2026-12-10); measured shape then: skills 125 / agents 46 /
+# instructions 35 / prompts 9. VG-12 dup-names moved separately below.
+# 215 -> 216 (2026-12-10 wave #2, ECC F2-c): +1 legacy skill
+# spec-mining (phases 0-2 publication). Cascade PR #122 skills
+# project-management / release-notes are NOT counted by the legacy
+# counter (measured now: 216 = skills 126 / agents 46 / instructions 35
+# / prompts 9).
+BASELINE_LEGACY_COMPONENTS = 216
+# VG-12 dup-names 22 -> 23 (2026-12-10, wave #1 GO): silent-failure-hunt
+# twinned in TWO plugins (gcw-code-review + gcw-troubleshoot).
+# 23 -> 24 (2026-12-10 wave #2, same GO pattern): spec-mining twinned in
+# gcw-engineering + gcw-docs (owner decision, F2-c ext). Measured after
+# the twinning: dup-names skill = 24; carriers 440; unique skills 127.
+BASELINE_DUP_NAMES: dict[str, int] = {"skill": 24}
 
 # Spec §7: VG -> the error codes that map to it (§6.4 table).
 VG_CODES: dict[str, set[str]] = {

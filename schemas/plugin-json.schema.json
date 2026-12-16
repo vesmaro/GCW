@@ -28,6 +28,33 @@
       "type": ["string", "object"],
       "description": "Author name or { name, email, url } record."
     },
+    "type": {
+      "description": "Org unit class ([ORG-v2] S3): 'department' ships its own members and declares 'gcw-core' in dependencies (rule R1); 'bundle' assembles other plugins via 'includes' (e.g. gcw-it-team). Optional while a unit's class is being finalized (the cascade console stays untyped until ORG-S6); a manifest whose 'type' is absent or not 'bundle' may carry an empty 'includes' at most (see the if/else tail of this schema).",
+      "enum": ["department", "bundle"]
+    },
+    "includes": {
+      "type": "array",
+      "description": "Plugins composed into this unit. Bundle-only ([ORG-v2] S3): a manifest whose 'type' is absent or not 'bundle' may carry an empty 'includes' at most. Cross-file rules enforced by the schema gate and the installer: includes ∩ dependencies must be empty (PLUGIN_OVERLAP), members must resolve (PLUGIN-REF, rule R4).",
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+    },
+    "dependencies": {
+      "type": "array",
+      "description": "Structural, fail-closed plugin dependencies ([ORG-v2] link class 1; rule R1: departments declare 'gcw-core' here, never in 'includes'). Each entry is a plugin slug or an exact-pin record {name, version: X.Y.Z}; names must resolve to existing plugins — dangling dependencies fail the schema gate (scripts/validate_plugin_manifests.py) and the installer (PLUGIN-REF).",
+      "items": {
+        "oneOf": [
+          { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+              "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }
+            },
+            "required": ["name"],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
     "skills": {
       "type": "array",
       "description": "Skill directory names bundled in this plugin (resolved relative to plugin's skills/ folder).",
@@ -60,5 +87,12 @@
       "items": { "type": "string" }
     }
   },
-  "additionalProperties": true
+  "additionalProperties": true,
+  "if": {
+    "properties": { "type": { "const": "bundle" } },
+    "required": ["type"]
+  },
+  "else": {
+    "properties": { "includes": { "maxItems": 0 } }
+  }
 }

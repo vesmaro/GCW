@@ -480,13 +480,7 @@ role_defaults:
   3d-animator: worker-3d-artist
   user-advocate: worker-reviewer
   target-user-group: worker-orchestrator
-  cr-architecture-reviewer: worker-readonly
-  cr-performance-reviewer: worker-readonly
-  cr-quality-reviewer: worker-readonly
   cr-refactorer: worker-implementer
-  cr-security-reviewer: worker-readonly
-  cr-test-reviewer: worker-readonly
-  executor-analyst: worker-readonly
   vesma-curator: implementer
   vesma-processor: reviewer
   research-analyzer: worker-research
@@ -498,4 +492,53 @@ role_defaults:
   ts-observability-correlator: worker-readonly
   ts-repro-tester: worker-executor
   task-manager: task-orchestrator
+
+# ── Tool-surface budget (plan_ref ECC/F0/S2) ────────────────────────────
+# Machine-readable caps consumed by `scripts/tool_budget_audit check`.
+# Units are words×1.3 — a RELATIVE scale, never converted into absolute
+# tokens. Caps derive from the FIRST inventory run (2026-12-10, commit
+# ac70327afd15): cap = ceil(1.2 × the profile's current healthy weight)
+# per card ECC/F0/S2 roadmap T3 — never from external anchors (the ECC
+# donor references "<10 MCP / <80 tools" are not GCW norms).
+# warning_at_pct / critical_at_pct are relative to each profile's cap:
+# ≤100% ok (exit 0), >100..125% warning (exit 1), >125% critical /
+# bloated (exit 2). This block is AUDIT DATA — it grants nothing; tool
+# grants live in `profiles:` above. Every live profile must have a cap
+# here: `check` refuses uncapped profiles fail-closed (an uncapped
+# profile could grow arbitrarily and silently pass the gate).
+budget:
+  version: 1
+  units: words×1.3
+  derived_from: tool_budget_audit first run 2026-12-10 (commit ac70327afd15)
+  warning_at_pct: 100
+  critical_at_pct: 125
+  profiles:
+    analyst: 19
+    context-only: 7
+    data-analyst: 39
+    dba: 33
+    design-lead: 94
+    design-studio: 94
+    designer: 18
+    devops: 21
+    implementer: 80
+    implementer-backend: 77
+    model-curator: 19
+    orchestrator: 22
+    orchestrator-noedit: 16
+    orchestrator-verify: 18
+    qa: 91
+    reviewer: 16
+    security-auditor: 77
+    task-orchestrator: 19
+    worker-3d-artist: 80
+    worker-browser: 8
+    worker-executor: 69
+    worker-implementer: 11
+    worker-orchestrator: 7
+    worker-readonly: 66
+    worker-research: 7
+    worker-reviewer: 8
+    worker-writer: 8
+    writer: 19
 

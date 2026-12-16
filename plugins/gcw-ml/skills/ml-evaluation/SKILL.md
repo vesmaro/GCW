@@ -99,6 +99,32 @@ were an Arena number.
 - The serving-ready verdict cites the eval pass explicitly; without it
   the artifact is a checkpoint, not a deliverable.
 
+## Grader taxonomy (ECC eval-harness, MIT)
+
+A method block by attribution, not a donor copy: the grader taxonomy
+and the pass@k / pass^k metrics after the ECC eval-harness (Source:
+affaan-m/ECC, MIT license), adapted to our eval surfaces. Every eval
+names its grader TYPE before the run — the type decides what the
+number is worth:
+
+| Grader type | On our surfaces | Worth |
+|---|---|---|
+| Code-based | scripted probes (stdout/stderr/rc stand contract), transcript greps, lm-eval loglikelihood tasks, test oracles | reproducible — the only type that can gate a serving verdict alone |
+| Model-based | reviewer agents, LLM-as-judge under §3's bias controls | regression detector and review scale; never an absolute number |
+| Human | the owner's acceptance (`owner-acceptance`), target-user panel findings | ground truth for "does this help the user"; expensive — spend it where the other two types cannot decide |
+
+Metrics over repeated runs: **pass@k** — at least one of k independent
+runs succeeds (the capability claim, generative variance accounted);
+**pass^k** — all k of k runs succeed (consistency). Adaptation to our
+runs: every capability eval gets THREE independent runs — pass@3 is
+the reportable capability number. Safety-critical behavior — the
+honesty contract, the «не ломать» anchors, destructive-action guards —
+is graded **pass^3**: all three of three; one failure is a fail. In
+the user-panel's two-track acceptance this maps directly: defect and
+hypothesis findings pass their track gates (human + model-based
+graders), while «не ломать» anchors land as code-based graders
+(contract lines / test oracles) held to pass^3.
+
 ## Output
 
 The eval plan document (pre-training) and per-run: the before/after

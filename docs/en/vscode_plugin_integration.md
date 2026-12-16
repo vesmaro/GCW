@@ -39,9 +39,9 @@ Sources → outputs:
 
 | Source (canonical repo) | Output | Transformation |
 |---|---|---|
-| `agents/*.agent.md` | `plugins/gcw/agents/gcw-<role>.md` | engine translator `mc._resolve_agent_text`: `model_tier` → `model` (tier primary, scalar), `tool_profile` → `tools` (array); then the portability policy of `validate.py` (below) |
+| `agents/*.agent.md` | `plugins/gcw/agents/gcw-<role>.md` | engine translator `mc._resolve_agent_text`: `model_tier` → `model` (tier primary, scalar), `tool_profile` → `tools` (array); then the portability policies of the engine module `installer/vscode_plugin_build.py` (below) |
 | `plugins/gcw-*/skills/<name>/` | `plugins/gcw/skills/<name>/` | whole dir, first-wins dedup (shared copies are byte-identical, the build dies on divergence) |
-| `plugins/gcw-*/prompts/gcw-*.prompt.md` | `plugins/gcw/skills/<name>/SKILL.md` | generated, one skill per canon prompt: `name` = the file stem, then the prompt's frontmatter and body verbatim (`validate.py:prompt_skill`); no `commands/` ships — prompt files run only in Local harness sessions |
+| `plugins/gcw-*/prompts/gcw-*.prompt.md` | `plugins/gcw/skills/<name>/SKILL.md` | generated, one skill per canon prompt: `name` = the file stem, then the prompt's frontmatter and body verbatim (`installer/vscode_plugin_build.py:prompt_skill`); no `commands/` ships — prompt files run only in Local harness sessions |
 | `CHANGELOG.md` latest release | manifest `version` | never invented; the plugin version tracks the GCW release |
 | `LICENSE`, `assets/icons/gcw.svg` | plugin assets | verbatim |
 | `docs/en/third-party-credits.md` | `plugins/gcw/docs/en/third-party-credits.md` | verbatim, same path: the design skills distilled from MIT / Apache-2.0 sources cite it as the carrier of their license texts — the published v0.45.0 shipped them without it |
@@ -56,25 +56,29 @@ VS Code does not recognize the GCW keys `model_tier:` / `tool_profile:` and
 shows warnings ("unknown fields ignored"), so agents would arrive without a
 model and without tool restrictions. The build runs the same engine translator
 the copilot profile uses at install time
-(`scripts/manage_customizations.py:_resolve_agent_text`), so the shipped
+(`installer/translations.py:_resolve_agent_text`), so the shipped
 agents carry concrete `tools:` lists.
 
-Translation alone is not enough for a public plugin: the translator resolves
+Translation alone is not enough for a plugin: the translator resolves
 `model_tier` to the **primary model of the desk's catalog** — a model on the
-owner's private provider that no other user has. The portability policy
-(`integrations/vscode-plugin/validate.py`, imported by `build.sh`) decides
-what may reach a published agent:
+owner's private provider that no other user has — and `tool_profile` to a
+**Copilot-CLI `tools:` list** VS Code cannot resolve. The portability
+policies (the engine module `installer/vscode_plugin_build.py`; the `validate.py` shim re-exports them, `build.sh` delegates)
+decide what may reach a published agent:
 
 | Frontmatter key | Verdict | Handling |
 |---|---|---|
-| `name`, `description`, `tools`, `model`, `user-invocable` | documented by the [custom agent file reference](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference), no harness restriction | kept |
+| `name`, `description`, `tools`, `model`, `user-invocable` | documented by the [custom agent file reference](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference), no harness restriction | kept (with the `tools:` and `model:` handling below) |
 | `argument-hint`, `agents`, `handoffs` | documented, but Local-harness-only: "These coordinator controls are Local-only", and "Copilot doesn't accept handoffs, agents, argument-hint, or advancedOptions" | kept — they are what GCW orchestrators delegate with today; see the harness note below |
-| `model` (pin) | documented | kept only when portable: every pinned model is vendor-qualified as a Copilot model (`<model name> (copilot)`); otherwise dropped — the agent then uses the model selected in the picker |
+| `model` (pin) | documented | **dropped in every build** — the VS Code output never pins a model: a pin outside VS Code's model picker silently becomes the default model, and every pin the GCW catalog produces sits outside it (owner directive 2026-12-05, live test). The user picks the model in the UI |
+| `tools` (list) | documented | **rewritten through the GCW→VS Code tool map** (one table in the engine module): the Copilot-CLI names starve a VS Code agent — live test 2026-12-05, the agent loads but resolves none of `read`, `search`, `execute`, `vesma/*`, … — so `read` → `codebase` + `findFiles` + `grep`, `search` → `codebase` + `search` + `usages`, `edit` → `editFiles`, `execute` → `runCommands` + `runTasks`, `browser` → `openSimpleBrowser`, `web` → `fetch`; `todos`, `agent`, `vscode` and every MCP entry (`vesma/*`, `a2a-orchestrator/*`, `blender/*` — none is a VS Code MCP server today) are dropped; VS Code extension tool names the canon deliberately grants (the Python/Jupyter, database-client and container families) pass through unchanged, and `changes`, `terminalLastCommand`, `problems` are appended. A tool the map does not classify fails the build |
+| agent body | — | a body that mandates delegation through subagents gets the **VS Code adapter note** appended (one paragraph: in VS Code the agent works WITH you — it plans, specifies, reviews and verifies; you perform the edits and commands it names). No delegation tool exists in VS Code |
 | `tier` | GCW-internal (read by `scripts/gen_registry.py`, `scripts/generate_a2a_cards.py`), not a VS Code key | dropped in every build |
 | anything else | neither documented nor classified | the build fails — nothing unclassified reaches a plugin |
 
-Measured on the v0.45.0 canon: `model:` pins 46 → 0, `tier:` keys 46 → 0;
-`argument-hint` on 25 agents, `agents` on 15, `handoffs` on none.
+Measured on the v0.48.0 canon: `model:` pins 46 → 0, `tier:` keys 46 → 0,
+tools lists remapped 46, delegation bodies adapted 36; `argument-hint` on 25
+agents, `agents` on 15, `handoffs` on none.
 
 On model pins the reference is precise: the default `model-policy: preferred`
 lets the user "select any other available model", and only `required` blocks
@@ -88,13 +92,12 @@ never chose.
 > 2027**; the Copilot harness does not accept them, and prompt files run only
 > in Local sessions. GCW's delegation model rides on that harness; its nine
 > commands no longer do — the plugin ships them as skills (next section).
-> What replaces the delegation keys in the Copilot harness is a design
-> decision outside this integration.
+> The delegation *mandate* in the agent bodies is replaced at build time by
+> the VS Code adapter note (above). What replaces the delegation keys in the
+> Copilot harness is a design decision outside this integration.
 
-`GCW_PLUGIN_KEEP_MODELS=1 make build-vscode-plugin` is the **private build**:
-model pins are kept for the owner's own desk. The validator honours the same
-variable (or `--allow-model-pins`) and prints a warning; a dist built in one
-mode and checked in the other reports drift. Never publish a private dist.
+There is no public/private build distinction (owner directive 2026-12-05):
+the model-pin drop applies to every build.
 
 ### Slash skills: the canon prompts as skills
 
@@ -133,7 +136,7 @@ re-quote) is a different code path — see its tests for the shapes it supports.
 
 ```sh
 # from the repo root
-make build-vscode-plugin        # assemble dist/ (public build)
+make build-vscode-plugin        # assemble dist/
 make verify-vscode-plugin       # freshness (--check) + structure + portability validation
 make vscode-plugin-rules-probe  # LOCAL experiment for plugin rules — see below
 ```
@@ -145,7 +148,75 @@ and diffs against `dist/` without writing — the drift gate for CI and pre-rele
 |---|---|
 | `GCW_SRC=/path/to/repo` | build from a non-standard source tree (used by the pytest suite) |
 | `GCW_PLUGIN_OUT=/path` | alternative output directory (guard refuses canon paths) |
-| `GCW_PLUGIN_KEEP_MODELS=1` | private build: keep agent `model:` pins |
+
+## Engine profile (`python3 -m installer --profile vscode-plugin`)
+
+Since S2a-v1 (2026-12-04) the engine delivers this whole surface itself —
+build → publish → consume — as the profile `vscode-plugin`. `--home` is the
+user-home ROOT (the paths below derive from it; the VS Code user settings
+live at `<home>/.config/Code/User/settings.json`, the ground truth of the
+marketplace UI writes):
+
+```sh
+python3 -m installer install all --profile vscode-plugin --home <HOME-ROOT>
+#   = publish (see below) + register the consumer:
+#     clone/pull  <HOME>/.vscode/agent-plugins/github.com/Korrnals/vscode-plugins
+#     settings    <HOME>/.config/Code/User/settings.json: "chat.plugins.marketplaces" += "Korrnals/vscode-plugins"
+#     registry    <HOME>/.vscode/agent-plugins/installed.json: entry {pluginUri, relativePath, marketplace}
+python3 -m installer update     --profile vscode-plugin --home <HOME-ROOT>   # same flow, delta
+python3 -m installer verify     --profile vscode-plugin --home <HOME-ROOT>   # A/B/C/D checks, rc!=0 on drift
+python3 -m installer remove     --profile vscode-plugin --home <HOME-ROOT>   # consumer registration ONLY
+```
+
+- **Idempotent (no-op doctrine)**: a re-run with nothing changed writes zero
+  bytes — no commit, no push, no clone write, no settings/registry rewrite.
+  The publish is byte-compared against the remote `main` tree; byte-equal →
+  no commit, no push. One canon change = exactly one commit
+  ("GCW v<version> marketplace distribution") pushed fast-forward, then the
+  consumer clone fast-forwards to it.
+- **Ownership (Г-1)**: the engine owns the consumer — the clone, the
+  settings key and the installed.json entry are recorded in the shared
+  ownership registry (`<state-root>/ownership.json`, surface
+  `vscode-plugin`). Foreign keys in the shared JSON files are never touched
+  (surgical merge); a diverged registration entry, a foreign/dirty clone, or
+  a corrupt JSON file is REFUSED (fail-closed), never clobbered.
+- **Adoption**: an existing hand-made installation (clone + settings key +
+  installed.json entry with matching fields — the reference hand-made consumer
+  layout) is
+  recognized as installed: the first engine run is a byte-level no-op that
+  only records ownership. `--dry-run` prints the adoption verdict without
+  touching anything.
+- **remove** tears down ONLY the consumer registration (settings key,
+  installed.json entry, clone) — the marketplace remote is never touched
+  (unpublishing is a separate owner/Git Workflow Specialist decision).
+- **Never-pin rule**: the engine drops every agent `model:` key from every
+  build (owner directive 2026-12-05 — a pin outside VS Code's model picker
+  silently becomes the default model), so there is no private-build lane and
+  nothing to gate; a `model:` key in any dist output is a validator finding.
+- **Tests use no network**: `GCW_PLUGIN_MARKETPLACE_REMOTE` accepts a local
+  bare repo (the pytest suite does exactly that), `GCW_PLUGIN_SETTINGS`
+  redirects the settings path, `GCW_PLUGIN_HOME` overrides `--home`,
+  `GCW_PLUGIN_COMMIT_NAME` / `GCW_PLUGIN_COMMIT_EMAIL` pin the publish
+  commit identity.
+- State lives in `<state-root>/vscode-plugin/` (`GCW_STATE_ROOT`, default
+  `~/.gcw`). This profile does not write a `gcw.lock`: it has no per-component
+  deployments (the consumer receives the plugin through the marketplace
+  clone), so the lock's Г-2 invariant does not apply.
+
+Refusal codes of this profile (machine-readable, `CODE: message` on stderr):
+
+| Code | Stage / cause |
+|---|---|
+| `VSP-BUILD` | the dist build or the validator refused (policy violation, invalid canon) |
+| `VSP-PUBLISH` | marketplace-side git failure: remote unreachable, push denied, remote moved, no commit identity |
+| `VSP-CONSUMER` | consumer-side state: foreign/non-git clone, wrong origin, local commits, dirty tree, diverged `installed.json` entry, consumer git failure |
+| `VSP-REGISTRY` | fail-closed shared JSON: unreadable, invalid (jsonc), duplicate keys — the engine never rewrites a file it cannot parse losslessly |
+
+Open question (recorded, not acted on): the `pluginUri` field of the
+`installed.json` entry is compared by string equality with the value the
+engine serializes (the `file://` URI of the clone path) — whether VS Code's
+own serializer always writes the identical spelling requires verification on
+real VS Code serialization.
 
 ## Publication
 
@@ -178,7 +249,7 @@ content maps 1:1 to that repository root. Installation for any VS Code user:
 | Skills | `~/.copilot/skills/<name>/` | `skills/<name>/` inside the plugin |
 | The nine GCW workflows | `~/.copilot/prompts/gcw-*.prompt.md` — prompt files, `/gcw-<name>`, Local sessions only | `skills/gcw-<name>/SKILL.md` — slash skills, `/gcw:gcw-<name>` |
 | Instruction canon | `~/.copilot/instructions/*.instructions.md` | not shipped — rules have no documented home in the legacy plugin format |
-| Model pins | kept (the desk's catalog) | dropped unless portable |
+| Model pins | kept (the desk's catalog) | never shipped — the user picks the model in the UI |
 | Update | `python3 -m installer update` | **Chat: Update Plugins** after the marketplace repo is rebuilt |
 
 ### Precedence rule
@@ -321,8 +392,9 @@ reads. Procedure and the reading of every outcome: `dist-probe/README.md`.
   the design skills depend on);
 - agents: `gcw-*.md` with frontmatter, no residual `model_tier:` /
   `tool_profile:`, and portable — no GCW-internal key, no undocumented key,
-  no non-portable `model:` pin (the public-build rule; `--allow-model-pins`
-  or `GCW_PLUGIN_KEEP_MODELS=1` lifts the last one and prints a warning);
+  no `model:` pin at all (the VS Code output never pins a model), every
+  `tools:` name accounted for by the GCW→VS Code tool map, and the VS Code
+  adapter note present in a body that mandates delegation;
 - skills: every dir has `SKILL.md`, the frontmatter `name` equals the dir
   name and the name is plain kebab-case (VS Code silently skips or fails to
   load anything else);
@@ -353,13 +425,14 @@ every finding of the hygiene scan.
 
 `tests/test_vscode_plugin_build.py` builds a minimal fixture canon in a temp
 dir and drives the real builder: manifest schema, translation, portability
-policy (model pins in every YAML shape, GCW-internal and unclassified keys,
-private mode, the public build as the default), the canon prompts as skills
-(generated text, parity with the canon, every refusal, name collisions),
-dedup, marketplace index, validator pass/fail per rule (`commands/`, mangled
-path placeholders, the canon requirement), `--check` drift detection, the
-probe generator (harmless rules, output containment), and the zcode
-`convert_prompt` shapes. Two tests build the real canon. No network.
+policies (no `model:` pin ships in any YAML shape, the GCW→VS Code tool map,
+GCW-internal and unclassified keys, the delegation adapter note), the canon
+prompts as skills (generated text, parity with the canon, every refusal,
+name collisions), dedup, marketplace index, validator pass/fail per rule
+(`commands/`, mangled path placeholders, the canon requirement), `--check`
+drift detection, the probe generator (harmless rules, output containment),
+and the zcode `convert_prompt` shapes. Two tests build the real canon.
+No network.
 
 ## Related defects fixed by this integration
 

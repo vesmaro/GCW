@@ -4,6 +4,10 @@
   "description": "GCW · Senior QA Engineer: test strategy, automation (unit/integration/e2e), quality gates, bug reports, regression hardening.",
   "version": "0.1.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "gcw-senior-charter",
     "gcw-scope-discipline",

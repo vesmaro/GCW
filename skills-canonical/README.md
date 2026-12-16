@@ -40,6 +40,16 @@ prevents the installer from picking it up as a source. Each file is the
 **entire skill content** — frontmatter + body — exactly as it should appear
 in every `plugins/<p>/skills/<name>/SKILL.md`.
 
+The flat form carries the `SKILL.md` text only, so it fits a single-file
+skill. A skill that ships files next to its `SKILL.md` cannot take it: the
+engine index refuses a flat carrier next to directory carriers of one name
+(`NAME-DUP`, VG-04). Three multi-plugin skills are in that state and stay
+outside `SHARED_SKILLS` until a directory-form canonical is ratified —
+`discovery-interview`, `stack-profile`, `webapp-testing`; they are listed
+as pending in `plugins/gcw-core/plugin.json`. Every file of theirs is held
+byte-identical across the legs and the hub copy by the catalog gate (leg
+`2d` below).
+
 ## How to edit a shared skill
 
 1. Edit the file in `skills-canonical/` — this is the only edit you make.
@@ -58,6 +68,28 @@ CI will fail until the copy is re-synced.
 4. Each plugin that wants the skill still lists it in its `plugin.json`
    `skills:` array — the sync script only writes into plugins that already
    declare the skill.
+5. Org structure v2: a skill shared by two or more plugins is a member of
+   the base unit — list it in the `skills:` array of
+   `plugins/gcw-core/plugin.json` so the sync lands its gcw-core mirror,
+   then run `make registry` for the skill registry.
+
+## Catalog gate
+
+`make verify` runs `scripts/check_catalog.py` as a hard step
+(standalone: `make catalog-gate`). Its legs:
+
+- `2c` — every file in this directory has a `SHARED_SKILLS` entry and
+  every entry has its file. A canonical file outside the map drifts
+  unmanaged; the gate fails both ways.
+- `2d` — unmanaged multi-plugin skills: every file of the skill directory
+  is byte-identical (MD5) across the legs and the hub copy.
+- `2e` — `docs/en/registry/skills.md` lists exactly the skills of this
+  directory and exactly the plugin-local legs.
+- `2s` — shipped surfaces (`skills/`, `agents/`, `instructions/`,
+  `.github/instructions/`, `plugins/`) carry no pointer to a concrete
+  internal draft or scratch file and no machine path. Trust-class glob
+  patterns (`drafts/**`, `scratch/**`) are a classification, not a
+  pointer, and pass; generic home-relative paths (`~/.gcw/…`) pass.
 
 ## How to stop sharing a skill
 

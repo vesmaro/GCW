@@ -29,20 +29,15 @@ BAD → GOOD micro-examples, rule-table pattern, pointer registry), see
 ## Frontmatter contract
 
 ```yaml
-
 ---
-
-# Overview
-
-applyTo: '**'                         # glob; '**' = everywhere
-
-## description: One-line rule headline visible in instruction listings
-
+applyTo: '**'      # glob; '**' = everywhere
+description: One-line rule headline visible in instruction listings
+---
 ```
 
 - **`applyTo`** — required. Use:
   - `'**'` for global rules every agent must follow.
-  - A narrow glob like `'src/api/**/*.py'`or`'plugins/gcw-*/agents/*.agent.md'`
+  - A narrow glob like `'src/api/**/*.py'` or `'plugins/gcw-*/agents/*.agent.md'`
 
     when the rule is scoped to certain files.
 
@@ -56,18 +51,17 @@ applyTo: '**'                         # glob; '**' = everywhere
 
 Instruction files follow this canonical shape:
 
-```markdown
-
+````markdown
 ---
 applyTo: '...'
+description: <one-line rule headline>
+---
 
-## description
+# <Policy Name>
 
-#  Policy
+## Applies to all agents
+<!-- OR a scoped equivalent header -->
 
-## Применяется ко всем агентам / Applies to all agents
-
-                                    # OR a scoped equivalent header
 <1-paragraph statement of the rule and why it exists>
 
 ---
@@ -83,14 +77,18 @@ applyTo: '...'
 ## Examples
 
 **❌ Wrong:**
-\`\`\`
+```
 
-\`\`\`
+<violating example>
+
+```
 
 **✅ Right:**
-\`\`\`
+```
 
-\`\`\`
+<compliant example>
+
+```
 
 (For language-agnostic rules: show examples in at least 3 stacks —
 e.g. Python + TypeScript + Go — so the rule reads as universal, not
@@ -99,8 +97,7 @@ stack-specific.)
 ---
 
 ## Conflict resolution
-
-```
+````
 
 ### Bilingual policy
 
@@ -122,7 +119,14 @@ that format. New instructions:
 
 ## Scoping rules
 
-| Scope | How to express | | --- | --- | | Global (every agent, every file) | `applyTo: '**'`| | Only when editing agent files |`applyTo: 'plugins/**/agents/*.agent.md'`| | Only when editing skills |`applyTo: '**/SKILL.md'`| | Only in a specific plugin |`applyTo: 'plugins/gcw-engineering/**'`| | Only when editing code in a project subdir |`applyTo: 'src/api/**'` | | Per-agent intrinsic rule | Don't write an instruction file at all — put the rule in the agent's body. |
+| Scope | How to express |
+| --- | --- |
+| Global (every agent, every file) | `applyTo: '**'` |
+| Only when editing agent files | `applyTo: 'plugins/**/agents/*.agent.md'` |
+| Only when editing skills | `applyTo: '**/SKILL.md'` |
+| Only in a specific plugin | `applyTo: 'plugins/gcw-engineering/**'` |
+| Only when editing code in a project subdir | `applyTo: 'src/api/**'` |
+| Per-agent intrinsic rule | Don't write an instruction file at all — put the rule in the agent's body. |
 
 ### When to NOT write an instruction file
 
@@ -159,6 +163,26 @@ a Python-only convention written for hidden generality. The
 `lint-and-validate.instructions.md` policy demonstrates this — it
 covers ~20 stacks explicitly.
 
+## Wiring rule (wired or marked)
+
+An instruction is **wired** by its `applyTo:` glob: the harness injects
+the rule into every context the glob matches. Write the glob for the
+files where the rule must act — a glob that matches nothing ships a rule
+no agent ever sees, and `applyTo: '**'` ships it to every agent. When
+the rule needs a procedure, the same-name skill carries it and follows
+the skill rule (wired by a citation in an executor agent body, or
+marked `user-invocable: true` — see `skill-authoring`).
+
+Shipped instruction text carries **no internal-draft pointer and no
+machine-specific path** (user or host): a draft never ships, and a path
+that names one desk breaks on the next one. Paths stay generic or
+harness-relative — `~/.gcw/…` is legal. Both are gated by
+`scripts/check_catalog.py` (part of `make verify`) over `instructions/`
+and `.github/instructions/`. A trust-class glob over the internal drafts
+or scratch area is a classification, not a pointer, and passes that
+gate — but write the class in words, never the pattern: the VS Code
+plugin build validator refuses even the glob form.
+
 ## Verifier checks every change must pass
 
 1. Frontmatter starts with `---` and parses.
@@ -167,6 +191,10 @@ covers ~20 stacks explicitly.
 4. File is named `.instructions.md` (the verifier picks them up
 
    by this suffix).
+
+5. Shipped-text hygiene (`scripts/check_catalog.py`, part of
+   `make verify`): no internal-draft or scratch pointer, no
+   machine-specific path.
 
 ## Anti-patterns
 
@@ -203,8 +231,15 @@ covers ~20 stacks explicitly.
   (convention-structural 3/3 pass) while L1/L3 still failed in live
   responses. The convention is structural; response-style is runtime.
 
+- "I'll cite the internal draft this rule was derived from." → No. A
+
+  draft is never shipped: name the internal artifact without its path
+  (internal artifact — never shipped), or cite the published canon. The
+  catalog gate fails the build on a draft pointer.
+
 ## Output of this skill
 
-A `*.instructions.md`file ready for`make verify`, with valid
-frontmatter, proper scoping, and (where applicable) cross-stack
-examples that prove universality.
+A `*.instructions.md` file ready for `make verify`, with valid
+frontmatter, an `applyTo:` glob that reaches the files it governs, no
+internal-draft pointer or machine path, proper scoping, and (where
+applicable) cross-stack examples that prove universality.

@@ -4,6 +4,10 @@
   "description": "GCW · Product side of the IT team: Product Architect (idea → project plan), Product Analyst (market/idea validation), Data Analyst (metrics, dashboards, cohort/A-B).",
   "version": "0.2.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "gcw-senior-charter",
     "gcw-scope-discipline",

@@ -30,6 +30,7 @@ user-invocable: false
 | постановка работ, ТЗ, интеграции | `templates/tpl-spec.md` | 4–15 стр. |
 | документация компонента | `templates/tpl-techdoc.md` | 3–15 стр. |
 | разбор инцидента | `templates/tpl-postmortem.md` | 2–6 стр. |
+| пред-планировочная стадия проекта, ратификация базовой линии (CR-069) | `templates/tpl-charter.md` | 1–2 стр. |
 
 Правила эскалации:
 

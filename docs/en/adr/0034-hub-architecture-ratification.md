@@ -173,8 +173,8 @@ Carried over, non-blocking (ratification contract supplement §6):
   `~/.gcw/architectural-committee/2026-11-16-hub-architecture-ratification.md`
 - Ratification contract supplement 2026-11-16 — team-local:
   `~/.gcw/architectural-committee/2026-11-16-hub-architecture-ratification-contract.md`
-- Revision-2 drafts (the ratified package's source): `drafts/spec-component-v1.md`,
-  `drafts/installer-engine-design.md` (team-local `drafts/`)
+- Revision-2 drafts (the ratified package's source): `the spec component v1 draft (team-local drafts archive; path omitted for the public mirror)`,
+  `the installer engine design draft (team-local drafts archive; path omitted for the public mirror)` (team-local `the team-local drafts archive`)
 - Ф0 metric baseline: 2.3 copies per skill and 22 duplicates, locked on the
   pre-migration commit per ADR 0033 Ф0; А-2 fixes the baseline perimeter to
   the source tree

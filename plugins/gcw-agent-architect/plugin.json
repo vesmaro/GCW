@@ -4,6 +4,10 @@
   "description": "GCW · Agent Architect: designs and edits GCW agents, skills, instructions and prompts to a professional standard. Owns frontmatter contracts (model_tier, tool_profile, user-invocable), skill structure, instruction applyTo discipline, and naming conventions. Use to author new agents, add a rule globally or per-agent, audit existing agents, or refactor a plugin.",
   "version": "0.1.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "gcw-senior-charter",
     "gcw-scope-discipline",

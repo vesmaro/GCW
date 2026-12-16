@@ -1,0 +1,19 @@
+{
+  "name": "gcw-delivery",
+  "displayName": "🚚 Delivery (bundle)",
+  "description": "GCW · Mission bundle: the software delivery pipeline without product input - engineering, QA, ops, code review, troubleshooting, execution and gitops. Core gcw-core arrives via the R1 closure; the degradation report names every soft edge lost by a partial install.",
+  "version": "0.1.0",
+  "author": "GCW",
+  "type": "bundle",
+  "includes": [
+    "gcw-engineering",
+    "gcw-qa",
+    "gcw-ops",
+    "gcw-code-review",
+    "gcw-troubleshoot",
+    "gcw-executor",
+    "gcw-gitops"
+  ],
+  "skills": [],
+  "agents": []
+}

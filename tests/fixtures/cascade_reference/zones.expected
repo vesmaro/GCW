@@ -1,0 +1,171 @@
+# A zone is FULLY READ only when every file listed under it was read in full.
+# Production and test files of a package are separate zones.
+
+## Go packages
+ZONE  ext/bind — production  (2 files, 573 lines)
+  ext/bind/file0.go  505
+  ext/bind/file1.go  68
+ZONE  ext/bind — tests  (1 files, 371 lines)
+  ext/bind/file0_test.go  371
+ZONE  gen/src — production  (4 files, 1332 lines)
+  gen/src/file0.go  391
+  gen/src/file1.go  490
+  gen/src/file2.go  131
+  gen/src/file3.go  320
+ZONE  gen/src — tests  (0 files, 0 lines)
+ZONE  internal/mod0 — production  (0 files, 0 lines)
+ZONE  internal/mod0 — tests  (3 files, 714 lines)
+  internal/mod0/file0_test.go  120
+  internal/mod0/file1_test.go  319
+  internal/mod0/file2_test.go  275
+ZONE  internal/mod1 — production  (0 files, 0 lines)
+ZONE  internal/mod1 — tests  (3 files, 1074 lines)
+  internal/mod1/file0_test.go  468
+  internal/mod1/file1_test.go  430
+  internal/mod1/file2_test.go  176
+ZONE  internal/mod2 — production  (0 files, 0 lines)
+ZONE  internal/mod2 — tests  (2 files, 92 lines)
+  internal/mod2/file0_test.go  30
+  internal/mod2/file1_test.go  62
+ZONE  internal/mod3 — production  (2 files, 382 lines)
+  internal/mod3/file0.go  278
+  internal/mod3/file1.go  104
+ZONE  internal/mod3 — tests  (0 files, 0 lines)
+ZONE  internal/mod4 — production  (2 files, 1267 lines)
+  internal/mod4/file0.go  595
+  internal/mod4/file1.go  672
+ZONE  internal/mod4 — tests  (0 files, 0 lines)
+ZONE  internal/mod5 — production  (3 files, 841 lines)
+  internal/mod5/file0.go  157
+  internal/mod5/file1.go  545
+  internal/mod5/file2.go  139
+ZONE  internal/mod5 — tests  (0 files, 0 lines)
+ZONE  internal/mod6 — production  (2 files, 1231 lines)
+  internal/mod6/file0.go  691
+  internal/mod6/file1.go  540
+ZONE  internal/mod6 — tests  (2 files, 907 lines)
+  internal/mod6/file0_test.go  505
+  internal/mod6/file1_test.go  402
+ZONE  internal/mod7 — production  (1 files, 141 lines)
+  internal/mod7/file0.go  141
+ZONE  internal/mod7 — tests  (1 files, 276 lines)
+  internal/mod7/file0_test.go  276
+ZONE  svc00 — production  (1 files, 139 lines)
+  svc00/file0.go  139
+ZONE  svc00 — tests  (2 files, 651 lines)
+  svc00/file0_test.go  410
+  svc00/file1_test.go  241
+ZONE  svc01 — production  (3 files, 1386 lines)
+  svc01/file0.go  233
+  svc01/file1.go  487
+  svc01/file2.go  666
+ZONE  svc01 — tests  (1 files, 308 lines)
+  svc01/file0_test.go  308
+ZONE  svc02 — production  (1 files, 498 lines)
+  svc02/file0.go  498
+ZONE  svc02 — tests  (2 files, 530 lines)
+  svc02/file0_test.go  258
+  svc02/file1_test.go  272
+ZONE  svc03 — production  (2 files, 693 lines)
+  svc03/file0.go  516
+  svc03/file1.go  177
+ZONE  svc03 — tests  (1 files, 578 lines)
+  svc03/file0_test.go  578
+ZONE  svc04 — production  (1 files, 523 lines)
+  svc04/file0.go  523
+ZONE  svc04 — tests  (1 files, 224 lines)
+  svc04/file0_test.go  224
+ZONE  svc05 — production  (3 files, 1458 lines)
+  svc05/file0.go  142
+  svc05/file1.go  625
+  svc05/file2.go  691
+ZONE  svc05 — tests  (2 files, 444 lines)
+  svc05/file0_test.go  190
+  svc05/file1_test.go  254
+ZONE  svc06 — production  (1 files, 383 lines)
+  svc06/file0.go  383
+ZONE  svc06 — tests  (1 files, 447 lines)
+  svc06/file0_test.go  447
+ZONE  svc07 — production  (2 files, 924 lines)
+  svc07/file0.go  250
+  svc07/file1.go  674
+ZONE  svc07 — tests  (2 files, 77 lines)
+  svc07/file0_test.go  45
+  svc07/file1_test.go  32
+ZONE  svc08 — production  (2 files, 691 lines)
+  svc08/file0.go  327
+  svc08/file1.go  364
+ZONE  svc08 — tests  (2 files, 678 lines)
+  svc08/file0_test.go  355
+  svc08/file1_test.go  323
+ZONE  svc09 — production  (2 files, 200 lines)
+  svc09/file0.go  126
+  svc09/file1.go  74
+ZONE  svc09 — tests  (1 files, 552 lines)
+  svc09/file0_test.go  552
+ZONE  svc10 — production  (2 files, 405 lines)
+  svc10/file0.go  131
+  svc10/file1.go  274
+ZONE  svc10 — tests  (1 files, 571 lines)
+  svc10/file0_test.go  571
+ZONE  svc11 — production  (1 files, 571 lines)
+  svc11/file0.go  571
+ZONE  svc11 — tests  (1 files, 197 lines)
+  svc11/file0_test.go  197
+ZONE  svc12 — production  (2 files, 675 lines)
+  svc12/file0.go  208
+  svc12/file1.go  467
+ZONE  svc12 — tests  (2 files, 782 lines)
+  svc12/file0_test.go  439
+  svc12/file1_test.go  343
+ZONE  svc13 — production  (3 files, 1059 lines)
+  svc13/file0.go  294
+  svc13/file1.go  286
+  svc13/file2.go  479
+ZONE  svc13 — tests  (1 files, 564 lines)
+  svc13/file0_test.go  564
+ZONE  svc14 — production  (3 files, 639 lines)
+  svc14/file0.go  513
+  svc14/file1.go  48
+  svc14/file2.go  78
+ZONE  svc14 — tests  (2 files, 329 lines)
+  svc14/file0_test.go  126
+  svc14/file1_test.go  203
+ZONE  svc15 — production  (1 files, 262 lines)
+  svc15/file0.go  262
+ZONE  svc15 — tests  (2 files, 830 lines)
+  svc15/file0_test.go  508
+  svc15/file1_test.go  322
+ZONE  svc16 — production  (2 files, 521 lines)
+  svc16/file0.go  204
+  svc16/file1.go  317
+ZONE  svc16 — tests  (1 files, 280 lines)
+  svc16/file0_test.go  280
+ZONE  svc17 — production  (3 files, 1245 lines)
+  svc17/file0.go  427
+  svc17/file1.go  470
+  svc17/file2.go  348
+ZONE  svc17 — tests  (1 files, 351 lines)
+  svc17/file0_test.go  351
+
+## Documents and infrastructure (non-Go)
+ZONE  specifications — docs/specs  (1 files, 102 lines)
+  docs/specs/note0.md  102
+ZONE  module notes — docs/modules  (3 files, 672 lines)
+  docs/modules/note0.md  255
+  docs/modules/note1.md  197
+  docs/modules/note2.md  220
+ZONE  decisions — docs/decisions  (2 files, 85 lines)
+  docs/decisions/note0.md  28
+  docs/decisions/note1.md  57
+ZONE  release notes — docs/releases  (2 files, 333 lines)
+  docs/releases/note0.md  174
+  docs/releases/note1.md  159
+ZONE  profiles — docs/profiles  (1 files, 143 lines)
+  docs/profiles/note0.md  143
+ZONE  root documents and build entry — README.md INTEGRATION.md Makefile  (3 files, 290 lines)
+  INTEGRATION.md  140
+  Makefile  60
+  README.md  90
+ZONE  build scripts — scripts/**  (1 files, 45 lines)
+  scripts/build.sh  45

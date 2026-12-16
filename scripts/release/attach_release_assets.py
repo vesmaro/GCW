@@ -301,11 +301,26 @@ def local_asset_paths(assets_dir: Path, tag: str) -> dict[str, Path]:
 
 def fetch_release(repo: str, tag: str, token: str) -> tuple[dict | None, dict[str, str]]:
     """Return (release_state_or_None, {asset_name: sha256_or_empty})."""
-    status, body = with_retry("GET", f"{API}/repos/{repo}/releases/tags/{tag}", token,
-                              what="resolve release by tag")
-    if status == 404:
-        return None, {}
-    release = json.loads(body)
+    try:
+        _, body = with_retry("GET", f"{API}/repos/{repo}/releases/tags/{tag}", token,
+                             what="resolve release by tag")
+        release = json.loads(body)
+    except RuntimeError as exc:
+        # 2026-12-05 (found attaching v0.49.0): a DRAFT release carries
+        # tag_name but has no tag ref, so GitHub answers 404 on
+        # /releases/tags/{tag} even for the owner — and with_retry raises on
+        # 404, which made the `if status == 404` branch below dead code and
+        # the draft-only attach contract unable to see its own release (the
+        # one GWS created first, per the release-monopoly refusal text).
+        # Fall back to the releases list, which includes drafts.
+        if "HTTP 404" not in str(exc):
+            raise
+        _, body = with_retry("GET", f"{API}/repos/{repo}/releases?per_page=100", token,
+                             what="list releases (draft fallback)")
+        matches = [r for r in json.loads(body) if r.get("tag_name") == tag]
+        if not matches:
+            return None, {}
+        release = matches[0]
     assets: dict[str, str] = {}
     for a in release.get("assets", []):
         name = a.get("name", "")

@@ -26,12 +26,16 @@ Entry point for the `gcw-code-review` plugin.
   - `cr-specialist-reviewer (quality)`
   - `cr-specialist-reviewer (performance)`
   - `cr-specialist-reviewer (test)`
-3. Each worker emits findings in the canonical `findings-schema`.
-4. Apply skill `cr-iteration-control`: the orchestrator merges, deduplicates,
+3. Silent-failure pass: run `silent-failure-hunt` over the wave diff or
+   target module (quality leg; Troubleshooter contributes swallowed-error
+   hypotheses). Blocking gate: classes 1/3/5 at critical nodes — fix or
+   issue before merge (CR-019).
+4. Each worker emits findings in the canonical `findings-schema`.
+5. Apply skill `cr-iteration-control`: the orchestrator merges, deduplicates,
    recalibrates severity, and removes false positives (per-cycle critic pass).
-5. Optional: `cr-refactorer` applies selected fixes (serialised per file)
+6. Optional: `cr-refactorer` applies selected fixes (serialised per file)
    following `refactor-triage` priorities.
-6. `merge-conflict-resolver` is invoked only when refactors collide.
+7. `merge-conflict-resolver` is invoked only when refactors collide.
 
 All steps go through `model-routing` (cheap-tier reviewers, premium critic).
 

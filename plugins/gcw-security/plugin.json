@@ -4,6 +4,10 @@
   "description": "GCW · Senior Security Engineer: application security (OWASP/ASVS), threat modeling (STRIDE), SAST/DAST/SCA, secrets hygiene, supply-chain, IAM review.",
   "version": "0.1.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "gcw-senior-charter",
     "gcw-scope-discipline",
@@ -16,6 +20,7 @@
     "secrets-hygiene",
     "supply-chain-security",
     "iam-review",
+    "oss-release-sanitization",
     "clarifying-questions",
     "model-routing",
     "feedback-report",

@@ -27,6 +27,7 @@
 exclude drafts/                  # internal research and working papers — owner decision 2026-12-01: not published
 exclude .ci/                     # internal: the blocklist of the readiness gate (internal names — never published); the three files the repo's own checks read are included below
 exclude .archcom_research.txt    # internal working draft of the architecture committee
+exclude handoff/                 # internal: session-card buffer payloads (ADR 0041) — git-resident checkpoint payloads with potential secret-bearing text; excluded before the first payload lands so a future inventory cannot publish it by default
 
 # ── Nested rules (by the I2 inventory): the longest match wins ────────────────
 # The .ci files below are read by the repository's own checks, so they

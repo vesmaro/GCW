@@ -31,7 +31,7 @@ canonical repo now feeds both VS Code Copilot (`make install-all`) and zcode
 | generated | `<zhome>/AGENTS.md` | managed block (markers `gcw:begin`/`gcw:end`): always-on core — language, behavior, hard safety gates, memory-gates pointer (the canon ships from the Vesma integration pack), delegation adapter, canon index |
 | `plugins/<p>/prompts/*.prompt.md` (9) | `<zhome>/commands/<name>.md` | slash commands (`/gcw-tasks`, `/gcw-review`, …) |
 
-The repo holds 123 skills; none of them is a memory-harness skill — that
+The repo holds 124 skills; none of them is a memory-harness skill — that
 layer was handed off to the Vesma integration pack (2026-10-01) and ships
 exclusively via `vesma integration setup`. The installer keeps a handoff
 list of pack atom names (`HANDOFF_SKILLS`): it prints a pointer notice for

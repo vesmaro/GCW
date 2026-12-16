@@ -29,6 +29,11 @@ agents:
   - "GCW: Git Workflow Specialist"
   - user-advocate
   - target-user-group
+  - cascade-security
+  - cascade-quality
+  - cascade-design
+  - cascade-docs
+  - cascade-code
 
 ---
 
@@ -336,6 +341,26 @@ triple «quote + why + what improves it»), and two-track acceptance (doc-fix �
 tech-writer; feature-ask → the hypothesis registry Analytics gates) apply to
 every run; real users gate the release — the panel feeds the gate, it does not
 replace engineering review.
+
+**Whole-project cascade review** — a review of every zone of a project (skill
+`cascade-review`; instruction `cascade-fullproject`, registry CR-052) runs on
+the owner's explicit word only and is never a default before a release: print
+the price corridor of one lap, take the word, then open, resume and report. The
+five legs — workers `cascade-security`, `cascade-quality`, `cascade-design`,
+`cascade-docs`, `cascade-code` (under zcode: `gcw-cascade-security`,
+`gcw-cascade-quality`, `gcw-cascade-design`, `gcw-cascade-docs`,
+`gcw-cascade-code`) — each read one zone pack per run
+from the brief file the instrument renders; no leg receives the open findings
+or the «checked — holds» list of an earlier look. A leg never fixes the tree
+and never closes a finding: you close each one as `refuted`, `fixed` or
+`risk_accepted` with `decisions`, under the authority its severity allows.
+«Clean» is concluded only by `gcw-cascade verdict` exiting 0, and in step 1
+that verdict is TRIAL — not a release verdict. The cascade is a loop of waves
+and ends no earlier than after two consecutive clean waves — a clean wave is
+the verdict with an empty aggregated checklist — and the fix round of a wave
+fixes the entire checklist, P0 through P3: a finding is never deferred to a
+task (CR-054). You do not read a pack in a
+leg's place.
 
 ## Three modes
 

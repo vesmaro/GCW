@@ -4,6 +4,10 @@
   "description": "GCW · Engineering side of the IT team: Tech Lead (team orchestrator), Senior System Engineer (architecture), Senior DBA (databases), Task Manager (delivery senior: task cutting, assignment dispatch, backlog and kanban).",
   "version": "0.2.0",
   "author": "GCW",
+  "type": "department",
+  "dependencies": [
+    "gcw-core"
+  ],
   "skills": [
     "gcw-senior-charter",
     "gcw-scope-discipline",
@@ -22,7 +26,8 @@
     "feedback-report",
     "shadow-sync",
     "self-verify-before-report",
-    "a11y-audit"
+    "a11y-audit",
+    "spec-mining"
   ],
   "agents": [
     "tech-lead",

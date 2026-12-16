@@ -109,13 +109,15 @@ Escape hatch — explicit pinning always wins:
 
 ```yaml
 ---
-name: vision-analyst
-model: "GLM 5.3 Flash (ollama-cloud)" # explicit pin: vision-capable worker
+name: <agent>
+model: "<model>" # explicit pin: <reason>
 ---
 ```
 
 Use the escape hatch only when an agent genuinely needs a non-default model — and document why in a one-line comment
-(the audit flags undocumented pins).
+(the audit flags undocumented pins). Historical note: vision-analyst carried such a raw pin until 2026-12; it now
+declares `model_tier: fast` — the fast tier resolves to the same multimodal Flash model, and the vision-capability
+requirement lives in the agent body as a MODEL-DRIFT audit contract (`@GCW: Model Manager`), not in frontmatter.
 
 ## Agent → tier assignment
 
@@ -126,9 +128,8 @@ Use the escape hatch only when an agent genuinely needs a non-default model — 
 | Analytics Lead, Data Analyst, Product Architect, Product Manager, Researcher, Target User Group, Task Manager, UI/UX Designer, User Advocate | `strong` |
 | Git Workflow Specialist, Senior DBA, Senior Frontend Developer, Senior QA Engineer, Senior System Engineer, SRE/DevOps, Tech Lead | `strong-coding` |
 | Docs Writer, Tech Writer | `strong-writing` |
-| Concierge, cr-refactorer, cr-specialist-reviewer, executor, Model Manager, vesma-curator, vesma-processor, research-analyzer, research-fact-checker, research-web-scout, Session Operator, ts-hypothesis-verifier, ts-observability-correlator, ts-repro-tester | `fast` |
+| Concierge, cr-refactorer, cr-specialist-reviewer, executor, Model Manager, vesma-curator, vesma-processor, research-analyzer, research-fact-checker, research-web-scout, Session Operator, ts-hypothesis-verifier, ts-observability-correlator, ts-repro-tester, vision-analyst | `fast` |
 | research-summarizer | `cheap` |
-| vision-analyst | explicit pin (see above) |
 
 ## Choosing a tier — decision tree
 

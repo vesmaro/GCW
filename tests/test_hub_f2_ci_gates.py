@@ -47,6 +47,20 @@ support = _load_support()
 
 REPO = Path(__file__).resolve().parents[1]
 
+# The real-repo pins below measure THIS corpus against baselines fixated on
+# the private repository (VG-11/VG-12 ratchet, 2026-11-17). A published
+# mirror clone carries the filtered public tree — legitimately different
+# counts — and the mirror's self-sufficiency gate runs this suite in exactly
+# such a clone. The private blocklist file never publishes (public-surface.txt),
+# so its absence is the established "running in a published clone" marker
+# (same idiom as tests/test_public_readiness_gate.py). In the private
+# repository the pins stay fully active.
+_PRIVATE_CORPUS = REPO / ".ci" / "public-readiness-blocklist.txt"
+private_corpus = pytest.mark.skipif(
+    not _PRIVATE_CORPUS.is_file(),
+    reason="real-repo pins measure the private corpus against fixated "
+           "baselines; a published mirror clone carries a filtered tree")
+
 # Exact expected counters of tests/fixtures/hub_f2_ci/metrics-tree
 # (the tree is static and reviewed; support.py documents the technique):
 #   8 components: skill alpha(passported) beta gamma delta, agent fixer,
@@ -122,6 +136,7 @@ def test_legacy_ratchet_pass_at_baseline_and_fail_on_growth(tmp_path):
     assert "grew" in verdict.detail
 
 
+@private_corpus
 def test_legacy_ratchet_on_real_repo_uses_fixated_baseline():
     counts = counts_of(REPO)
     verdict = gates.gate_legacy_ratchet(counts)
@@ -274,6 +289,7 @@ def test_run_gates_on_metrics_tree(tmp_path):
 
 # -- real-repo ratchet pins (baselines fixated 2026-11-17 @ d590823) -----------
 
+@private_corpus
 def test_real_repo_ratchet_pins():
     """The baselines in the glue must equal the measured corpus. If this
     test goes red, the corpus changed: either shrink it back, or move the
@@ -291,6 +307,7 @@ def test_real_repo_ratchet_pins():
     )
 
 
+@private_corpus
 def test_real_repo_sweep_clean_and_gates_state():
     """Repo-root run must never crash and must never show a false green.
     Verdict expectations are state-aware: with lane A's live entry the

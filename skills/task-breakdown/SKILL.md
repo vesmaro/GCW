@@ -59,6 +59,11 @@ re-checks the same rules at creation.
   prose.
 - **where** — optional; default is the project repo root. Set only for
   cross-repo work (sibling repo, worktree, deployment directory).
+- **plan_ref** — REQUIRED when tasks are sliced out of a roadmap slice
+  (the mechanized traceability of spec stage 4, CR-049): the parent
+  slice ID `<PROJECT>/[E<n>/]F<n>/S<n>` (canon CR-065). A task that
+  cannot name its slice is not cut — it is either a deviation candidate
+  (its `D<n>` request goes first, canon CR-066) or off-plan.
 - **meta** — `owner` is exactly one specialist slug (never "team" /
   "someone"); `size` and `priority` from the enums above;
   `depends_on` / `blocked_by` reference existing task IDs only — a
@@ -102,8 +107,8 @@ Example (research-project style):
 
 1. For each task, write: `id` (e.g. `BIL-04`), `title`, `owner role`,
    `acceptance`, `why`, `out_of_scope` (separate fields from S up; one
-   collapsed line allowed at XS), `size`, `priority`, `depends_on` —
-   each field per the task-writing standard above.
+   collapsed line allowed at XS), `size`, `priority`, `depends_on`,
+   `plan_ref` — each field per the task-writing standard above.
 
 1. Sanity check: are any tasks ≥ L? Split. Any task that says "and …" in
 
