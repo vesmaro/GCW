@@ -61,7 +61,9 @@ FILES = {
 def _env() -> dict[str, str]:
     drop = {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
             "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_PREFIX",
-            "MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES"}
+            "MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES",
+            # an operator environment must not switch the push behavior under test
+            "GCW_PUBLIC_PUSH_TOKEN_FILE"}
     return {key: value for key, value in os.environ.items() if key not in drop}
 
 
@@ -153,6 +155,29 @@ def forget_kept_logs(proc: subprocess.CompletedProcess) -> None:
         if "full logs kept in" in line:
             shutil.rmtree(Path(line.split("full logs kept in ", 1)[1].strip()).parent,
                           ignore_errors=True)
+
+
+def load_tool():
+    """`scripts/public_mirror.py` imported as a module (no import-time side
+    effects): the sandbox-environment and push-token tests pin the helpers
+    directly, where a full-tool run would need a network or a bare remote."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("public_mirror_under_test", TOOL)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # before exec: the @dataclass classes resolve their module
+    spec.loader.exec_module(module)
+    return module
+
+
+class FakeRemoteRepo:
+    """Just enough of the tool's Repo for _push_url: the URL of the `public`
+    remote; every git call answers successfully with that URL."""
+
+    def __init__(self, url: str) -> None:
+        self._url = url
+
+    def git(self, *args: str, **_kwargs) -> subprocess.CompletedProcess:
+        return subprocess.CompletedProcess(args, 0, stdout=f"{self._url}\n".encode(), stderr=b"")
 
 
 # ── plan: the dry run ──────────────────────────────────────────────────────────
@@ -365,6 +390,80 @@ def test_a_failing_make_verify_refuses_the_snapshot(tmp_path):
     forget_kept_logs(proc)
 
 
+# ── gate c sandbox (MIRROR-GC1): the clone cannot reach the real home ─────────
+
+
+def test_sandbox_env_points_home_into_the_sandbox(tmp_path, monkeypatch):
+    """The gate's child environment resolves HOME (XDG paths and TMPDIR with
+    it) inside the sandbox and puts the sandbox venv first on PATH. Proven
+    with a fake verify run that writes into $HOME: the file must land in the
+    sandbox, never in the home of the process running the test (which this
+    test points at a temp dir anyway, so even a regression could not dirty
+    the operator's real home)."""
+    outer_home = tmp_path / "outer-home"
+    outer_home.mkdir()
+    monkeypatch.setenv("HOME", str(outer_home))
+    monkeypatch.setenv("PYTHONPATH", "/somewhere/foreign")
+    monkeypatch.delenv("VIRTUAL_ENV", raising=False)
+    tool = load_tool()
+
+    home = tmp_path / "gate" / "home"
+    env = tool.sandbox_env(home, tmp_path / "gate" / "venv" / "bin")
+
+    assert env["HOME"] == str(home)
+    assert env["TMPDIR"] == str(home / "tmp")
+    assert env["XDG_CONFIG_HOME"] == str(home / "config")
+    assert env["XDG_CACHE_HOME"] == str(home / "cache")
+    assert env["XDG_DATA_HOME"] == str(home / "data")
+    assert env["XDG_STATE_HOME"] == str(home / "state")
+    assert env["XDG_RUNTIME_DIR"] == str(home / "runtime")
+    assert env["PATH"].startswith(str(tmp_path / "gate" / "venv" / "bin") + os.pathsep)
+    assert env["VIRTUAL_ENV"] == str(tmp_path / "gate" / "venv")
+    assert "PYTHONPATH" not in env  # the run carries no host interpreter state
+    assert all(directory.exists() for directory in
+               (home, home / "tmp", home / "config", home / "cache",
+                home / "data", home / "state", home / "runtime"))
+
+    # the fake verify: a child doing its worst — writing into what it sees as $HOME
+    logs = tmp_path / "logs"
+    logs.mkdir()  # the gate creates the logs dir before the run, as _run_logged expects
+    log = logs / "verify.log"
+    code = tool._run_logged(["/bin/sh", "-c",
+                             'mkdir -p "$HOME/probe" && echo probed > "$HOME/probe/probe.txt"'],
+                            cwd=tmp_path, log=log, timeout=60, env=env)
+    assert code == 0
+    assert (home / "probe" / "probe.txt").read_text().strip() == "probed"
+    assert not (outer_home / "probe").exists()  # the real (outer) home stayed untouched
+
+
+@needs_make
+def test_gate_c_writes_home_only_inside_the_sandbox(tmp_path, monkeypatch):
+    """End to end through `sync`: the snapshot clone's `make verify` writes
+    into what it sees as $HOME, then fails so the gate keeps its workdir for
+    inspection. The probe file must be inside the kept gate workdir's home —
+    never in the home of the process that ran the tool."""
+    outer_home = tmp_path / "outer-home"
+    outer_home.mkdir()
+    monkeypatch.setenv("HOME", str(outer_home))
+    repo = build_repo(tmp_path / "src", extra={
+        "Makefile": 'verify:\n'
+                    '\t@mkdir -p "$$HOME/probe" && echo probed > "$$HOME/probe/probe.txt"\n'
+                    '\t@exit 1\n',
+    })
+
+    proc = mirror(repo, "sync")
+
+    assert proc.returncode == 2
+    assert "make verify FAILED" in proc.stdout
+    kept = [line.split("full logs kept in ", 1)[1].strip()
+            for line in proc.stdout.splitlines() if "full logs kept in" in line]
+    assert kept, "a failed gate must keep its logs for inspection"
+    workdir = Path(kept[0]).parent
+    assert (workdir / "home" / "probe" / "probe.txt").read_text().strip() == "probed"
+    assert not (outer_home / "probe").exists()
+    forget_kept_logs(proc)
+
+
 # ── gates on the published content ─────────────────────────────────────────────
 
 
@@ -511,6 +610,50 @@ def test_release_tag_must_label_the_private_release_commit(tmp_path):
 
 
 # ── push policy ────────────────────────────────────────────────────────────────
+
+
+def test_push_token_file_builds_the_authenticated_url_and_never_echoes_it(tmp_path, monkeypatch):
+    """GCW_PUBLIC_PUSH_TOKEN_FILE -> the push URL carries the token as the
+    GitHub `x-access-token` username in the remote's HTTPS URL; the token is
+    stripped from every operator-facing message by mask_url."""
+    tool = load_tool()
+    token_file = tmp_path / "token"
+    token_file.write_text("s3cret-token-value\n")  # trailing newline must be stripped
+    monkeypatch.setenv(tool.PUSH_TOKEN_FILE_VAR, str(token_file))
+
+    url = tool._push_url(FakeRemoteRepo("https://github.com/vesmaro/GCW.git"))
+
+    assert url == "https://x-access-token:s3cret-token-value@github.com/vesmaro/GCW.git"
+    message = tool.mask_url(f"git push {url} refs/heads/public/main:refs/heads/main failed")
+    assert "s3cret-token-value" not in message
+    assert "https://***@github.com/vesmaro/GCW.git" in message
+
+
+def test_push_without_the_token_variable_goes_through_the_credential_helper(monkeypatch):
+    tool = load_tool()
+    monkeypatch.delenv(tool.PUSH_TOKEN_FILE_VAR, raising=False)
+    assert tool._push_url(FakeRemoteRepo("https://github.com/vesmaro/GCW.git")) is None
+
+
+def test_push_token_file_refuses_an_unreadable_or_empty_file(tmp_path, monkeypatch):
+    tool = load_tool()
+    monkeypatch.setenv(tool.PUSH_TOKEN_FILE_VAR, str(tmp_path / "missing"))
+    with pytest.raises(tool.Refused, match="cannot read the token file"):
+        tool._push_url(FakeRemoteRepo("https://github.com/vesmaro/GCW.git"))
+    empty = tmp_path / "empty"
+    empty.write_text("  \n")
+    monkeypatch.setenv(tool.PUSH_TOKEN_FILE_VAR, str(empty))
+    with pytest.raises(tool.Refused, match="token file is empty"):
+        tool._push_url(FakeRemoteRepo("https://github.com/vesmaro/GCW.git"))
+
+
+def test_push_token_file_refuses_a_non_https_remote(tmp_path, monkeypatch):
+    tool = load_tool()
+    token_file = tmp_path / "token"
+    token_file.write_text("s3cret-token-value")
+    monkeypatch.setenv(tool.PUSH_TOKEN_FILE_VAR, str(token_file))
+    with pytest.raises(tool.Refused, match="HTTPS"):
+        tool._push_url(FakeRemoteRepo("git@github.com:vesmaro/GCW.git"))
 
 
 @needs_make

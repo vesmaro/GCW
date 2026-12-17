@@ -120,52 +120,105 @@ GCW_INTERNAL_AGENT_KEYS = frozenset({"tier", "version"})
 # distinction, no keep knob: those shipped pins nobody could resolve); a
 # `model:` key in any dist output is a validator finding.
 
-# ── the GCW→VS Code tool map (owner directive 2026-12-05) ───────────────────
-# A GCW agent selected as a chat mode loads but is starved: its tools list of
-# Copilot-CLI names resolves to nothing in VS Code. The map translates every
-# GCW tool name the canon grants to the VS Code tool names that resolve there.
+# ── the GCW→VS Code tool map (current Copilot grammar; 2026-12-17 rewrite) ──
+# History: owner directive 2026-12-05 wrote this map in the .chatmode.md-era
+# names (codebase/findFiles/grep, editFiles, runCommands/runTasks, fetch,
+# openSimpleBrowser, plus the changes/terminalLastCommand/problems append).
+# QA wave 2026-12-15 and the owner's 2026-12-17 word («оба канала криво —
+# ЭТО КРИТИЧНО», card 501e416c) showed current VS Code silently IGNORES those
+# names: they are names of the retired grammar, and an agent file carrying
+# them loads starved — every listed tool silently unavailable. The current
+# grammar (VS Code docs, read 2026-12-17: "Custom agent file reference",
+# code.visualstudio.com/docs/agents/reference/custom-agent-file-reference —
+# "In Copilot, `tools` supports the built-in aliases `execute`, `read`,
+# `edit`, `search`, `agent`, `web`, and `todo`"; client-provided tools use
+# canonical qualified references "such as `browser/<tool>`, `notebook/<tool>`,
+# and `vscode/<tool>`"; "Extension tools retain `<extensionId>/<tool>`
+# references"; MCP servers "`<server name>/*`"; the browser tool ids from
+# "Use browser tools with agents", docs/agents/run/browser-tools). A name the
+# session cannot resolve is still silently ignored — the silent degradation
+# this map exists to prevent — so only doc-verified names are emitted.
 VSCODE_TOOL_MAP: dict[str, tuple[str, ...]] = {
-    # reading a file starts with finding it — the locate/grep pair rides along
-    "read": ("codebase", "findFiles", "grep"),
-    "search": ("codebase", "search", "usages"),
-    "edit": ("editFiles",),
-    "execute": ("runCommands", "runTasks"),
-    "browser": ("openSimpleBrowser",),
-    "web": ("fetch",),
+    # the built-in aliases — the grammar's own vocabulary, one name each
+    "read": ("read",),
+    "search": ("search",),
+    "edit": ("edit",),
+    "execute": ("execute",),
+    "web": ("web",),
+    # `todo` (singular) is the alias; the canon grants `todos`
+    "todos": ("todo",),
+    # subagent delegation is a first-class built-in tool (the custom-agent
+    # reference's own orchestration example lists `tools: ['agent']`); an
+    # `agents:`-restricted subagent list needs the `agent` tool in `tools`
+    "agent": ("agent",),
+    # the integrated browser tools are built-in (`workbench.browser.
+    # enableChatTools`): the doc's open/navigate/read/verify quartet — the
+    # capability envelope of the retired `openSimpleBrowser`. The interaction
+    # and automation tools (click, hover, drag, type, dialog, Playwright)
+    # exceed the canon's browser grant and stay unemitted.
+    "browser": (
+        "browser/openBrowserPage",
+        "browser/navigatePage",
+        "browser/readPage",
+        "browser/screenshotPage",
+    ),
+    # ── extension tool families. The canon grants the extensions' bare
+    # registration names; the current grammar requires the qualified
+    # `<extensionId>/<tool>` form ("Don't strip these prefixes or replace
+    # them with internal runtime registration names"). Sources read
+    # 2026-12-17: Python environment tools — ms-python.python (VS Code 1.101
+    # release notes; microsoft/vscode-python); notebook tools —
+    # ms-toolsai.jupyter (microsoft/vscode-jupyter package.json,
+    # contributes.languageModelTools); the container config tool —
+    # ms-azuretools.vscode-containers (microsoft/vscode-containers monorepo,
+    # extensions/vscode-containers/package.json contributes.languageModelTools:
+    # toolReferenceName "containerToolsConfig", canBeReferencedInPrompt true).
+    "getPythonEnvironmentInfo": ("ms-python.python/getPythonEnvironmentInfo",),
+    "getPythonExecutableCommand": ("ms-python.python/getPythonExecutableCommand",),
+    "installPythonPackage": ("ms-python.python/installPythonPackage",),
+    "configurePythonEnvironment": ("ms-python.python/configurePythonEnvironment",),
+    "configureNotebook": ("ms-toolsai.jupyter/configureNotebook",),
+    "installNotebookPackages": ("ms-toolsai.jupyter/installNotebookPackages",),
+    "listNotebookPackages": ("ms-toolsai.jupyter/listNotebookPackages",),
+    "containerToolsConfig": ("ms-azuretools.vscode-containers/containerToolsConfig",),
 }
-# GCW tools with no VS Code counterpart — dropped: `todos` (VS Code has no
-# todos tool; the bodies' checklist wording already covers planning), `agent`
-# (no delegation tool in VS Code — the adapter note below replaces the
-# mandate), `vscode` (ambiguous legacy name).
-VSCODE_TOOL_DROPS = frozenset({"todos", "agent", "vscode"})
-# VS Code / Copilot Chat EXTENSION tool names the canon grants deliberately —
-# tool-profiles.yaml writes them to "match VS Code Copilot Chat's
-# toolReferenceName exactly", so they pass through untranslated. VS Code
-# ignores a tool the user's setup lacks (documented behavior), so a shipped
-# extension name cannot starve an agent; it extends it for users who have
-# the extension. They are NOT in the map: there is nothing to translate.
-VSCODE_TOOL_PASSTHROUGH = frozenset(
+# GCW tools with no doc-verified current-grammar reference — dropped (the
+# honest degradation; the zcode-leg precedent, b0b26faa):
+# - `vscode`: bare `vscode` is not a tool name; only qualified `vscode/<tool>`
+#   references exist and the canon grants no specific editor tool.
+# - `dbclient-*` (the Database Client family, analytics/dba wave): the
+#   Copilot tools exist upstream (cweijan/vscode-database-client issues
+#   #1591/#1593) but no primary source names the extension id this repo can
+#   emit (the repo's package.json names a different extension and declares
+#   no languageModelTools) — an invented id would be the same
+#   silently-ignored-name defect under a qualified shape.
+VSCODE_TOOL_DROPS = frozenset(
     {
-        # Python + Jupyter extension tools (data/analytics wave)
-        "configureNotebook",
-        "configurePythonEnvironment",
-        "getPythonEnvironmentInfo",
-        "getPythonExecutableCommand",
-        "installNotebookPackages",
-        "installPythonPackage",
-        "listNotebookPackages",
-        # database client tool family (analytics wave)
+        "vscode",
         "dbclient-executeQuery",
         "dbclient-getDatabases",
         "dbclient-getTables",
-        # container tools (devops wave)
-        "containerToolsConfig",
     }
 )
-# Appended to every agent that declares a tools list: safe, useful defaults.
-# An agent with NO tools list is left untouched — in VS Code an omitted
-# `tools:` grants all tools, and pinning three names would be a restriction.
-VSCODE_TOOL_APPEND = ("changes", "terminalLastCommand", "problems")
+# Already-qualified extension references (`<extensionId>/<tool>`) the canon
+# may grant verbatim — none today: the canon writes bare registration names
+# and the map qualifies them above. Kept as the structural slot so a future
+# already-qualified grant is a loud, explicit edit. (MCP `server/tool` and
+# `server/*` entries are matched separately by MCP_TOOL_RE and stay dropped —
+# a VS Code session carries no GCW MCP inventory; revisit when the plugin
+# ships session-ready MCP server configs.)
+VSCODE_TOOL_PASSTHROUGH = frozenset()
+# The legacy grammar appended `changes`, `terminalLastCommand`, `problems` to
+# every declared tools list. Under the current grammar those names survive
+# only as qualified client-tool references (`search/changes`,
+# `read/terminalLastCommand`, `read/problems` — Local-harness reference
+# forms; only `read/terminalLastCommand` is verified in Copilot-grammar docs,
+# the custom-agents page's own example). Nothing is appended: an unverified
+# qualified form is the same silent-ignore defect under a new shape. An agent
+# with NO tools list is still left untouched — an omitted `tools:` grants
+# all tools. (Re-add `read/terminalLastCommand` if the TL gate wants the
+# last-command convenience back — it is the one doc-verified candidate.)
+VSCODE_TOOL_APPEND: tuple[str, ...] = ()
 # Every tool name a dist agent may list: exactly what the map can produce or
 # the canon passes through. Anything else is a name VS Code cannot resolve —
 # the starved agent this policy exists to prevent.
@@ -173,10 +226,19 @@ VSCODE_KNOWN_TOOLS = frozenset(
     name for names in VSCODE_TOOL_MAP.values() for name in names
 ).union(VSCODE_TOOL_APPEND).union(VSCODE_TOOL_PASSTHROUGH)
 # The adapter note the builder appends to a translated agent body whose source
-# mandates delegation through subagents (the GCW orchestrator model): VS Code
-# has no delegation tool, so the mandate must become the with-you working
-# mode, in the body itself. One paragraph, byte-stable — the validator checks
-# its presence byte for byte.
+# mandates delegation through subagents (the GCW orchestrator model) AND whose
+# SHIPPED tools list carries no `agent` tool and is not omitted (an omitted —
+# or fully-dropped, which omits it too — list grants ALL tools, delegation
+# included, so the with-you wording would be false): the mandate must become
+# the with-you working mode, in the body itself. One paragraph, byte-stable —
+# the validator checks its presence byte for byte. Under the legacy grammar
+# the note went to every delegation-mandating body (the `agent` tool was
+# dropped); since the 2026-12-17 rewrite maps `agent` → the built-in
+# delegation tool, an orchestrator delegates natively and takes no note —
+# the note XOR delegation capability is the invariant, and the validator
+# enforces it in both directions (delegation-mandating body without the note
+# must carry the `agent` tool or omit the list; a noted body must carry no
+# delegation capability).
 VSCODE_DELEGATION_RE = re.compile(r"delegat|subagent|runSubagent", re.IGNORECASE)
 VSCODE_ADAPTER_NOTE = (
     "In VS Code this agent works WITH you, not through subagents: it plans, "
@@ -832,16 +894,40 @@ def validate(dist: Path, *, canon: Path | None = None) -> Report:
                 rep.fail(f"agent {f.name} still carries unresolved `{stale}:` (translator must run)")
         for finding in agent_frontmatter_findings(f.name, text):
             rep.fail(finding)
-        # A body that mandates delegation must carry the adapter note: VS Code
-        # has no delegation tool, so the builder had to replace the mandate
-        # (the note itself talks about subagents, so the detector cannot miss
-        # a noted body).
+        # The delegation-note invariant, enforced in BOTH directions: a body
+        # that mandates delegation carries the adapter note XOR a delegation
+        # capability. (a) A delegation-mandating body with no note must be
+        # able to delegate natively (the `agent` tool in the list, or no
+        # `tools:` at all — an omitted list grants all tools). (b) A noted
+        # body must NOT carry a delegation capability: the note's with-you
+        # wording is a promise that the agent cannot delegate, and a noted
+        # body with the `agent` tool did not come from this builder. (The
+        # note itself talks about subagents, so the detector cannot miss a
+        # noted body.)
         split = split_frontmatter(text)
-        if split is not None and VSCODE_DELEGATION_RE.search(split[1]) and VSCODE_ADAPTER_NOTE not in split[1]:
-            rep.fail(
-                f"agent {f.name} mandates delegation (subagents) but carries no VS Code "
-                "adapter note — rebuild (the builder appends it)"
+        if split is not None:
+            tools_key = next(
+                (lines for key, lines in frontmatter_entries(split[0]) if key == "tools"),
+                None,
             )
+            can_delegate = True
+            if tools_key is not None:
+                head = re.match(r"^tools:(.*)$", tools_key[0]).group(1)
+                can_delegate = "agent" in tools_entries(head, tools_key[1:])
+            noted = VSCODE_ADAPTER_NOTE in split[1]
+            mandates = bool(VSCODE_DELEGATION_RE.search(split[1]))
+            if mandates and not noted and not can_delegate:
+                rep.fail(
+                    f"agent {f.name} mandates delegation (subagents) but carries no VS Code "
+                    "adapter note and no `agent` tool — rebuild (the builder appends it)"
+                )
+            if noted and can_delegate:
+                rep.fail(
+                    f"agent {f.name} carries the VS Code adapter note (works WITH you, cannot "
+                    "delegate) but its tools list grants delegation (the `agent` tool, or no "
+                    "`tools:` limit) — the note contradicts the frontmatter; rebuild (the "
+                    "builder never pairs them)"
+                )
 
     # -- skills ----------------------------------------------------------------
     skills_dir = plugin / "skills"
@@ -1115,6 +1201,7 @@ def _build_agent_files(
                 "there before publishing"
             )
         kept = []
+        mapped: list[str] | None = None
         for key, lines in entries:
             if key in GCW_INTERNAL_AGENT_KEYS:
                 dropped_internal += 1
@@ -1126,12 +1213,12 @@ def _build_agent_files(
                 dropped_models += 1
                 continue
             if key == "tools":
-                # The resolved list names Copilot-CLI tools VS Code cannot
-                # resolve — a starved agent. Rewrite through the GCW→VS Code
-                # tool map; a tool it does not classify fails the build. An
-                # agent with no `tools:` key never gets here: in VS Code an
-                # omitted `tools:` grants all tools, and pinning three
-                # defaults would be a restriction, not a translation.
+                # The resolved list must name tools the current VS Code
+                # grammar resolves — otherwise VS Code silently ignores the
+                # unknown names and the agent runs starved. Rewrite through
+                # the GCW→VS Code tool map; a tool it does not classify fails
+                # the build. An agent with no `tools:` key never gets here:
+                # in VS Code an omitted `tools:` grants all tools.
                 head = re.match(r"^tools:(.*)$", lines[0]).group(1)
                 mapped = vscode_tools(tools_entries(head, lines[1:]), agent=f.name)
                 if mapped:
@@ -1141,13 +1228,22 @@ def _build_agent_files(
                 continue
             kept.append((key, lines))
         text = f"---\n{join_frontmatter(kept).rstrip(chr(10))}\n---" + rest
-        # No delegation tool exists in VS Code: a body that mandates delegation
-        # through subagents gets the adapter note appended — the with-you
-        # working mode replaces the mandate, one paragraph, nothing else in
-        # the body changes. (The note mentions subagents, so a noted body
-        # always matches the detector: the idempotence the validator relies
-        # on.)
-        if VSCODE_DELEGATION_RE.search(rest) and VSCODE_ADAPTER_NOTE not in rest:
+        # VS Code delegates through the built-in `agent` tool only when the
+        # shipped tools list carries it: a body that mandates delegation in an
+        # agent whose SHIPPED list has no `agent` gets the adapter note
+        # appended — the with-you working mode replaces the mandate, one
+        # paragraph, nothing else in the body changes. (The note mentions
+        # subagents, so a noted body always matches the detector: the
+        # idempotence the validator relies on. An agent with no `tools:` key
+        # — or whose every tool the map drops, the key omitting the list —
+        # takes no note: VS Code grants ALL tools there, the `agent` tool
+        # included, so the with-you wording would be false.)
+        if (
+            VSCODE_DELEGATION_RE.search(rest)
+            and VSCODE_ADAPTER_NOTE not in rest
+            and mapped
+            and "agent" not in mapped
+        ):
             text = text.rstrip("\n") + "\n\n" + VSCODE_ADAPTER_NOTE + "\n"
             notes_appended += 1
         stem = f.name[: -len(".agent.md")]

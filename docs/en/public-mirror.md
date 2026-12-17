@@ -103,7 +103,7 @@ Both `plan` and `sync` run all four. `plan --fast` skips only (c).
 | --- | --- | --- |
 | (a) strict blocklist scan | `scripts/public_readiness_gate.py --root <export> --strict`: identity- and machine-revealing patterns — paths, internal names, addresses, credential shapes, record ids. Only the reviewed allowlist of the gate's own (private) repository applies — never one carried by the scanned tree. | A hit in a published file that no reviewed allowlist entry covers. Fix the content in the private repository, keep it under an excluded path, or (deliberate mention only) add an exact reviewed entry to `.ci/public-readiness-allowlist.txt`. |
 | (b) structure | No symlink leaving the published tree, no gitlink/submodule, no empty directory, no file over 5 MiB, executable bits exactly as in the source. | A file the public tree cannot carry as is. |
-| (c) self-sufficiency | A clone of the snapshot commit, taken the way a public user takes it: `make verify` and the full pytest suite both green there. | The public tree depends on something that is not published. |
+| (c) self-sufficiency | A clone of the snapshot commit, taken the way a public user takes it: `make verify` and the full pytest suite both green there. The clone runs **sandboxed**: its own `HOME` — the XDG paths and `TMPDIR` point into the gate's sandbox directory, so nothing the clone runs can write into the operator's real home — and its own test virtualenv, installed from the snapshot's `requirements-dev.txt` (older snapshots without the file get the pinned dev triple: pytest, jsonschema, pyyaml). | The public tree depends on something that is not published — or the box cannot provision the sandbox virtualenv (no pip network, no venv/ensurepip): an honest refusal, the gate never falls back to whatever the host happens to have installed. |
 | (d) link integrity | Every mention of an excluded path in published text. A *link* to an unpublished path blocks; a prose mention is listed for review. | A link that would be broken in the public repository. |
 
 The list of prose mentions under (d) is a review list, not a verdict: a
@@ -128,6 +128,26 @@ channel that public users read looks there.
 
 Without `TAG=` the same two commands publish whatever is on `main` as the
 next snapshot — no tag, no release.
+
+### Push authentication
+
+By default the push of `make public-publish` authenticates through git's
+credential helper, like any other push. On a release box where the mirror
+token lives outside the helper, point the `GCW_PUBLIC_PUSH_TOKEN_FILE`
+environment variable at a readable file that holds the token (one line):
+
+```bash
+GCW_PUBLIC_PUSH_TOKEN_FILE=/home/<user>/.secrets/gh_token make public-publish TAG=vX.Y.Z
+```
+
+The path above is an example of the box convention, not a default — nothing
+in the code or the Makefile hardcodes it. The tool reads the file fresh on
+every push, injects the token into the HTTPS URL of the `public` remote as
+`x-access-token:<token>@`, and never prints it: git's output is captured,
+and every message that could carry a URL is masked first. An unreadable or
+empty token file, or a non-HTTPS remote URL, refuses the push with the fix
+named — without echoing the token. With the variable unset the push behaves
+exactly as before.
 
 ## Changing what is public
 

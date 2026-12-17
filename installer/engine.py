@@ -22,6 +22,7 @@ pipeline around them:
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
@@ -42,6 +43,7 @@ from installer.markers import write_marked_block, write_marked_block_bytes
 from installer.mutex import ProfileMutex
 from installer.ownership import Ownership, resolve_key
 from installer.plan import PlanStep, Seed, build_plan
+from installer import root_gate
 
 if TYPE_CHECKING:  # pragma: no cover
     from installer.profiles.base import Profile
@@ -148,6 +150,10 @@ class InstallOutcome:
     # SY-98 tail: retired-surface record prunes (records ONLY — no file is
     # touched; only the current profile's retired surfaces are pruned)
     pruned_retired: list[str] = field(default_factory=list)
+    orphans: list[str] = field(default_factory=list)  # F2-tail orphan convergence
+    # D-MH1 G1: entries re-claimed by the named --adopt-root pass
+    # (records only — files untouched, I5)
+    adopted_root: list[str] = field(default_factory=list)
     rolled_back: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     lock_path: Path | None = None
@@ -165,6 +171,10 @@ class InstallOutcome:
             parts.append(f"removed={len(self.removed)}")
         if self.pruned_retired:
             parts.append(f"pruned-retired={len(self.pruned_retired)}")
+        if self.orphans:
+            parts.append(f"orphans={len(self.orphans)}")
+        if self.adopted_root:
+            parts.append(f"adopted-root={len(self.adopted_root)}")
         if self.recovered:
             parts.append(f"recovered={len(self.recovered)}")
         if self.skipped_foreign:
@@ -212,6 +222,7 @@ class Engine:
         seed: Seed | None = None,
         *,
         dry_run: bool = False,
+        adopt_root: bool = False,
         plan: list[PlanStep] | None = None,
         seed_label: str | None = None,
         via_override: dict[str, str] | None = None,
@@ -256,7 +267,7 @@ class Engine:
             # ownership registry refuses the dry run too, never narrows
             # the exclusion set silently.
             ownership = Ownership.load(self.state_root / "ownership.json")
-            self._preview(plan, outcome, ownership)
+            self._preview(plan, outcome, ownership, adopt_root=adopt_root)
             return outcome
         mutex = ProfileMutex(self.state_root / self.profile.name, stale_seconds=self.stale_lock_seconds)
         with mutex:
@@ -267,6 +278,7 @@ class Engine:
                 return self._install_locked(
                     plan, outcome, via_override, removals,
                     previous_release, previous_lock_digest, repo_sha, release_tag,
+                    adopt_root=adopt_root,
                 )
 
     def _install_locked(
@@ -279,6 +291,8 @@ class Engine:
         previous_lock_digest: str | None,
         repo_sha: str | None,
         release_tag: str | None = None,
+        *,
+        adopt_root: bool = False,
     ) -> InstallOutcome:
         """The mutex+cache-locked body of install() (§4.3, §5)."""
         index = self.index()
@@ -299,7 +313,34 @@ class Engine:
         patch = self.profile.patch_sources(self.source_root, self.repo_canonical)
         with patch, atomic.Umask():
             self.profile.begin_run(ctx, self.targets)
+            # D-MH1 G1 root-collision preflight (archcom contract §3):
+            # Stage 1 declared roots + Stage 2 emitted finals, the
+            # ownership ladder (а)/(б)/(б')/(в)/(г) and the samefile bind
+            # check — all BEFORE _sweep_stages / Phase 0 / any mutation.
+            # Fail-closed: a violation raises and nothing has been touched.
+            finals = self._render_expected_finals(plan, ctx)
+            gate = root_gate.run_preflight(
+                profile_name=self.profile.name,
+                targets=self.targets,
+                target_dirs=self.profile.target_dirs(self.targets),
+                ownership=ownership,
+                finals=finals,
+                adopt_root=adopt_root,
+            )
+            outcome.adopted_root.extend(gate.adopted)
+            # TOCTOU (contract §3): the post-merge assert rides on the
+            # commit-stage registry save — assert → abort-or-proceed →
+            # write files → save. A mid-run foreign record adoption
+            # aborts the whole batch BEFORE any state is written.
+            ownership.save_validator = root_gate.make_save_validator(
+                profile_name=self.profile.name,
+                targets=self.targets,
+                finals=finals,
+            )
             self._sweep_stages(ctx)
+            # F2-tail: the orphan convergence consumes the SAME render
+            # the G1 preflight made (keys view) — single render loop.
+            expected_finals = finals.keys()
             done: list[tuple[Deployment, Path | None, str, bool]] = []
             removed_journal: list[tuple[PlannedRemoval, Path | None]] = []
             marker_journal: list[tuple[Path, bytes | None]] = []
@@ -309,6 +350,13 @@ class Engine:
                 # components): bytes survive as backups until commit.
                 for removal in removals or []:
                     self._remove_entry(removal, ownership, outcome, removed_journal)
+                # Phase 0.5 — orphan convergence (F2-tail, 2026-12-15
+                # incident): recorded entries of THIS profile on the
+                # profile's scoped surfaces, outside this run's install
+                # set, are removed under the same §7 discipline (backup ->
+                # tombstone -> reap after commit; the batch rollback
+                # restores them). No-op for profiles declaring no scope.
+                self._cleanup_orphans(expected_finals, ownership, outcome, removed_journal)
                 # Phase 1 — swaps only; state records stay in memory
                 # until the commit stage below.
                 for step in plan:
@@ -394,7 +442,12 @@ class Engine:
     # -- pipeline steps ------------------------------------------------------
 
     def _preview(
-        self, plan: list[PlanStep], outcome: InstallOutcome, ownership: Ownership | None = None
+        self,
+        plan: list[PlanStep],
+        outcome: InstallOutcome,
+        ownership: Ownership | None = None,
+        *,
+        adopt_root: bool = False,
     ) -> None:
         consumed: dict = {}
         if ownership is not None:
@@ -411,6 +464,28 @@ class Engine:
             patch = self.profile.patch_sources(self.source_root, self.repo_canonical)
             with patch:
                 self.profile.begin_run(ctx, self.targets)
+                # D-MH1 G1 (contract §3): the dry run executes the SAME
+                # root-collision preflight, read-only — a verdict refuses
+                # the dry run too (non-zero exit at the CLI). The render
+                # stays INSIDE the patch context (the translations align
+                # to the source root here, same as a mutating run). With
+                # --adopt-root the would-be adoptions are REPORTED; the
+                # records live only in this in-memory object (a preview
+                # never saves), so the report says what the mutating run
+                # WOULD adopt.
+                finals = self._render_expected_finals(plan, ctx)
+                gate = root_gate.run_preflight(
+                    profile_name=self.profile.name,
+                    targets=self.targets,
+                    target_dirs=self.profile.target_dirs(self.targets),
+                    ownership=ownership,
+                    finals=finals,
+                    adopt_root=adopt_root,
+                )
+                outcome.adopted_root.extend(gate.adopted)
+                # F2-tail: the orphan dry-run report below consumes the
+                # SAME render (keys view) — single render loop.
+                expected_finals = finals.keys()
             consumed = _consumed_in_plan(ctx.state.get("consumed_foreign") or {}, plan)
         # SY-98 tail dry-run discipline: the dry run never prunes — it
         # reports the would-be prune count as a warning, the same loud
@@ -437,10 +512,81 @@ class Engine:
                 )
                 continue
             outcome.installed.append(f"{label} ({step.reason}; via {step.installed_via})")
+        # F2-tail dry-run: report the would-be orphan convergence without
+        # mutating anything (legacy installer dry-run semantics — the
+        # counted-and-reported, nothing-mutated contract).
+        scope_factory = getattr(self.profile, "orphan_cleanup_scope", None)
+        if ownership is not None and scope_factory is not None:
+            scope = scope_factory(self.targets)
+            if scope is not None and scope.dirs:
+                from installer import orphans as orphans_mod
+                from installer.orphans import select_orphans
+
+                sel = select_orphans(
+                    ownership,
+                    profile=self.profile.name,
+                    scope=scope,
+                    expected_keys=expected_finals,
+                    raw_paths=orphans_mod.raw_path_map(self.state_root / "ownership.json"),
+                )
+                outcome.warnings.extend(sel.drift)
+                for rec in sel.phantoms:
+                    outcome.orphans.append(
+                        f"planned stale record prune: {rec.kind}:{rec.id} ({rec.path})"
+                    )
+                for rec in sel.orphans:
+                    outcome.orphans.append(
+                        f"planned orphan removal: {rec.kind}:{rec.id} -> {rec.path}"
+                    )
 
     def _sweep_stages(self, ctx: RunContext) -> None:
         for d in self.profile.target_dirs(self.targets):
             atomic.sweep_dead_stages(d)
+
+    def _render_expected_finals(self, plan: list[PlanStep], ctx: RunContext) -> dict[str, str]:
+        """Resolved final paths this run's plan renders -> planned digests.
+
+        The scratch RunContext keeps ctx.report free of duplicate skip
+        lines — the caller renders again (render is deterministic; the
+        only side effects it has are appends to its own ctx lists).
+
+        D-MH1 G1 (contract §3, Stage 2 «emitted»): the root-collision
+        preflight consumes the planned digests for the payload-equality
+        ordering (a foreign record equal to THIS run's planned bytes is
+        the Г-1 foreign-equal no-op, not a collision). The orphan
+        convergence (F2-tail) shares this renderer: its expected-key set
+        is ``keys()`` of this mapping.
+
+        The F2-tail orphan convergence (fbbae952) shares this render:
+        its expected-key set is ``keys()`` of this mapping — one render
+        loop per run (resolved at the 0.55.0 landing merge, 17.12).
+        """
+        scratch = RunContext(
+            index=ctx.index,
+            source_root=ctx.source_root,
+            repo_canonical=ctx.repo_canonical,
+        )
+        scratch.state = ctx.state  # name_registry etc. (read-only here)
+        finals: dict[str, str] = {}
+        for step in plan:
+            if step.is_plugin:
+                renders = self.profile.render_plugin(step, self.targets, scratch)
+            else:
+                comp = ctx.index.component(*step.comp_key)
+                if comp is None:
+                    raise InstallerError(
+                        SPEC_FIELD, f"plan step {step.node} vanished from the index"
+                    )
+                if comp.kind == "rule":
+                    continue  # not deployed as files; rides the AGENTS.md block
+                renders = self.profile.render_component(step, self.targets, scratch)
+            for deployment in renders:
+                if deployment.is_dir:
+                    digest = tree_digest(deployment.files)
+                else:
+                    digest = file_digest(next(iter(deployment.files.values())))
+                finals[resolve_key(deployment.final)] = digest
+        return finals
 
     def _prune_retired_surfaces(self, ownership: Ownership, outcome: InstallOutcome) -> None:
         """SY-98 tail: converge the current profile's retired-surface
@@ -468,6 +614,73 @@ class Engine:
                 f"{rec.kind}:{rec.id} -> {rec.path} (surface {rec.surface}; "
                 "record only — file untouched)"
             )
+    # -- orphan convergence (F2-tail) ----------------------------------------
+
+    def _cleanup_orphans(
+        self,
+        expected_finals: set[str],
+        ownership: Ownership,
+        outcome: InstallOutcome,
+        removed_journal: list[tuple[PlannedRemoval, Path | None]],
+    ) -> None:
+        """Phase 0.5 — orphan convergence (F2-tail; installer/orphans.py).
+
+        Scoped by the profile's optional orphan_cleanup_scope(); profiles
+        without the method (copilot, pi) converge nothing — behavior
+        unchanged. Orphan removals reuse the §7 PlannedRemoval mechanics
+        (bytes survive in .gcw-backup until the commit point; the batch
+        rollback restores them via _restore_removals)."""
+        from installer import orphans as orphans_mod
+        from installer.orphans import select_orphans
+
+        scope_factory = getattr(self.profile, "orphan_cleanup_scope", None)
+        if scope_factory is None:
+            return
+        scope = scope_factory(self.targets)
+        if scope is None or not scope.dirs:
+            return
+        sel = select_orphans(
+            ownership,
+            profile=self.profile.name,
+            scope=scope,
+            expected_keys=expected_finals,
+            raw_paths=orphans_mod.raw_path_map(self.state_root / "ownership.json"),
+        )
+        outcome.warnings.extend(sel.drift)
+        for rec in sel.phantoms:
+            ownership.drop(rec.path)  # tombstoned; the commit-stage save persists it
+            outcome.orphans.append(f"stale record pruned: {rec.kind}:{rec.id} ({rec.path})")
+        for rec in sel.orphans:
+            final = Path(rec.path)
+            target_dir = self._scope_dir_of(final, scope)
+            removal = PlannedRemoval(
+                final=final,
+                target_dir=target_dir,
+                is_dir=final.is_dir() and not final.is_symlink(),
+                label=f"{rec.kind}-{rec.id}",
+                kind=rec.kind,
+                comp_id=rec.id,
+            )
+            trusted = atomic.TrustedRoot.resolve(target_dir)
+            atomic.guard_final_path(final)
+            atomic.gate_ancestor_chain(trusted, final)
+            backup = atomic.backup_final(final, target_dir, removal.label)
+            ownership.drop(final)  # tombstoned (merge-safe, P2-6)
+            removed_journal.append((removal, backup))
+            outcome.orphans.append(f"removed orphan: {rec.kind}:{rec.id} -> {final}")
+
+    def _scope_dir_of(self, final: Path, scope: "object") -> Path:
+        """The raw scope dir containing `final` (selection guarantees one;
+        a miss here is a selection/scope divergence — fail closed)."""
+        key = resolve_key(final)
+        for raw_dir, _surface in scope.dirs:  # type: ignore[attr-defined]
+            prefix = resolve_key(raw_dir)
+            if key == prefix or key.startswith(prefix + os.sep):
+                return raw_dir
+        raise InstallerError(
+            "ORPHAN-SCOPE",
+            f"orphan {final} matched no declared cleanup scope dir — refusing",
+        )
 
     def _install_component_step(
         self,

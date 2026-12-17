@@ -19,7 +19,8 @@
 
 GCW умеет разворачивать полный набор ассетов в пользовательский профиль
 **zcode** — один канонический репозиторий теперь кормит и VS Code Copilot
-(`make install-all`), и zcode (`make install-zcode`).
+(`make install-all`), и zcode (`make install-zcode` — через движок
+installer).
 
 ## Что разворачивается
 
@@ -51,21 +52,52 @@ GCW НЕ грузит 5 000+ строк инструкций в каждую с�
 из конкретного списка исключаются; преамбула-адаптер требует от агента
 заявить ограничение, а не импровизировать. Слой памяти возит Vesma
 integration pack (`vesma integration setup`); его инструменты доступны как
-MCP-инструменты `mcp__vesma__*` (сервер настроен в `~/.zcode/cli/config.json`).
+MCP-инструменты `mcp__plugin_vesma_vesma__*` (имена с неймспейсом плагина —
+zcode привязывает MCP-инструменты сессии только как
+`mcp__plugin_<pluginId>_<serverName>__<tool>`).
 
 ## Использование
 
+Канонический путь установки — **движок installer** (resolve → lock →
+install). `make install-zcode` вызывает его в command-форме:
+
 ```bash
 # из корня репо (любой бокс, видящий и репо, и целевой home)
-make install-zcode ZCODE_HOME=/path/to/<home>/.zcode
-make list-zcode     ZCODE_HOME=...
-make verify-zcode   ZCODE_HOME=...     # развернутое vs репо (в конвертированной форме)
-make uninstall-zcode ZCODE_HOME=...
+make install-zcode ZCODE_HOME=/path/to/<home>/.zcode   # движок installer
+make install-zcode ZCODE_HOME=... DRY_RUN=1            # предпросмотр плана — те же гейты, ноль записей
+make install-zcode ZCODE_HOME=... ADOPT=1              # разовое усыновление профиля, ставленного мостом
 ```
 
-`ZCODE_HOME` можно экспортировать или передать как `--zcode-home` в
-`integrations/zcode/install_zcode.py` напрямую (есть `--dry-run`, `--force`).
-Без него цель — `~/.zcode` текущего пользователя.
+`ZCODE_HOME` мапится на `--home` движка; без него цель — `~/.zcode`
+текущего пользователя. Передавайте только в command-форме
+(`ZCODE_HOME=dir make ...` не переживает distrobox-шиму `make` на этой
+машине). `ADOPT=1` (`--adopt-root`) — именованный ключ к fail-closed
+вердикту `UNCLAIMED-ROOT`: профиль, установленный депрекированным мостом
+(ниже), не несёт движковых записей владения, поэтому первая движковая
+установка в него откажет — `ADOPT=1` пере-записывает существующие артефакты
+GCW как записи владения (только записи, файлы не трогаются). `FORCE` —
+флаг только моста и на этом таргете **отклоняется**: движок никогда не
+перезаписывает чужие (не-GCW) файлы, передавать `--force` ему нечем.
+
+### Депрекированный легаси-мост (только очистка)
+
+`integrations/zcode/install_zcode.py` **депрекирован с v0.55.0** и на
+каждом запуске предупреждает на stderr; срок вывода не обещается (решение
+владельца). Три Makefile-таргета остаются на мосту, потому что у движка
+пока нет этих потоков (поток удаления движка приходит с F2 uninstall-scope):
+
+```bash
+make uninstall-zcode ZCODE_HOME=...   # удалить то, что записано в манифесте моста
+make list-zcode     ZCODE_HOME=...    # показать GCW-owned файлы в zcode-профиле
+make verify-zcode   ZCODE_HOME=...    # развернутое vs репо (в конвертированной форме)
+```
+
+Собственные install-команды моста остались только как управляемый
+escape-hatch принудительной перезаписи (`install-all --zcode-home <dir>
+--force`) — движковый таргет `FORCE` отклоняет. Fail-fast на неоднозначный
+HOME (`refuse_ambiguous_home`, installer-home-hardening 2026-11-10) живёт
+в модуле моста: `make install-zcode` без явного `ZCODE_HOME` запускает его
+пре-гвардом перед движком — машина с несколькими профилями не угадывает.
 
 ### Кросс-боксовая раскладка (эта рабочая станция)
 

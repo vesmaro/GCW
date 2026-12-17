@@ -1,7 +1,7 @@
 ---
 applyTo: '**'
-description: Inter-session communication protocol — discovery-first addressing, message envelope, delivery semantics, intra-project staking, spawned-session lifecycle, self-rotation, the cross-project gate and the session cards of inter-session chains for messaging between app sessions of one machine (canon registry CR-057–CR-064, CR-072–CR-073)
-version: 0.2.0
+description: Inter-session communication protocol — discovery-first addressing, message envelope, delivery semantics, intra-project staking, spawned-session lifecycle, self-rotation, the cross-project gate, the session cards of inter-session chains and the session-control call discipline for messaging between app sessions of one machine (canon registry CR-057–CR-064, CR-072–CR-073, CR-083)
+version: 0.3.0
 ---
 
 # Inter-session communication — the cross-session messaging protocol
@@ -10,7 +10,7 @@ version: 0.2.0
 > cross-project teamwork — handing work over, hinting, supplementing via
 > messages between sessions — follows a protocol, not improvisation.
 > Parallel sessions of one project are the norm; cross-project operations
-> sit behind a gate. Canon registry: CR-057–CR-064, CR-072–CR-073 (`canon/registry.md`).
+> sit behind a gate. Canon registry: CR-057–CR-064, CR-072–CR-073, CR-083 (`canon/registry.md`).
 > Always-on for every project.
 
 ## Applies to all agents
@@ -567,6 +567,63 @@ sender's card id as a NOTIFICATION, never the carrier of truth (section
 D). Thresholds ~4 KB and 24 h are starting values — the owner's word
 shifts them.
 
+## P. Session-control call discipline — verbatim targets from fresh listings (CR-083)
+
+Every agent session-control call carries a VERBATIM target from a FRESH
+listing — never a reference reconstructed from memory, notes or an
+earlier turn. The harness matches session-control arguments STRICTLY
+while its schema declares some of them optional, and the refusal error
+is CONFLATED: scope-mismatch and target-not-found render as the same
+string. A reference carried across a compaction or a rotation is
+refused with «Target is outside the trusted scope» — the string blames
+the environment for what is a malformed reference (the two-day
+vesma-line incident, 2026-12-14/16: 40 refusals over 3 days; the live
+spawn experiment proved it — the truncated ref → refusal, the verbatim
+ref from a fresh `ListProjects` → success the same minute).
+
+1. **`CreateSession` — the whole `project` object, verbatim.** The
+   `project` argument goes WHOLE, taken from a fresh `ListProjects`
+   response — including `sourceServerId`, which the schema declares
+   optional but the matcher demands as strict equality
+   (kind + `sourceServerId`); a truncated or hand-rebuilt reference is
+   refused. Never target draft-workspaces (`~/.zcode/workspace/draft-*`)
+   or deleted sessions.
+2. **Operations on existing sessions — the bare `sessionId`** from a
+   fresh `ListSessions` response (`SendToSession`/`ForkSession`/
+   `ReadSession`/`WaitSessions`/`InterruptSession`/`RenameSession`/
+   `SetSessionArchived`/`SetSessionPinned`) — never homemade
+   session-refs.
+3. **After context compaction or session rotation: refresh BOTH
+   listings** (`ListProjects` + `ListSessions`) before any
+   session-control call. At session start, when a handoff references
+   other sessions, treat those references as stale until re-listed
+   (section C addressing applies as usual).
+4. **On «Target is outside the trusted scope»: audit the SHAPE of your
+   own reference first** — truncated project object? stale session id?
+   draft/deleted target? — only then suspect the environment. Section B
+   pins the same string to the foreign-project structural refusal
+   (CR-063): the text alone does not tell the causes apart. Blaming the
+   environment on a malformed reference burns days (proven
+   2026-12-14/16).
+
+Operational annex — three harness behaviors documented by the same wave
+(harness identifiers verbatim; re-verify after harness updates, per the
+section B pinning rule):
+
+1. **An empty first turn of a freshly spawned session** may mean a
+   pending permission dialog (`agent.pendingPermissions` > 0) — by
+   design; the owner approves in the UI. ONE retry after a
+   pause/approval — never a retry storm.
+2. **«task-groups.admit FAIL ZodError»** = broken index rows (an empty
+   `workspace_path`, junk `sess_subagent_*` rows) — the ENTIRE batch
+   admission is dropped. Interim workaround until the index repair: run
+   the turn from the owner's UI.
+3. **gcw-* agent types carrying vesma tools in their tool profile are
+   unspawnable on a namespace mismatch** (`mcp__vesma__` vs
+   `mcp__plugin_vesma_vesma__`). The GCW converter fix is tracked as a
+   SEPARATE task (out of this slice); the operational discipline until
+   it lands: an acceptance spawn-probe after every install.
+
 ## Conflict resolution
 
 - `session-lifecycle` owns the CLOSURE protocol; this file owns DELIVERY
@@ -578,7 +635,7 @@ shifts them.
 - External channels — CR-035 / CR-032 and `sensitive-data`; this file —
   internal app-sessions of one machine only. Cross-projectness inside
   the machine is CR-058; outside — CR-035.
-- Section B facts are pinned to the harness version: when the canon
-  diverges from the harness's real behavior, reality wins, section B is
-  re-verified and the canon updates in the next slice — betting on a
-  stale fact does not repeat.
+- Section B (and the section P operational annex) facts are pinned to
+  the harness version: when the canon diverges from the harness's real
+  behavior, reality wins, the section is re-verified and the canon
+  updates in the next slice — betting on a stale fact does not repeat.

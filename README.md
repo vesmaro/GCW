@@ -10,7 +10,7 @@
 
 **English** | [Русский](README.ru.md)
 
-**Version:** `v0.55.0` (2026-12-16) — the memory-and-gates wave: subagent memory grants (15 key roles carry the five vesma memory tools as a managed fragment, pinned by a loud contract gate), the board shelf renamed `task:queue` → `board:queue` across the canon (read-fallback for older records), the zcode mirror surface (`~/.agents/skills`) retired by removal — the installer deploys exactly one surface, the tool-budget audit and the sync-w3 public-readiness allowlist join `make verify` as hard gates, and the registry views are re-synced with the rename; the full suite runs green.
+**Version:** `v0.56.1` (2026-12-17) — the channel-neutral canon patch (single fix): the 3d-artist body no longer names the zcode-only Blender MCP namespace literally — `mcp__plugin_*` is a dead name in every other channel and a hard build error under the hub's vscode-instance gate; the prose is channel-neutral, the exact tool names ride the per-channel frontmatter `tools:` grants, both canon copies are fixed (root `agents/` + the gcw-design plugin mirror), and the registry views + `gcw.lock` are re-rendered on this tree (healing the gcw.lock staleness the v0.56.0 tag carried).
 
 > **🎯 Reference baseline:** `v0.19.0` (2026-08-12) is the project's designated
 > **reference / rollback baseline**. If a future release breaks, roll back to
@@ -107,17 +107,24 @@ After `make install-all`:
 ### zcode integration
 
 The same repository deploys into a zcode profile (skills, `gcw-*` subagents,
-slash commands, instruction canon + an always-on core in `AGENTS.md`):
+slash commands, instruction canon + an always-on core in `AGENTS.md`).
+Installs run the installer engine (`python3 -m installer`); a profile
+installed by the old bridge adopts once with `ADOPT=1`:
 
 ```bash
-make install-zcode ZCODE_HOME=/path/to/<home>/.zcode   # then restart the zcode session
-make verify-zcode  ZCODE_HOME=/path/to/<home>/.zcode
+make install-zcode ZCODE_HOME=/path/to/<home>/.zcode   # installer engine; then restart the zcode session
+make verify-zcode  ZCODE_HOME=/path/to/<home>/.zcode   # deprecated legacy bridge (cleanup-only)
 ```
 
 > The `~/.agents/skills` mirror surface is retired (2026-12-16,
-> per-channel isolation): the installer no longer writes there; leftover
+> per-channel isolation): no installer writes there; leftover
 > skills recorded in past manifests are cleaned up by the next install
 > run or `uninstall-zcode`.
+>
+> The legacy bridge (`integrations/zcode/install_zcode.py`) is deprecated
+> since v0.55.0 — it keeps `uninstall-zcode` / `list-zcode` /
+> `verify-zcode` (the engine does not have those flows yet) and warns on
+> stderr on every run; no removal date is promised.
 
 Details: [docs/en/zcode_integration.md](docs/en/zcode_integration.md).
 

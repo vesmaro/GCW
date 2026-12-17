@@ -549,19 +549,29 @@ COPILOT_TO_ZCODE_TOOLS: dict[str, tuple[str, ...]] = {
 }
 
 # MCP single-tool grants (ADR-0006 §3 grammar, generalized 2026-10-06 for
-# the design-department wave — ADR 0028):
-#   `vesma/<tool>` singles   → concrete `mcp__vesma__<tool>` tools (memory/
-#                              project-graph servers).
-#   `blender/<tool>` singles → concrete `mcp__blender__<tool>` tools (the
+# the design-department wave — ADR 0028; namespace fix 2026-12-16, card
+# gcw-converter-namespace-fix):
+#   `vesma/<tool>` singles   → `mcp__plugin_vesma_vesma__<tool>` (vesma
+#                              harness pack: memory + project-graph servers).
+#   `blender/<tool>` singles → `mcp__plugin_blender_blender__<tool>` (the
 #                              Blender MCP bridge for the 3D squad).
+# zcode binds MCP session tools ONLY under the plugin namespace
+# `mcp__plugin_<pluginId>_<serverName>__<tool>` — bare `mcp__<server>__`
+# names exist solely for servers hand-registered in config.json (none
+# today), and a plugin-context zcode resolves only plugin-namespaced
+# names (hub defect class 2). The `<pluginId>_<serverName>` pairs here
+# MUST mirror MCP_CARRIER_REGISTRY in installer/zcode_plugin_build.py
+# (the pinned fact-base; import kept one-way: build → translations).
+# tests/test_install_zcode.py pins this table to the registry, so a
+# carrier change fails CI here before it can mis-namespace a deploy.
 # Wildcards (`vesma/*`, `blender/*`) are NOT matched — never concretize a
 # wildcard; it stays adapter-note-covered (see the adapter preamble text
 # below). Concrete singles are listed in tool-profiles.yaml even where a
 # wildcard would cover them, so removing a grant is a loud edit rather
 # than a silent revocation.
 _MCP_SINGLE_PREFIXES: dict[str, str] = {
-    "vesma/": "mcp__vesma__",
-    "blender/": "mcp__blender__",
+    "vesma/": "mcp__plugin_vesma_vesma__",
+    "blender/": "mcp__plugin_blender_blender__",
 }
 
 
@@ -742,8 +752,9 @@ def translate_agent_body(body: str, *, slug: str, profile: str | None,
         "> deployed for zcode by GCW `install_zcode.py`. Read Copilot tool names as:",
         "> `read`→Read/Grep/Glob · `execute`→Bash · `edit`→Edit/Write · `web`→WebFetch/WebSearch ·",
         "> `agent`/`runSubagent`→the Agent tool (arg `subagent_type`) · `todos`→TodoWrite ·",
-        "> `vesma/<tool>` singles→`mcp__vesma__<tool>` MCP tools (concrete grants appear in",
-        "> the tools list below; MCP `<server>/*` wildcards — vesma/... , blender/... — stay",
+        "> `vesma/<tool>` singles→`mcp__plugin_vesma_vesma__<tool>`, `blender/<tool>`",
+        "> singles→`mcp__plugin_blender_blender__<tool>` (concrete grants appear in the",
+        "> tools list below; MCP `<server>/*` wildcards — vesma/... , blender/... — stay",
         "> adapter-note-covered) ·",
         "> `browser`/`vscode`/db tools→not available,",
         "> state the limitation instead of improvising. `@GCW: X` means: delegate to the",
@@ -922,10 +933,12 @@ GCW no longer carries the memory-layer canon.
   (The 18 memory skills ship from the Vesma harness pack — see Memory gates above.)
 - In GCW-authored contracts, read Copilot tool names as: `read`→Read/Grep/Glob,
   `execute`→Bash, `edit`→Edit/Write, `web`→WebFetch/WebSearch,
-  `agent`/`runSubagent`→Agent tool, `todos`→TodoWrite, `vesma/*`→`mcp__vesma__*`,
-  `blender/<tool>` singles→`mcp__blender__<tool>`.
+  `agent`/`runSubagent`→Agent tool, `todos`→TodoWrite, `vesma/*`→`mcp__plugin_vesma_vesma__*`,
+  `blender/<tool>` singles→`mcp__plugin_blender_blender__<tool>`.
 - `@GCW: X` / `agentName="GCW: X"` mean: delegate to subagent `gcw-x`.
 - GCW slash commands (`/gcw-tasks`, `/gcw-review`, ...) are installed as zcode commands.
+- Session-control calls use verbatim targets from fresh `ListProjects`/`ListSessions`
+  listings — a memory-carried ref = refusal «Target is outside the trusted scope» (CR-083; `inter-session-communication`, section P).
 
 ## Instruction canon index — read on demand
 
@@ -955,9 +968,10 @@ def canon_digest() -> str:
 
     Strict parsing (archcom 2026-10-30 blocking conditions 1 and 4):
 
-    - ``**Status:**`` must equal ``active`` on its own line (no prefix or
-      suffix slop); ``**Always-on:** true`` is detected wherever the field
-      sits inside the record body.
+    - ``**Status:**`` must start with the standalone word ``active`` — bare
+      ``active`` or ``active — <provenance suffix>`` both count; slop like
+      ``active-ish`` or ``activation`` does not. ``**Always-on:** true`` is
+      detected wherever the field sits inside the record body.
     - A record that is active+always-on MUST carry non-empty ``Rule``,
       ``Status`` and ``Distillation`` fields, and its Distillation must be
       at most ``CANON_DISTILLATION_MAX`` characters. A broken record is an
@@ -982,7 +996,7 @@ def canon_digest() -> str:
             if fm and fm.group(1) not in fields:
                 fields[fm.group(1)] = fm.group(2).strip()
         is_active = any(
-            re.fullmatch(r"- \*\*Status:\*\*\s*active", ln) for ln in body_lines
+            re.match(r"- \*\*Status:\*\*\s*active(?:\s|$)", ln) for ln in body_lines
         )
         is_always = any(
             re.fullmatch(r"- \*\*Always-on:\*\*\s*true", ln) for ln in body_lines

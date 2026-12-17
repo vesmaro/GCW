@@ -2,6 +2,8 @@
 import importlib.util
 import json
 import os
+import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -9,6 +11,11 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 INSTALLER = REPO_ROOT / "integrations" / "zcode" / "install_zcode.py"
+
+sys.path.insert(0, str(REPO_ROOT))
+
+from installer import translations as zc_engine  # noqa: E402
+from installer.zcode_plugin_build import MCP_CARRIER_REGISTRY  # noqa: E402
 
 # Synthetic machine home for pure-function path-shape tests, assembled via
 # os.sep join so no /home/<user> literal lives in this source (public-
@@ -318,11 +325,13 @@ def test_install_all_handoff_skill_with_file_present_is_not_deleted(izc, tmp_pat
 # ---------------------------------------------------------------------------
 
 def test_translate_profile_tool_mcp_singles_and_wildcards(izc):
-    """Singles materialize to concrete mcp__<server>__<tool>; wildcards are
-    never concretized (adapter-note-covered)."""
-    assert izc._translate_profile_tool("blender/look") == ("mcp__blender__look",)
+    """Singles materialize to concrete plugin-namespaced MCP tools; wildcards
+    are never concretized (adapter-note-covered)."""
+    assert izc._translate_profile_tool("blender/look") == (
+        "mcp__plugin_blender_blender__look",
+    )
     assert izc._translate_profile_tool("vesma/vesma_search_graph") == (
-        "mcp__vesma__vesma_search_graph",
+        "mcp__plugin_vesma_vesma__vesma_search_graph",
     )
     assert izc._translate_profile_tool("vesma/*") == ()
     assert izc._translate_profile_tool("blender/*") == ()
@@ -335,12 +344,64 @@ def test_resolve_profile_tools_mixed_list_no_dupes_stable_order(izc):
         None,
         ["read", "blender/look", "vesma/*", "blender/get_addon_status"],
     )
-    assert tools == ["Read", "mcp__blender__look", "mcp__blender__get_addon_status"]
+    assert tools == [
+        "Read",
+        "mcp__plugin_blender_blender__look",
+        "mcp__plugin_blender_blender__get_addon_status",
+    ]
     # stable across calls
     assert tools == izc.resolve_profile_tools(
         None,
         ["read", "blender/look", "vesma/*", "blender/get_addon_status"],
     )
+
+
+def test_convert_agent_emits_plugin_namespaced_mcp_tools(izc, tmp_path, monkeypatch):
+    """Regression (card gcw-converter-namespace-fix): a converted agent's
+    tools: frontmatter must carry plugin-namespaced MCP names — zcode binds
+    MCP session tools ONLY as mcp__plugin_<pluginId>_<serverName>__<tool>,
+    so bare mcp__vesma__* names failed subagent spawn validation."""
+    agent_src = tmp_path / "agents" / "vesma-tooled.agent.md"
+    agent_src.parent.mkdir(parents=True)
+    agent_src.write_text(
+        "---\nname: Vesma Tooled\ndescription: fixture with MCP single grants\n"
+        "tools:\n"
+        "  - read\n"
+        "  - vesma/vesma_search_graph\n"
+        "  - vesma/vesma_recall_context\n"
+        "  - blender/look\n"
+        "---\nbody\n",
+        encoding="utf-8",
+    )
+    # convert_agent records provenance via src.relative_to(REPO_ROOT).
+    monkeypatch.setattr(izc, "REPO_ROOT", tmp_path)
+    instr = tmp_path / "instr"
+    instr.mkdir()
+
+    _, converted = izc.convert_agent(agent_src, instr, {})
+
+    fm = converted.split("---", 2)[1]
+    tools_line = re.search(r"^tools: \[(.*)\]$", fm, re.MULTILINE)
+    assert tools_line, converted[:400]
+    names = [t.strip() for t in tools_line.group(1).split(",")]
+    assert "mcp__plugin_vesma_vesma__vesma_search_graph" in names
+    assert "mcp__plugin_vesma_vesma__vesma_recall_context" in names
+    assert "mcp__plugin_blender_blender__look" in names
+    # hub defect class 2: no bare mcp__<server>__ name anywhere in the output
+    assert not re.search(r"mcp__(?!plugin_)[A-Za-z0-9_-]+__", converted)
+
+
+def test_mcp_single_prefixes_pinned_to_carrier_registry(izc):
+    """Both bridge tables (standalone installer + engine port) must derive
+    from the pinned MCP-carrier registry — one general rule per plugin, so
+    a new or renamed carrier cannot silently re-introduce bare names."""
+    assert izc._MCP_SINGLE_PREFIXES == zc_engine._MCP_SINGLE_PREFIXES
+    for prefix, surface in zc_engine._MCP_SINGLE_PREFIXES.items():
+        assert surface.startswith("mcp__plugin_"), surface
+        pair = surface[len("mcp__plugin_"):-2]  # strip the trailing "__"
+        entry = MCP_CARRIER_REGISTRY[pair]
+        assert entry["plugin"] + "_" + entry["server"] == pair
+        assert prefix == entry["server"] + "/"
 
 
 # ---------------------------------------------------------------------------

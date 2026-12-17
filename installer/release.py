@@ -502,6 +502,7 @@ def install_from_release(
     transport: ReleaseTransport | None = None,
     with_related: bool = False,
     dry_run: bool = False,
+    adopt_root: bool = False,
 ) -> ReleaseInstall:
     """The whole §4 contour for one seed (used by the CLI install mode).
 
@@ -545,6 +546,7 @@ def install_from_release(
             repo_sha=prepared.manifest.repo_commit,  # Ф3: the manifest's provenance
             release_tag=tag,
             dry_run=dry_run,
+            adopt_root=adopt_root,  # D-MH1 G1: the same named unlock
         )
         return ReleaseInstall(
             result=result,

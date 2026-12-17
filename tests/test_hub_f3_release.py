@@ -801,11 +801,18 @@ class TestRollbackFromRelease:
         assert (new_lock.channel, new_lock.release) == ("release", TAG_V1)
         assert new_lock.previous_lock_digest == v2_lock_digest, "rollback must be rollbackable"
 
-        # byte-identity vs a FRESH install of the same release epoch
+        # byte-identity vs a FRESH install of the same release epoch —
+        # into the SAME (already deployed) home with a fresh state root:
+        # the G1 root-collision gate reads that shape as UNCLAIMED-ROOT
+        # (D-MH1: GCW artifacts + zero records), and the named
+        # --adopt-root unlock is the documented re-claim (records only);
+        # the deploys then no-churn-refresh the adopted records, so the
+        # state comparison stays exact.
         fresh_state = tmp_path / "fresh-state"
         fresh_engine = support.make_engine("zcode", tmp_path / "fresh-src", fresh_state)
         install_from_release(
-            fresh_engine, Seed.all(), tag=TAG_V1, transport=LocalDirTransport(obj_v1)
+            fresh_engine, Seed.all(), tag=TAG_V1, transport=LocalDirTransport(obj_v1),
+            adopt_root=True,
         )
         assert normalized_state(fresh_state, "zcode") == normalized_state(state, "zcode")
 
@@ -841,8 +848,11 @@ class TestRollbackFromRelease:
         assert rb.from_git, "digest-verified git interim serves the fallback"
         fresh_state = tmp_path / "fresh-state"
         fresh_engine = support.make_engine("zcode", tmp_path / "fresh-src", fresh_state)
+        # same home, fresh state root: the G1 gate's UNCLAIMED-ROOT shape —
+        # the named --adopt-root unlock re-claims before the deploys (D-MH1)
         install_from_release(
-            fresh_engine, Seed.all(), tag=TAG_V1, transport=LocalDirTransport(obj_v1)
+            fresh_engine, Seed.all(), tag=TAG_V1, transport=LocalDirTransport(obj_v1),
+            adopt_root=True,
         )
         assert normalized_state(fresh_state, "zcode") == normalized_state(state, "zcode")
 

@@ -30,6 +30,12 @@ DIGEST_MISMATCH = "DIGEST-MISMATCH"  # fetch / restore digest arbitration (R-03)
 TARGET_SYMLINK = "TARGET-SYMLINK"  # §4.1 step 3: symlink at the final path (CWE-367)
 ANCESTOR_SYMLINK = "ANCESTOR-SYMLINK"  # §4.1 step 3 gate: symlink in the ancestor chain (F-04)
 OWNERSHIP_CONFLICT = "OWNERSHIP-CONFLICT"  # Г-1: foreign record + unequal bytes (incident #100)
+# D-MH1 G1 root-collision gate (archcom contract 2026-12-16, Phase 1): the
+# root-level preflight refusals, deliberately adjacent to OWNERSHIP-CONFLICT
+# (Г-1 is the per-path deep backstop, G1 is the fail-closed root preflight —
+# both stay machine-distinguishable).
+ROOT_COLLISION = "ROOT-COLLISION"  # G1: write-set of this profile hits another profile's root
+UNCLAIMED_ROOT = "UNCLAIMED-ROOT"  # G1 ladder (б')/(г): GCW artifacts without records, or foreign non-native content
 LOCK_HELD = "LOCK-HELD"  # §4.3: second writer on a busy profile
 RELEASE_CHANNEL = "RELEASE-CHANNEL"  # release-channel gate refusal (Ф3 wiring)
 # Ф3 (2026-11): the release contour codes (schemas/digest-manifest-v1.md §4).
@@ -94,6 +100,19 @@ G1_RESOLUTION_HINT = (
     "(e.g. pi owns it after a zcode uninstall) — uninstall pi (or its "
     "component) to reclaim the name, or align the bytes so the run "
     "degrades to the foreign-equal no-op skip"
+)
+# D-MH1 G1 message format (design doc §6): the refusal names profile, root
+# and the conflicting evidence, then exactly one instruction line.
+G1_ROOT_HINT = (
+    "resolution: point this profile's override (<PROFILE>_... env or --home) "
+    "at its own isolated root, or resolve the foreign ownership by the I5 "
+    "procedure (records prune / named maintenance) — never write over "
+    "another profile's root"
+)
+G1_UNCLAIMED_HINT = (
+    "resolution: re-claim explicitly with install --adopt-root (records "
+    "only — files are never touched; I5), or fix the override if the "
+    "content belongs to another harness or channel"
 )
 # ── [ORG-v2] install rules (S4, ADR 0040 / archcom contract §3.2) ───────────
 # R3: uninstalling a structurally depended-upon plugin while dependents

@@ -219,6 +219,32 @@ class ZcodeProfile:
             )
         ]
 
+    def orphan_cleanup_scope(self, targets: ZcodeTargets):
+        """F2-tail scope (installer/orphans.py; 2026-12-15 incident).
+
+        ONLY the zcode-domain flat dirs are converged. Explicitly OUT of
+        scope (owner directive 2026-12-15):
+        - the mirror surface (~/.agents/skills, К-6): the ~/.agents tree
+          belongs to the Pi channel — the zcode channel never converges it;
+        - AGENTS.md (the marker surface is not a flat dir);
+        - anything without a zcode-profile ownership record (vesma-setup
+          flats, hand-placed skills) — the record filter guarantees it.
+
+        HANDOFF_SKILLS are exempt from removal while present (legacy
+        remove_orphans doctrine: the canon moved to the Vesma pack, the
+        file has not "left the set")."""
+        from installer.orphans import OrphanScope
+
+        return OrphanScope(
+            dirs=(
+                (targets.skills_dir, SURFACE_ZCODE),
+                (targets.agents_dir, SURFACE_ZCODE),
+                (targets.instructions_dir, SURFACE_ZCODE),
+                (targets.commands_dir, SURFACE_ZCODE),
+            ),
+            exempt=frozenset(zc.HANDOFF_SKILLS),
+        )
+
 
 def _skill_files_with_rewrite(comp, instr_dir: Path) -> dict[str, bytes]:
     """SKILL.md gets the instruction-path rewrite (install_zcode.py:1119-1125);

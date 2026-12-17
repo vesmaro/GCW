@@ -22,9 +22,13 @@ Invariants — each one is enforced, and a refusal writes nothing:
     and a temporary object store: the working tree, the real index and the
     real object store are untouched until every gate has passed;
   * gates: (a) strict blocklist scan, (b) structure, (c) self-sufficiency
-    (``make verify`` + pytest in a clone of the snapshot), (d) link
-    integrity;
-  * push is fast-forward only; ``--rerender`` opts into --force-with-lease.
+    (``make verify`` + pytest in a sandboxed clone of the snapshot: its own
+    HOME and its own test virtualenv — nothing the clone runs can reach the
+    operator's real home or depend on the host's installed packages), (d)
+    link integrity;
+  * push is fast-forward only; ``--rerender`` opts into --force-with-lease;
+    the push URL can carry a token read from the ``GCW_PUBLIC_PUSH_TOKEN_FILE``
+    file (docs/en/public-mirror.md), otherwise the credential helper applies.
 
 Exit codes: 0 OK / 2 refused (gate, manifest, fast-forward, usage) / 1 bug.
 Full page: docs/en/public-mirror.md.
@@ -56,6 +60,14 @@ MAX_FILE_BYTES = 5 * 1024 * 1024
 GATE_SCRIPT = Path(__file__).resolve().parent / "public_readiness_gate.py"
 LIST_CAP = 200
 SELFTEST_TIMEOUT_S = 60 * 30
+PROVISION_TIMEOUT_S = 60 * 15
+# Set this to a readable file holding the GitHub token (one line) and the
+# push injects it as `x-access-token:<token>@` into the remote's HTTPS URL;
+# unset, the push goes through git's credential helper exactly as before.
+PUSH_TOKEN_FILE_VAR = "GCW_PUBLIC_PUSH_TOKEN_FILE"
+# The dev triple the self-sufficiency gate installs into its sandbox virtualenv
+# when the snapshot does not carry a requirements-dev.txt of its own.
+SELFTEST_DEV_DEPS = ("pytest>=7.0", "jsonschema>=4.0", "pyyaml>=6.0")
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
 EXIT_OK = 0
 EXIT_REFUSED = 2
@@ -89,6 +101,45 @@ def child_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     env = {key: value for key, value in os.environ.items() if key not in drop}
     if extra:
         env.update(extra)
+    return env
+
+
+# Everything in the child environment that would let a process resolve the
+# operator's real home (or leak state into the run through it). The gate
+# redirects each of them into its own sandbox directory.
+_HOME_RESOLVING_VARS = {
+    "XDG_CONFIG_HOME": "config",
+    "XDG_CACHE_HOME": "cache",
+    "XDG_DATA_HOME": "data",
+    "XDG_STATE_HOME": "state",
+    "XDG_RUNTIME_DIR": "runtime",
+}
+# Python interpreter state inherited from the outer run: the sandbox venv is
+# meant to be exactly what it installs itself, nothing the host happens to
+# carry — and a leaked PYTHONPATH/VIRTUAL_ENV would blur that boundary.
+_PYTHON_INHERIT_VARS = ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE")
+
+
+def sandbox_env(home: Path, venv_bin: Path | None = None) -> dict[str, str]:
+    """The environment of the self-sufficiency gate's child runs: HOME (and
+    every XDG path and TMPDIR with it) inside the gate's sandbox directory,
+    so that no test of the snapshot clone can write into the operator's real
+    home — structurally, not by discipline. The rest of the environment
+    (PATH etc.) is passed through; with ``venv_bin`` the sandbox virtualenv
+    goes first on PATH and poses as VIRTUAL_ENV."""
+    for directory in (home, home / "tmp", *(home / sub for sub in _HOME_RESOLVING_VARS.values())):
+        directory.mkdir(parents=True, exist_ok=True)
+    env = child_env()
+    env["HOME"] = str(home)
+    env["TMPDIR"] = str(home / "tmp")
+    for var, sub in _HOME_RESOLVING_VARS.items():
+        env[var] = str(home / sub)
+    for var in _PYTHON_INHERIT_VARS:
+        env.pop(var, None)
+    env.pop("VIRTUAL_ENV", None)
+    if venv_bin is not None:
+        env["VIRTUAL_ENV"] = str(venv_bin.parent)
+        env["PATH"] = os.pathsep.join([str(venv_bin), env.get("PATH", "")])
     return env
 
 
@@ -525,11 +576,12 @@ def gate_structure(findings: list[str], stats: dict) -> Gate:
     return gate
 
 
-def _run_logged(cmd: list[str], cwd: Path, log: Path, timeout: int) -> int:
+def _run_logged(cmd: list[str], cwd: Path, log: Path, timeout: int,
+                env: dict[str, str] | None = None) -> int:
     """Exit code of cmd, or -1 on timeout (the whole process group is killed)."""
     with open(log, "wb") as handle:
-        proc = subprocess.Popen(cmd, cwd=str(cwd), env=child_env(), stdout=handle,
-                                stderr=subprocess.STDOUT, start_new_session=True)
+        proc = subprocess.Popen(cmd, cwd=str(cwd), env=env if env is not None else child_env(),
+                                stdout=handle, stderr=subprocess.STDOUT, start_new_session=True)
         try:
             return proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -538,10 +590,72 @@ def _run_logged(cmd: list[str], cwd: Path, log: Path, timeout: int) -> int:
             return -1
 
 
+def _provision_test_venv(gate: Gate, sandbox: Path, venv_dir: Path) -> Path | None:
+    """A virtualenv for the self-sufficiency run, installed inside the gate's
+    own sandbox from the snapshot's requirements-dev.txt (or the pinned dev
+    triple in snapshots that do not carry one). The gate must not depend on
+    what happens to be importable on the host PATH — that dependence is what
+    once made the gate look green on one box and unsatisfiable on another
+    (MIRROR-GC1). A provisioning failure refuses the gate with the fix: an
+    honest red instead of a machine-dependent half-pass."""
+    venv_dir.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        proc = subprocess.run([sys.executable, "-m", "venv", str(venv_dir)],
+                              capture_output=True, text=True, env=child_env(),
+                              timeout=PROVISION_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        gate.fail(f"creating the sandbox virtualenv timed out after "
+                  f"{PROVISION_TIMEOUT_S // 60} min — the machine is not able to "
+                  "provision the gate's own test environment; run the mirror sync "
+                  "from a machine that can.")
+        return None
+    if proc.returncode != 0:
+        gate.fail("cannot create the sandbox virtualenv "
+                  f"({sys.executable} -m venv, exit {proc.returncode}) — the "
+                  "self-sufficiency gate provisions its own test environment and "
+                  "must not fall back to the host's packages. Most often this is "
+                  "the ensurepip/venv module missing from the system python "
+                  "(install the distribution's venv package, e.g. "
+                  "python3-venv).\n" + "\n".join(proc.stderr.strip().splitlines()[-5:]))
+        return None
+    venv_python = venv_dir / "bin" / "python"
+    requirements = sandbox / "requirements-dev.txt"
+    if requirements.is_file():
+        spec = ["-r", "requirements-dev.txt"]
+        source = "the snapshot's requirements-dev.txt"
+    else:
+        spec = list(SELFTEST_DEV_DEPS)
+        source = "the pinned dev triple (pytest, jsonschema, pyyaml)"
+    try:
+        proc = subprocess.run([str(venv_python), "-m", "pip", "install", "--quiet", *spec],
+                              capture_output=True, text=True, env=child_env(),
+                              cwd=str(sandbox), timeout=PROVISION_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        gate.fail(f"installing {source} into the sandbox virtualenv timed out after "
+                  f"{PROVISION_TIMEOUT_S // 60} min — a box that cannot provision the "
+                  "dev dependencies must see this honest refusal, not a partial pass; "
+                  "run the mirror sync from a machine that can install them.")
+        return None
+    if proc.returncode != 0:
+        gate.fail(f"cannot install {source} into the sandbox virtualenv (pip exit "
+                  f"{proc.returncode}) — the gate must not fall back to the host's "
+                  "packages, and a box without pip network access cannot run the "
+                  "self-sufficiency gate; run the mirror sync from a machine that "
+                  "can install these dev dependencies.\n"
+                  + "\n".join(proc.stderr.strip().splitlines()[-5:]))
+        return None
+    return venv_python
+
+
 def gate_selftest(repo: Repo, snapshot: Snapshot) -> Gate:
     """(c) Clone the snapshot the way a public user would and run the
-    repository's own checks there: ``make verify`` and the full pytest suite."""
-    gate = Gate("c", "self-sufficiency (make verify + pytest in a clone of the snapshot)")
+    repository's own checks there: ``make verify`` and the full pytest suite.
+    Both run inside the sandbox — HOME, the XDG paths and TMPDIR point into
+    the sandbox directory and the test packages come from the sandbox's own
+    virtualenv — so a run can neither write into the operator's real home nor
+    pass because of whatever the host happens to have installed (MIRROR-GC1)."""
+    gate = Gate("c", "self-sufficiency (make verify + pytest in a sandboxed clone of "
+                     "the snapshot: sandboxed HOME, own test venv)")
     make = shutil.which("make")
     if make is None:
         gate.fail("`make` is not on PATH — the self-sufficiency gate cannot run")
@@ -560,15 +674,19 @@ def gate_selftest(repo: Repo, snapshot: Snapshot) -> Gate:
         gate.fail(f"the sandbox clone does not match the snapshot (HEAD {head[:12]}, "
                   f"{'clean' if not dirty else 'dirty'} status)")
         return gate
+    venv_python = _provision_test_venv(gate, sandbox, snapshot.workdir / "venv")
+    if venv_python is None:
+        return gate
+    env = sandbox_env(snapshot.workdir / "home", venv_python.parent)
     logs = snapshot.workdir / "logs"
     logs.mkdir()
     steps = (
-        ("make verify", [make, "verify", f"PY={sys.executable}"], logs / "make-verify.log"),
-        ("pytest", [sys.executable, "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"],
+        ("make verify", [make, "verify", f"PY={venv_python}"], logs / "make-verify.log"),
+        ("pytest", [str(venv_python), "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"],
          logs / "pytest.log"),
     )
     for name, cmd, log in steps:
-        code = _run_logged(cmd, sandbox, log, SELFTEST_TIMEOUT_S)
+        code = _run_logged(cmd, sandbox, log, SELFTEST_TIMEOUT_S, env=env)
         if code == 0:
             tail = [line for line in log.read_text("utf-8", "replace").splitlines()[-3:] if line.strip()]
             gate.lines.append(f"{name}: green ({tail[-1] if tail else 'no output'})")
@@ -848,15 +966,48 @@ def _remote_tags(repo: Repo) -> dict[str, str]:
     return tags
 
 
+def _push_url(repo: Repo) -> str | None:
+    """The authenticated push URL when ``GCW_PUBLIC_PUSH_TOKEN_FILE`` points
+    at a readable file: the token is read fresh from the file and injected as
+    the GitHub application username (``x-access-token``) into the HTTPS URL
+    of the ``public`` remote. Unset — None: the push goes through git's
+    credential helper exactly as before. The token never reaches a printed
+    line or a kept log: git output is captured, and every operator-facing
+    message goes through mask_url, which hides the whole userinfo part of a
+    URL."""
+    path = os.environ.get(PUSH_TOKEN_FILE_VAR)
+    if not path:
+        return None
+    try:
+        token = Path(path).read_text(encoding="utf-8").strip()
+    except OSError as exc:
+        raise Refused(f"{PUSH_TOKEN_FILE_VAR}={path}: cannot read the token file "
+                      f"({exc.strerror or 'unreadable'}). Fix the path, or unset the "
+                      "variable to push through the credential helper.")
+    if not token:
+        raise Refused(f"{PUSH_TOKEN_FILE_VAR}={path}: the token file is empty.")
+    url = repo.git("remote", "get-url", PUBLIC_REMOTE).stdout.decode("utf-8", "replace").strip()
+    scheme = re.match(r"^https?://", url)
+    if not scheme:
+        raise Refused(f"{PUSH_TOKEN_FILE_VAR} is set, but the token can only be injected "
+                      f"into an HTTPS URL — remote '{PUBLIC_REMOTE}' is {mask_url(url)}. "
+                      f"Switch it: git remote set-url {PUBLIC_REMOTE} "
+                      "https://github.com/<owner>/<repo>.git")
+    return f"{url[:scheme.end()]}x-access-token:{token}@{url[scheme.end():]}"
+
+
 def push(repo: Repo, tip: str, rerender: bool) -> None:
     """Publish the branch (fast-forward only, unless --rerender) and every
     local public tag the remote does not have yet. A tag that exists on the
-    remote is never moved."""
+    remote is never moved. Authentication: the credential helper, or — when
+    ``GCW_PUBLIC_PUSH_TOKEN_FILE`` is set — the token read from that file
+    (see _push_url); the target is never printed unmasked."""
+    target = _push_url(repo) or PUBLIC_REMOTE
     remote = check_fast_forward(repo, tip, rerender)
     if remote == tip:
         print(f"{PUBLIC_REMOTE}/main already has this snapshot")
     else:
-        args = ["push", PUBLIC_REMOTE, f"{PUBLIC_BRANCH}:{REMOTE_BRANCH}"]
+        args = ["push", target, f"{PUBLIC_BRANCH}:{REMOTE_BRANCH}"]
         if rerender:
             args.insert(1, f"--force-with-lease={REMOTE_BRANCH}:{remote or ''}")
         repo.git(*args)
@@ -872,7 +1023,7 @@ def push(repo: Repo, tip: str, rerender: bool) -> None:
         if name in remote_tags:
             raise Refused(f"tag {name} already exists on the remote with another object — public "
                           "tags are never moved. The branch is published; the tag is not.")
-        repo.git("push", PUBLIC_REMOTE, f"{refname}:refs/tags/{name}")
+        repo.git("push", target, f"{refname}:refs/tags/{name}")
         print(f"pushed tag {name} -> {PUBLIC_REMOTE} refs/tags/{name}")
 
 

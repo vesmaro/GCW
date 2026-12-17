@@ -45,6 +45,14 @@ DRY_RUN_ARG := $(if $(DRY_RUN),--dry-run,)
 OVERWRITE_ARG := $(if $(OVERWRITE),--overwrite,)
 ZCODE_HOME_ARG := $(if $(ZCODE_HOME),--zcode-home $(ZCODE_HOME),)
 ZCODE_FORCE_ARG := $(if $(FORCE),--force,)
+# Engine-path mappings (L2 legacy-CLI deprecation, 2026-12-17): install-zcode
+# runs the installer engine — ZCODE_HOME maps to the engine's --home, and
+# ADOPT=1 passes --adopt-root for the one-time UNCLAIMED-ROOT adoption of a
+# profile previously installed by the deprecated bridge (records only, files
+# untouched). FORCE stays bridge-only: the engine never overwrites non-GCW-
+# owned files and has no --force flag at all.
+ZCODE_HOME_ENGINE_ARG := $(if $(ZCODE_HOME),--home $(ZCODE_HOME),)
+ZCODE_ADOPT_ARG := $(if $(ADOPT),--adopt-root,)
 PI_AGENTS_ARG := $(if $(PI_AGENTS_DIR),PI_AGENTS_DIR=$(PI_AGENTS_DIR),)
 PI_AGENT_ARG := $(if $(PI_AGENT_DIR),PI_AGENT_DIR=$(PI_AGENT_DIR),)
 export GCW_REPO_CANONICAL
@@ -83,10 +91,10 @@ help:
 	@echo "  make model-manager      - launch interactive GCW model catalog manager"
 	@echo "  make registry           - generate docs/en/registry/{agents,skills,instructions}.md"
 	@echo "Integrations (each lives under integrations/<name>/):"
-	@echo "  make install-zcode ZCODE_HOME=dir [FORCE=1] - deploy GCW into a zcode profile (command form only, see Makefile note)"
-	@echo "  make uninstall-zcode ZCODE_HOME=dir - remove GCW-owned files from zcode"
-	@echo "  make list-zcode [ZCODE_HOME=dir]      - list GCW-owned files in zcode"
-	@echo "  make verify-zcode [ZCODE_HOME=dir]     - check deployed zcode files vs repo"
+	@echo "  make install-zcode ZCODE_HOME=dir [DRY_RUN=1] [ADOPT=1] - deploy GCW into a zcode profile (installer engine; command form only, see Makefile note)"
+	@echo "  make uninstall-zcode ZCODE_HOME=dir - [deprecated bridge] remove GCW-owned files from zcode (cleanup-only)"
+	@echo "  make list-zcode [ZCODE_HOME=dir]      - [deprecated bridge] list GCW-owned files in zcode"
+	@echo "  make verify-zcode [ZCODE_HOME=dir]     - [deprecated bridge] check deployed zcode files vs repo"
 	@echo "  make pi-build                         - regenerate Pi bridge (integrations/pi/agents, skills) from GCW plugins"
 	@echo "  make pi-install PI_AGENTS_DIR=dir [PI_AGENT_DIR=dir] - install GCW agents+skills into Pi + canon core (command form only)"
 	@echo "  make pi-connect-project PROJECT=path  - connect a project to GCW (writes <project>/AGENTS.md bridge)"
@@ -107,7 +115,7 @@ help:
 	@echo "Public mirror (ADR 0037, docs/en/public-mirror.md — the private repository stays private):"
 	@echo "  make public-plan [REF=ref] [FAST=1] - dry run: what would be published + every gate; writes nothing"
 	@echo "  make public-sync [REF=ref] [TAG=vX.Y.Z] - gates + snapshot commit on refs/heads/public/main; never pushes"
-	@echo "  make public-publish [REF=ref] [TAG=vX.Y.Z] - sync + push to the remote, fast-forward only (the one command that leaves the machine)"
+	@echo "  make public-publish [REF=ref] [TAG=vX.Y.Z] - sync + push to the remote, fast-forward only (the one command that leaves the machine); push auth: credential helper, or GCW_PUBLIC_PUSH_TOKEN_FILE=<token-file> (docs/en/public-mirror.md)"
 	@echo "  make public-disable - mirror off: remove the remote and the local public/main branch"
 	@echo "  make public-check - cheap: every top-level entry is classified in public-surface.txt"
 
@@ -157,23 +165,47 @@ install-plugin:
 # has a separate generate step or generated artifacts).
 #
 #   copilot (native/source)  make install-all / uninstall-all / list-installed / verify
-#   zcode                    make install-zcode / uninstall-zcode / list-zcode / verify-zcode
+#   zcode                    install: make install-zcode (engine) / cleanup (deprecated bridge): uninstall-zcode / list-zcode / verify-zcode
 #   pi                       make pi-install / pi-uninstall / pi-list / pi-verify (+ pi-build/link/clean)
 #   hermes                   PROPOSED (ArchCom 2026-07-19), not implemented — make hermes-status
 #   vscode-plugin            make build-vscode-plugin / verify-vscode-plugin (+ vscode-plugin-rules-probe)
 
-# ── zcode integration (integrations/zcode/install_zcode.py) ──────────────────
+# ── zcode integration (installer engine + deprecated bridge) ─────────────────
 # Deploys GCW into a zcode user profile: skills (verbatim), agents
 # (Copilot→zcode translation), instruction canon (reference copies +
-# AGENTS.md managed block), prompts (slash commands). Ownership is tracked in
-# <zcode-home>/gcw/manifest.json; non-GCW files are never overwritten without FORCE=1.
-# installer-home-hardening (2026-11-10): write commands fail fast when $HOME is
-# ambiguous (several distrobox homes carry .zcode profiles) and no explicit
-# ZCODE_HOME was given — pass it in command form only (see the note above).
+# AGENTS.md managed block), prompts (slash commands).
+# L2 legacy-CLI deprecation (2026-12-17; owner word 16.12 «легаси не
+# оставляем»): the canonical install path is the installer ENGINE
+# (`python3 -m installer install --profile zcode all`; byte parity with the
+# bridge is pinned by tests/test_hub_f1_dual_run.py). The deprecated bridge
+# (integrations/zcode/install_zcode.py — warns on stderr on every run) keeps
+# the cleanup-only targets: uninstall/list/verify have no engine equivalents
+# yet (the engine removal flow arrives with the F2 uninstall scope; no
+# removal date is promised — owner decision). The bridge's ownership
+# manifest lives in <zcode-home>/gcw/manifest.json; non-GCW files are never
+# overwritten by the bridge without FORCE=1 — and FORCE is refused on the
+# engine target below (bridge-only flag).
+# A profile installed by the BRIDGE carries no engine ownership records, so
+# the first engine install into it refuses (UNCLAIMED-ROOT, fail-closed
+# D-MH1 G1 gate): re-run once with ADOPT=1 (records only, files untouched).
+# installer-home-hardening (2026-11-10): pass integration vars ONLY in
+# command form — `make install-zcode ZCODE_HOME=dir`. A prefix/export form
+# (`ZCODE_HOME=dir make ...`) never reaches the installer on this machine:
+# the `make` first on PATH is a distrobox_binary shim (~/.local/bin/make)
+# that re-execs /usr/bin/make inside a distrobox container, and prefix
+# environment does not survive the container hop (verified: /usr/bin/make
+# honors `V=x make`, the shim drops it). The ambiguous-HOME fail-fast still
+# lives in the bridge module (refuse_ambiguous_home) — the install-zcode
+# pre-guard keeps it on the engine path until the engine grows its own
+# guard (TEMP glue; replace-condition: engine-side ambiguous-home guard).
 
 install-zcode:
-	python3 integrations/zcode/install_zcode.py install-all $(ZCODE_HOME_ARG) $(DRY_RUN_ARG) $(ZCODE_FORCE_ARG)
+	@test -z "$(FORCE)" || { echo "REFUSED: FORCE=1 is a bridge-only flag — the installer engine never overwrites non-GCW-owned files (no --force exists). For a deliberate overwrite run the deprecated bridge directly: python3 integrations/zcode/install_zcode.py install-all --zcode-home <dir> --force"; exit 2; }
+	@if [ -z "$(ZCODE_HOME)" ] && [ -z "$(DRY_RUN)" ]; then $(PY) -c 'import os, sys; sys.path.insert(0, "integrations/zcode"); from install_zcode import refuse_ambiguous_home, resolve_zcode_home; refuse_ambiguous_home(resolve_zcode_home(None), explicit=bool(os.environ.get("ZCODE_HOME")), writing=True, dry_run=False)'; fi
+	@$(PY) -m installer install --profile zcode all $(ZCODE_HOME_ENGINE_ARG) $(ZCODE_ADOPT_ARG) $(DRY_RUN_ARG)
 
+# Deprecated bridge targets (cleanup-only; the engine cannot uninstall/list
+# deployed profiles yet — see the section note above).
 uninstall-zcode:
 	python3 integrations/zcode/install_zcode.py uninstall-all $(ZCODE_HOME_ARG)
 
@@ -295,11 +327,27 @@ audit-markdown:
 
 # ── Dev dependency check ─────────────────────────────────────────────────────
 # If a required module is missing, auto-install from requirements-dev.txt.
-# Uses --user flag so it works in containers, venvs, and native environments.
+# The bootstrap is venv-safe (MIRROR-GC1): a plain `pip install` first — that
+# is the only form that works inside a virtualenv. `--user` is a FALLBACK for
+# native/container interpreters whose plain install fails (PEP 668
+# externally-managed environments), and is guarded: inside a venv a --user
+# install always hard-fails ("User site-packages are not visible in this
+# virtualenv"), so there it is skipped with a clear message instead. The old
+# unconditional `--user` was exactly what broke `make verify` under any venv.
+define pip_install_deps
+$(PY) -m pip install -r requirements-dev.txt || { \
+	if [ -n "$$VIRTUAL_ENV" ]; then \
+		echo "  plain pip install failed inside the virtualenv $$VIRTUAL_ENV — not retrying with --user (it cannot work inside a venv); fix the venv's pip/network first" >&2; \
+		exit 1; \
+	fi; \
+	echo "  plain pip install failed, interpreter is not a venv — retrying with --user"; \
+	$(PY) -m pip install --user -r requirements-dev.txt; \
+}
+endef
 
 install-deps:
 	@echo "Installing dev dependencies..."
-	$(PIP) install --user -r requirements-dev.txt
+	$(pip_install_deps)
 	@echo "✓ Done"
 
 artifacts-dir:
@@ -309,7 +357,7 @@ verify:
 	@$(PY) -c "import jsonschema" 2>/dev/null || { \
 		echo ""; \
 		echo "⚠  jsonschema not found — installing dev dependencies..."; \
-		$(PIP) install --user -r requirements-dev.txt || exit 1; \
+		$(pip_install_deps) || exit 1; \
 		echo "✓ Dependencies installed"; \
 		echo ""; \
 	}
@@ -387,7 +435,7 @@ test:
 	@$(PY) -c "import pytest" 2>/dev/null || { \
 		echo ""; \
 		echo "⚠  pytest not found — installing dev dependencies..."; \
-		$(PIP) install --user -r requirements-dev.txt || exit 1; \
+		$(pip_install_deps) || exit 1; \
 		echo "✓ Dependencies installed"; \
 		echo ""; \
 	}
@@ -502,6 +550,9 @@ diff-gate:
 # public-publish is the only target that contacts the outside. RERENDER has
 # no make variable on purpose: a forced history rewrite (leak response) is
 # made with the explicit script flag — see docs/en/public-mirror.md.
+# Push authentication: git's credential helper, or set GCW_PUBLIC_PUSH_TOKEN_FILE
+# to a readable file holding the token (release-box convention; the tool masks
+# it in every message) — docs/en/public-mirror.md.
 
 public-plan:
 	$(PY) scripts/public_mirror.py plan $(if $(REF),--ref $(REF),) $(if $(FAST),--fast,)

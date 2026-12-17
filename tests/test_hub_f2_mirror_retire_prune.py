@@ -100,9 +100,13 @@ def slot_digest(shelf_root: Path, comp_id: str) -> str:
 
 def test_zcode_install_prunes_dormant_mirror_records_but_touches_no_files(tmp_path):
     """A zcode-profile install prunes the dormant mirror records — and
-    NOTHING else: the mirror files stay on disk byte-for-byte, the same
-    profile's records on a LIVE surface (zcode domain) stay, and the run
-    report names every pruned record."""
+    the mirror files stay on disk byte-for-byte and the run report names
+    every pruned record. The live-surface pin carries the 0.55.0 canon:
+    the retired-surface prune is surface-scoped (exactly the mirror
+    records), while a recorded own entry OUTSIDE the plan's install set
+    is the F2-tail orphan convergence's case (Phase 0.5, §7 backup ->
+    tombstone -> reap) — reconciled at the landing merge (the orphan
+    slice postdates this test's original base)."""
     src = support.make_source(tmp_path, history=False)
     state = tmp_path / "state"
     zhome = tmp_path / ".zcode"
@@ -138,9 +142,15 @@ def test_zcode_install_prunes_dormant_mirror_records_but_touches_no_files(tmp_pa
     # records only: the mirror FILES are untouched, byte-for-byte
     assert slot_digest(shelf_of(tmp_path), "base-skill") == digest_base
     assert slot_digest(shelf_of(tmp_path), "legacy-skill") == digest_legacy
-    # same profile, live surface: survives
-    assert load_registry(state).records.get(str(phantom.resolve())) is not None
-    assert (phantom / "SKILL.md").is_file()
+    # same profile, live surface: NOT the retired-surface prune's case
+    # (exactly the two mirror records above) — the orphan convergence
+    # owns it: the record and its file leave together, with the report
+    assert load_registry(state).records.get(str(phantom.resolve())) is None
+    assert not phantom.exists()
+    assert any(
+        "removed orphan" in line and "phantom-skill" in line
+        for line in outcome.orphans
+    )
     # convergence: no zcode-mirror record is left in the registry
     assert zcode_mirror_records(state) == []
 

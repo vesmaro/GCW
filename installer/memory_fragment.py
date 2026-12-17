@@ -25,9 +25,11 @@ The fragment lives in three places that must agree (gate:
    runs the gate from the committed file).
 
 How the grants materialize on zcode: the canon grammar ``vesma/<tool>``
-single is renamed by the plugin-pack builder to
-``mcp__plugin_vesma_vesma__<tool>`` (the ``_MCP_PLUGIN_PREFIXES`` registry,
-one-organism SY-01); the install bridge materializes ``mcp__vesma__<tool>``.
+single is renamed to ``mcp__plugin_vesma_vesma__<tool>`` by BOTH zcode
+channels — the plugin-pack builder (the ``_MCP_PLUGIN_PREFIXES`` registry,
+one-organism SY-01) and the install bridge (namespace unified 2026-12-16,
+card gcw-converter-namespace-fix: zcode binds MCP session tools only under
+``mcp__plugin_<pluginId>_<serverName>__``).
 ZCODE_FORMS is DERIVED by calling the builder's rename function
 (``zcode_tools``) — never re-derived by hand, so a renamed/unclassified
 vesma carrier dies loudly at import instead of silently mis-namespacing.

@@ -26,8 +26,8 @@ lifecycle), so use it.
 1. Probe vesma with ONE cheap call: `vesma_stats()` or
    `vesma_search(query="task queue", tags=["board:queue"], limit=1)`.
    Resolve the runtime tool name by scanning the available tool list
-   for the tool-name suffix (`mcp__vesma__vesma_stats`, and so on) —
-   never construct the prefixed name by rule
+   for the tool-name suffix (`mcp__plugin_vesma_vesma__vesma_stats`, and
+   so on) — never construct the prefixed name by rule
    (memory canon: the Vesma pack, `vesma integration setup`).
 2. Probe succeeds → **primary store = vesma** for the whole session.
 3. Probe fails or no vesma tool is present → **fallback store =

@@ -267,18 +267,106 @@ def test_agents_translated(built: Path, dist: Path, vp) -> None:
         "gcw-alpha.md", "gcw-pinned.md", "gcw-worker.md",
     ]
     alpha = agent(dist, "gcw-alpha.md")
-    assert "tools: ['codebase', 'findFiles', 'grep', 'editFiles', 'changes', 'terminalLastCommand', 'problems']" in alpha
+    assert "tools: ['read', 'edit']" in alpha
     assert "model_tier" not in alpha                      # GCW keys resolved
     assert "tool_profile" not in alpha
     assert alpha.endswith("\n\n# Alpha\n\nbody\n")        # body untouched: no delegation mandate, no note
-    # a profile `read` maps to the locate+grep+codebase trio, `edit` to editFiles;
-    # the append trio rides at the end (owner directive 2026-12-05, live test)
+    # the current grammar's built-in aliases (2026-12-17 rewrite): a profile
+    # `read` maps to the `read` alias, `edit` to `edit`; nothing is appended
     pinned = agent(dist, "gcw-pinned.md")
-    assert "tools: ['codebase', 'findFiles', 'grep', 'changes', 'terminalLastCommand', 'problems']" in pinned
+    assert "tools: ['read']" in pinned
     # a body that mandates delegation gets the VS Code adapter note appended
+    # (worker profile: no `agent` tool → the agent cannot delegate natively)
     assert pinned.endswith("\n\n" + vp.VSCODE_ADAPTER_NOTE + "\n")
     worker = agent(dist, "gcw-worker.md")
     assert "tools:" not in worker   # no tools line in the canon: untouched (VS Code grants all)
+
+
+# The retired-grammar names the 2026-12-05 map emitted (card 501e416c): current
+# VS Code silently ignores every one of them, so a dist tools line carrying any
+# is the starved agent this policy exists to prevent. Bare `search` is NOT in
+# the set: the legacy map emitted it, but it is also a current built-in alias —
+# the token test below is exact-token, so the alias passes while the rest fail.
+LEGACY_TOOL_NAMES = frozenset(
+    {
+        "codebase", "findFiles", "grep", "usages", "fetch", "runCommands",
+        "runTasks", "editFiles", "openSimpleBrowser", "changes",
+        "terminalLastCommand", "problems",
+    }
+)
+
+
+def _dist_tools_tokens(vp, text: str) -> list[str]:
+    split = vp.split_frontmatter(text)
+    assert split is not None
+    tokens: list[str] = []
+    for key, lines in vp.frontmatter_entries(split[0]):
+        if key == "tools":
+            head = re.match(r"^tools:(.*)$", lines[0]).group(1)
+            tokens.extend(vp.tools_entries(head, lines[1:]))
+    return tokens
+
+
+def test_no_legacy_tool_names_in_emits(built: Path, dist: Path, vp) -> None:
+    # every emitted tools name is either a current-grammar name the map
+    # produces (checked by test_real_canon_build… via VSCODE_KNOWN_TOOLS) and
+    # never one of the retired-grammar names
+    for f in sorted((dist / "plugins" / "gcw" / "agents").glob("*.md")):
+        tokens = _dist_tools_tokens(vp, f.read_text(encoding="utf-8"))
+        assert not (set(tokens) & LEGACY_TOOL_NAMES), (f.name, tokens)
+
+
+def test_delegation_note_only_for_agents_without_the_agent_tool(tmp_path: Path, vp) -> None:
+    # the adapter note's premise under the 2026-12-05 map — VS Code has no
+    # delegation tool — died with the legacy grammar: `agent` is a built-in
+    # alias now, so an agent whose mapped tools carry `agent` delegates
+    # natively and takes NO note, while an agent without it still gets the
+    # with-you note appended to its delegation-mandating body
+    root = make_fixture(tmp_path)
+    (root / "tool-profiles.yaml").write_text(
+        TOOL_PROFILES_YAML + """\
+  delegator:
+    tools:
+    - agent
+    - read
+""", encoding="utf-8")
+    (root / "agents" / "delegator.agent.md").write_text(
+        "---\n"
+        'name: "GCW: Delegator"\n'
+        "description: (GCW) Fixture delegator agent.\n"
+        "model_tier: fast\n"
+        "tool_profile: delegator\n"
+        "---\n\n"
+        "body\n"
+        "Delegate review to specialist subagents.\n",
+        encoding="utf-8",
+    )
+    # the no-tools branch: a delegation-mandating body on an agent with NO
+    # tools key — VS Code grants ALL tools there (the `agent` tool included),
+    # so the with-you note would be false
+    (root / "agents" / "notools.agent.md").write_text(
+        "---\n"
+        'name: "GCW: Notools"\n'
+        "description: (GCW) Fixture agent without a tools list.\n"
+        "model_tier: fast\n"
+        "---\n\n"
+        "body\n"
+        "Delegate review to specialist subagents.\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "dist2"
+    result = run_build(root, out)
+    assert result.returncode == 0, result.stderr + result.stdout
+    delegator = agent(out, "gcw-delegator.md")
+    assert "tools: ['agent', 'read']" in delegator
+    assert vp.VSCODE_ADAPTER_NOTE not in delegator      # delegates natively
+    pinned = agent(out, "gcw-pinned.md")
+    assert pinned.endswith("\n\n" + vp.VSCODE_ADAPTER_NOTE + "\n")  # no agent tool → the note
+    notools = agent(out, "gcw-notools.md")
+    assert "tools:" not in notools                       # no tools key shipped untouched
+    assert vp.VSCODE_ADAPTER_NOTE not in notools         # grants all tools → no false note
+    check = run_validate(root, out)
+    assert check.returncode == 0, check.stdout + check.stderr
 
 
 def test_skills_deduplicated_and_prompts_become_skills(built: Path, dist: Path) -> None:
@@ -480,7 +568,7 @@ def test_validator_rejects_unresolvable_tools(built: Path, dist: Path) -> None:
     target = dist / "plugins" / "gcw" / "agents" / "gcw-alpha.md"
     target.write_text(
         target.read_text(encoding="utf-8").replace(
-            "tools: ['codebase', 'findFiles', 'grep', 'editFiles', 'changes', 'terminalLastCommand', 'problems']",
+            "tools: ['read', 'edit']",
             "tools: ['codebase', 'vesma/a', 'todos']",
         ),
         encoding="utf-8",
@@ -553,6 +641,26 @@ def test_validator_accepts_a_body_without_delegation_wording(built: Path, dist: 
     target.write_text(stripped, encoding="utf-8")
     result = run_validate(built, dist)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_validator_rejects_a_noted_body_with_delegation_capability(built: Path, dist: Path, vp) -> None:
+    # the reverse XOR side: the note promises the agent cannot delegate, so a
+    # noted body whose tools list grants delegation (the `agent` tool) did not
+    # come from the build — the note contradicts the frontmatter
+    target = dist / "plugins" / "gcw" / "agents" / "gcw-alpha.md"
+    text = target.read_text(encoding="utf-8")
+    assert "tools: ['read', 'edit']" in text         # sanity: no `agent` in the emitted list
+    target.write_text(
+        text.replace(
+            "tools: ['read', 'edit']",
+            "tools: ['read', 'agent']",
+        ).rstrip("\n") + "\n\n" + vp.VSCODE_ADAPTER_NOTE + "\n",
+        encoding="utf-8",
+    )
+    result = run_validate(built, dist)
+    assert result.returncode == 1
+    assert "carries the VS Code adapter note" in result.stdout
+    assert "grants delegation" in result.stdout
 
 
 def test_validator_rejects_internal_and_undocumented_agent_keys(built: Path, dist: Path) -> None:
@@ -913,7 +1021,9 @@ def test_real_canon_build_maps_tools_and_drops_all_pins(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr + result.stdout
     assert "model pins dropped=51" in result.stdout      # every canon pin dropped (51 agents since CR-052)
     assert "tools lists remapped=51" in result.stdout    # every agent carries a tools list
-    assert "delegation bodies adapted=" in result.stdout  # the orchestrators, loudly counted
+    # pinned exactly: the note targets only agents whose shipped list lacks the
+    # `agent` tool — the orchestrators delegate natively and take none
+    assert "delegation bodies adapted=11" in result.stdout
     plugin = out / "plugins" / "gcw"
     vp = load_module("gcw_vscode_validate_real", INTEGRATION_DIR / "validate.py")
     agents = sorted((plugin / "agents").glob("*.md"))
@@ -929,11 +1039,22 @@ def test_real_canon_build_maps_tools_and_drops_all_pins(tmp_path: Path) -> None:
                 head = re.match(r"^tools:(.*)$", lines[0]).group(1)
                 for tool in vp.tools_entries(head, lines[1:]):
                     assert tool in vp.VSCODE_KNOWN_TOOLS, (f.name, tool)
+                    assert tool not in {
+                        "codebase", "findFiles", "grep", "usages", "fetch", "runCommands",
+                        "runTasks", "editFiles", "openSimpleBrowser", "changes",
+                        "terminalLastCommand", "problems",
+                    }, (f.name, tool)   # no retired-grammar name anywhere (card 501e416c)
     assert vp.count_model_pins(plugin) == 0            # the canon pins nothing any more
     assert not (plugin / "commands").exists()
     tech_lead = (plugin / "agents" / "gcw-tech-lead.md").read_text(encoding="utf-8")
-    assert "'codebase'" in tech_lead and "'runCommands'" in tech_lead
-    assert vp.VSCODE_ADAPTER_NOTE in tech_lead          # its body mandates delegation
+    # the orchestrator profile emits the current-grammar aliases; the built-in
+    # `agent` tool carries delegation natively (2026-12-17 rewrite)
+    assert "'agent'" in tech_lead and "'read'" in tech_lead and "'execute'" in tech_lead
+    assert "'todo'" in tech_lead and "'browser/openBrowserPage'" in tech_lead
+    # its body mandates delegation, but it delegates through the `agent` tool —
+    # no with-you note on an agent that can delegate (the 2026-12-05 map noted
+    # every delegation body; the note now targets agents without the tool)
+    assert vp.VSCODE_ADAPTER_NOTE not in tech_lead
     assert vp.canon_prompts(REPO_ROOT) and all(
         (plugin / "skills" / name / "SKILL.md").is_file() for name in vp.canon_prompts(REPO_ROOT)
     )
@@ -1096,20 +1217,61 @@ def test_model_entries_shapes(vp, head, continuation, expected) -> None:
 
 
 def test_tool_map_policy(vp) -> None:
-    """The GCW→VS Code tool map: one table, every shipped name accounted for."""
-    assert vp.VSCODE_TOOL_MAP["read"] == ("codebase", "findFiles", "grep")
-    assert vp.VSCODE_TOOL_MAP["search"] == ("codebase", "search", "usages")
-    assert vp.VSCODE_TOOL_MAP["edit"] == ("editFiles",)
-    assert vp.VSCODE_TOOL_MAP["execute"] == ("runCommands", "runTasks")
-    assert vp.VSCODE_TOOL_MAP["browser"] == ("openSimpleBrowser",)
-    assert vp.VSCODE_TOOL_MAP["web"] == ("fetch",)
-    assert vp.VSCODE_TOOL_APPEND == ("changes", "terminalLastCommand", "problems")
-    assert {"todos", "agent", "vscode"} <= vp.VSCODE_TOOL_DROPS
+    """The GCW→VS Code tool map: one table, every shipped name accounted for.
+
+    The current Copilot grammar (custom-agent-file-reference, read 2026-12-17):
+    built-in aliases execute/read/edit/search/agent/web/todo, qualified
+    client-tool references browser/<tool>/notebook/<tool>/vscode/<tool>,
+    extension tools <extensionId>/<tool>. The 2026-12-05 legacy names
+    (codebase, findFiles, editFiles, runCommands, openSimpleBrowser, fetch,
+    …) are silently ignored by current VS Code — none may survive.
+    """
+    assert vp.VSCODE_TOOL_MAP["read"] == ("read",)
+    assert vp.VSCODE_TOOL_MAP["search"] == ("search",)
+    assert vp.VSCODE_TOOL_MAP["edit"] == ("edit",)
+    assert vp.VSCODE_TOOL_MAP["execute"] == ("execute",)
+    assert vp.VSCODE_TOOL_MAP["web"] == ("web",)
+    assert vp.VSCODE_TOOL_MAP["todos"] == ("todo",)       # the alias is singular
+    assert vp.VSCODE_TOOL_MAP["agent"] == ("agent",)      # delegation is first-class now
+    assert vp.VSCODE_TOOL_MAP["browser"] == (
+        "browser/openBrowserPage", "browser/navigatePage", "browser/readPage",
+        "browser/screenshotPage",
+    )
+    # extension families: bare registration names in, qualified references out
+    assert vp.VSCODE_TOOL_MAP["getPythonEnvironmentInfo"] == (
+        "ms-python.python/getPythonEnvironmentInfo",
+    )
+    assert vp.VSCODE_TOOL_MAP["configureNotebook"] == ("ms-toolsai.jupyter/configureNotebook",)
+    # the container config tool: verified in the vscode-containers monorepo's
+    # nested manifest (extensions/vscode-containers/package.json,
+    # toolReferenceName containerToolsConfig, canBeReferencedInPrompt true)
+    assert vp.VSCODE_TOOL_MAP["containerToolsConfig"] == (
+        "ms-azuretools.vscode-containers/containerToolsConfig",
+    )
+    assert set(vp.VSCODE_TOOL_MAP) == {
+        "read", "search", "edit", "execute", "web", "todos", "agent", "browser",
+        "getPythonEnvironmentInfo", "getPythonExecutableCommand", "installPythonPackage",
+        "configurePythonEnvironment", "configureNotebook", "installNotebookPackages",
+        "listNotebookPackages", "containerToolsConfig",
+    }
+    # honest drops: no doc-verified current-grammar reference exists
+    assert vp.VSCODE_TOOL_DROPS == {
+        "vscode",
+        "dbclient-executeQuery", "dbclient-getDatabases", "dbclient-getTables",
+    }
+    assert vp.VSCODE_TOOL_APPEND == ()   # nothing appended: the legacy trio has no verified form
+    assert vp.VSCODE_TOOL_PASSTHROUGH == set()
+    # every emitted name is the current grammar's vocabulary: no retired name
+    # anywhere in the map's output
+    produced = {name for names in vp.VSCODE_TOOL_MAP.values() for name in names}
+    assert not (produced & {
+        "codebase", "findFiles", "grep", "usages", "fetch", "runCommands",
+        "runTasks", "editFiles", "openSimpleBrowser", "changes",
+        "terminalLastCommand", "problems",
+    })
     # the known set is exactly what the map produces plus the pass-through
     assert vp.VSCODE_KNOWN_TOOLS == (
-        {name for names in vp.VSCODE_TOOL_MAP.values() for name in names}
-        | set(vp.VSCODE_TOOL_APPEND)
-        | set(vp.VSCODE_TOOL_PASSTHROUGH)
+        produced | set(vp.VSCODE_TOOL_APPEND) | set(vp.VSCODE_TOOL_PASSTHROUGH)
     )
     assert "tier" in vp.GCW_INTERNAL_AGENT_KEYS and "tier" not in vp.DOCUMENTED_AGENT_KEYS
     for documented in ("name", "description", "tools", "model", "user-invocable", "argument-hint", "agents", "handoffs"):
@@ -1117,21 +1279,28 @@ def test_tool_map_policy(vp) -> None:
 
 
 def test_vscode_tools_maps_dedupes_and_appends(vp) -> None:
-    # order-preserving, deduplicated, the append trio at the end
-    assert vp.vscode_tools(["read", "edit"], agent="a") == [
-        "codebase", "findFiles", "grep", "editFiles", "changes", "terminalLastCommand", "problems",
+    # order-preserving, deduplicated, nothing appended
+    assert vp.vscode_tools(["read", "edit"], agent="a") == ["read", "edit"]
+    # read then search dedupe to the same alias once (first occurrence wins)
+    assert vp.vscode_tools(["read", "search"], agent="a") == ["read", "search"]
+    # todos → the singular alias; the browser grant expands to the doc's
+    # open/navigate/read/verify quartet
+    assert vp.vscode_tools(["todos", "browser"], agent="a") == [
+        "todo", "browser/openBrowserPage", "browser/navigatePage",
+        "browser/readPage", "browser/screenshotPage",
     ]
-    # read and search share `codebase`: mapped once, first occurrence wins
-    assert vp.vscode_tools(["read", "search"], agent="a") == [
-        "codebase", "findFiles", "grep", "search", "usages", "changes", "terminalLastCommand", "problems",
-    ]
-    # drops and MCP entries vanish; extension names pass through unchanged
+    # drops (no verified reference) and MCP entries vanish; extension
+    # registration names qualify to <extensionId>/<tool> (order-preserving)
     assert vp.vscode_tools(
-        ["todos", "agent", "vscode", "vesma/*", "a2a-orchestrator/*", "configureNotebook"], agent="a"
-    ) == ["configureNotebook", "changes", "terminalLastCommand", "problems"]
-    # an empty source list maps to the append trio — but an agent with no
+        ["vscode", "dbclient-executeQuery", "containerToolsConfig", "vesma/*", "getPythonEnvironmentInfo"],
+        agent="a",
+    ) == [
+        "ms-azuretools.vscode-containers/containerToolsConfig",
+        "ms-python.python/getPythonEnvironmentInfo",
+    ]
+    # an empty source list maps to an empty list — but an agent with no
     # tools key never reaches this function (the builder leaves it untouched)
-    assert vp.vscode_tools([], agent="a") == ["changes", "terminalLastCommand", "problems"]
+    assert vp.vscode_tools([], agent="a") == []
 
 
 def test_vscode_tools_refuses_an_unclassified_tool(vp) -> None:
@@ -1160,13 +1329,19 @@ def test_frontmatter_entries_roundtrip_and_drop(vp) -> None:
 def test_agent_frontmatter_findings_empty_for_clean_agents(vp) -> None:
     clean = "---\nname: x\ndescription: y\nuser-invocable: true\n---\n\nbody\n"
     assert vp.agent_frontmatter_findings("a.md", clean) == []
-    with_known_tools = "---\nname: x\ndescription: y\ntools: ['codebase', 'runCommands', 'dbclient-executeQuery']\n---\n\nbody\n"
+    with_known_tools = "---\nname: x\ndescription: y\ntools: ['read', 'todo', 'browser/readPage']\n---\n\nbody\n"
     assert vp.agent_frontmatter_findings("a.md", with_known_tools) == []
     pinned = "---\nname: x\nmodel: Private (vendor)\n---\n"
     assert len(vp.agent_frontmatter_findings("a.md", pinned)) == 1
-    unknown_tool = "---\nname: x\ntools: ['codebase', 'vesma/a']\n---\n"
+    unknown_tool = "---\nname: x\ntools: ['read', 'vesma/a']\n---\n"
     assert len(vp.agent_frontmatter_findings("a.md", unknown_tool)) == 1
     assert "tool map cannot produce" in vp.agent_frontmatter_findings("a.md", unknown_tool)[0]
+    # retired-grammar names in a dist file are findings, exactly like any
+    # other name the map cannot produce (card 501e416c)
+    legacy = "---\nname: x\ntools: ['codebase', 'editFiles']\n---\n"
+    findings = vp.agent_frontmatter_findings("a.md", legacy)
+    assert len(findings) == 2
+    assert "`codebase`" in findings[0] and "`editFiles`" in findings[1]
 
 
 # ── build --check: drift gate ────────────────────────────────────────────────

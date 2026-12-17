@@ -70,10 +70,27 @@ def test_overlong_distillation_is_install_error(izc, tmp_path):
 
 
 def test_sloppy_status_is_not_active(izc, tmp_path):
-    """`**Status:** active-ish` must NOT count as active (strict line match)."""
-    sloppy = GOOD_RECORD.replace("**Status:** active", "**Status:** active-ish")
-    write_registry(tmp_path, sloppy)
-    assert "(canon/registry.md present but contains no always-on records)" == izc.canon_digest()
+    """`active-ish` / `activation pending` must NOT count as active — the
+    status word must stand alone (bare or followed by a provenance suffix)."""
+    for sloppy_status in ("active-ish", "activation pending"):
+        sloppy = GOOD_RECORD.replace(
+            "**Status:** active", f"**Status:** {sloppy_status}"
+        )
+        write_registry(tmp_path, sloppy)
+        assert (
+            "(canon/registry.md present but contains no always-on records)"
+            == izc.canon_digest()
+        )
+
+
+def test_suffixed_active_status_is_active(izc, tmp_path):
+    """`active — <provenance suffix>` counts as active (the CR-065..CR-082
+    canonization-wave record class that the full-match matcher dropped)."""
+    suffixed = GOOD_RECORD.replace(
+        "**Status:** active", "**Status:** active — owner-remarks wave 2026-12-15"
+    )
+    write_registry(tmp_path, suffixed)
+    assert "CR-901" in izc.canon_digest()
 
 
 def test_always_on_field_found_regardless_of_position(izc, tmp_path):
@@ -92,11 +109,15 @@ def test_missing_registry_degrades_to_stub(izc, tmp_path):
 
 
 def test_real_registry_parses_clean(izc):
-    """Guard against the strict parser rejecting the actual 45-record registry."""
+    """Guard against the strict parser rejecting the actual registry."""
     izc.REPO_ROOT = REPO_ROOT
     digest = izc.canon_digest()
     assert "CR-001" in digest
     assert "CR-045" in digest
+    # Suffixed statuses ("active — <provenance>") are active records too —
+    # the digest must not silently drop the canonization-wave class.
+    assert "CR-065" in digest
+    assert "CR-082" in digest
 
 
 def test_integrity_mismatch_warns_loudly(izc, tmp_path, capsys):

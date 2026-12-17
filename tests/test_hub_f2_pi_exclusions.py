@@ -50,7 +50,12 @@ _spec.loader.exec_module(support)
 
 from installer import atomic  # noqa: E402
 from installer.engine import RunContext  # noqa: E402
-from installer.errors import OWNERSHIP_CONFLICT, SHELF_SOURCE, InstallerError  # noqa: E402
+from installer.errors import (  # noqa: E402
+    OWNERSHIP_CONFLICT,
+    ROOT_COLLISION,
+    SHELF_SOURCE,
+    InstallerError,
+)
 from installer.lock import load as load_lock  # noqa: E402
 from installer.ownership import SURFACE_PI, SURFACE_ZCODE, Ownership  # noqa: E402
 from installer.plan import PlanStep, Seed  # noqa: E402
@@ -811,9 +816,21 @@ def test_p3_3_g1_refusal_hints_resolution(tmp_path):
     support.mutate_v2(src)
     with pytest.raises(InstallerError) as e:
         engine_for("zcode", tmp_path, src).install(Seed.component("skill", "base-skill"))
-    assert e.value.code == OWNERSHIP_CONFLICT
-    assert "self-heal" in e.value.message
-    assert "uninstall pi" in e.value.message
+    # D-MH1 G1: the root-collision preflight refuses BEFORE any mutation —
+    # the same writer collision, caught one stage earlier (fail-closed).
+    assert e.value.code == ROOT_COLLISION
+    assert "never write over another profile's root" in e.value.message
+    # P3-3 (preserved at the Г-1 backstop, ownership.check): the refusal
+    # message names the resolution path — the post-self-heal ownership
+    # cause and the reclaim options.
+    backstop = Ownership.load(state / "ownership.json")
+    with pytest.raises(InstallerError) as e2:
+        backstop.check(
+            tmp_path / ".zcode" / "skills" / "base-skill", "sha256:other", "zcode"
+        )
+    assert e2.value.code == OWNERSHIP_CONFLICT
+    assert "self-heal" in e2.value.message
+    assert "uninstall pi" in e2.value.message
 
 
 # ---------------------------------------------------------------------------

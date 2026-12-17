@@ -1,6 +1,16 @@
 #!/usr/bin/env python3
 """install_zcode.py — GCW → zcode integration installer.
 
+DEPRECATED since v0.55.0 (L2 legacy-CLI deprecation, 2026-12-17; owner word
+2026-12-16 «легаси не оставляем»): the canonical install path is the
+installer engine — `python3 -m installer install --profile zcode all`
+(`make install-zcode`). Every run of this script prints a deprecation
+warning on stderr. This bridge keeps the cleanup-only commands
+(uninstall-all / list-installed / verify) until the engine grows them — no
+removal date is promised (owner decision). The install-* commands remain
+for the deliberate force-overwrite escape hatch only (FORCE=1, bridge-only;
+the engine path refuses FORCE).
+
 Deploys the GCW asset set (skills, agents, instructions, prompts) into a
 zcode user profile, translating Copilot-specific constructs into their
 zcode equivalents:
@@ -36,11 +46,19 @@ overwritten unless --force and never deleted. Entities that leave the repo
 set are removed by the next install run (manifest-driven removal cycle —
 same semantics as the Copilot installer's manifest-driven orphan purge).
 
-Usage (via Makefile):
-  make install-zcode [ZCODE_HOME=dir] [DRY_RUN=1] [FORCE=1]
+Usage (deprecated bridge — see the notice at the top of this docstring):
+
+    # canonical install path (installer engine, not this script):
+    make install-zcode ZCODE_HOME=dir [DRY_RUN=1] [ADOPT=1]
+
+  # bridge commands kept for cleanup (warn on every run):
   make uninstall-zcode [ZCODE_HOME=dir]
   make list-zcode [ZCODE_HOME=dir]
   make verify-zcode [ZCODE_HOME=dir]
+
+  # deliberate force-overwrite escape hatch (bridge-only; refused on the
+  # engine target): python3 integrations/zcode/install_zcode.py install-all
+  #   --zcode-home <dir> [--force] [--dry-run]
 """
 from __future__ import annotations
 
@@ -187,19 +205,28 @@ COPILOT_TO_ZCODE_TOOLS: dict[str, tuple[str, ...]] = {
 }
 
 # MCP single-tool grants (ADR-0006 §3 grammar, generalized 2026-10-06 for
-# the design-department wave — ADR 0028):
-#   `vesma/<tool>` singles   → concrete `mcp__vesma__<tool>` tools (memory/
-#                              project-graph servers).
-#   `blender/<tool>` singles → concrete `mcp__blender__<tool>` tools (the
+# the design-department wave — ADR 0028; namespace fix 2026-12-16, card
+# gcw-converter-namespace-fix):
+#   `vesma/<tool>` singles   → `mcp__plugin_vesma_vesma__<tool>` (vesma
+#                              harness pack: memory + project-graph servers).
+#   `blender/<tool>` singles → `mcp__plugin_blender_blender__<tool>` (the
 #                              Blender MCP bridge for the 3D squad).
+# zcode binds MCP session tools ONLY under the plugin namespace
+# `mcp__plugin_<pluginId>_<serverName>__<tool>` — bare `mcp__<server>__`
+# names exist solely for servers hand-registered in config.json (none
+# today), and a plugin-context zcode resolves only plugin-namespaced
+# names (hub defect class 2). The pairs mirror MCP_CARRIER_REGISTRY in
+# installer/zcode_plugin_build.py (the pinned fact-base; this standalone
+# script keeps its own verbatim copy — tests pin the two tables to the
+# registry so a carrier change fails CI here first).
 # Wildcards (`vesma/*`, `blender/*`) are NOT matched — never concretize a
 # wildcard; it stays adapter-note-covered (see the adapter preamble text
 # below). Concrete singles are listed in tool-profiles.yaml even where a
 # wildcard would cover them, so removing a grant is a loud edit rather
 # than a silent revocation.
 _MCP_SINGLE_PREFIXES: dict[str, str] = {
-    "vesma/": "mcp__vesma__",
-    "blender/": "mcp__blender__",
+    "vesma/": "mcp__plugin_vesma_vesma__",
+    "blender/": "mcp__plugin_blender_blender__",
 }
 
 
@@ -528,8 +555,9 @@ def translate_agent_body(body: str, *, slug: str, profile: str | None,
         "> deployed for zcode by GCW `install_zcode.py`. Read Copilot tool names as:",
         "> `read`→Read/Grep/Glob · `execute`→Bash · `edit`→Edit/Write · `web`→WebFetch/WebSearch ·",
         "> `agent`/`runSubagent`→the Agent tool (arg `subagent_type`) · `todos`→TodoWrite ·",
-        "> `vesma/<tool>` singles→`mcp__vesma__<tool>` MCP tools (concrete grants appear in",
-        "> the tools list below; MCP `<server>/*` wildcards — vesma/... , blender/... — stay",
+        "> `vesma/<tool>` singles→`mcp__plugin_vesma_vesma__<tool>`, `blender/<tool>`",
+        "> singles→`mcp__plugin_blender_blender__<tool>` (concrete grants appear in the",
+        "> tools list below; MCP `<server>/*` wildcards — vesma/... , blender/... — stay",
         "> adapter-note-covered) ·",
         "> `browser`/`vscode`/db tools→not available,",
         "> state the limitation instead of improvising. `@GCW: X` means: delegate to the",
@@ -707,10 +735,12 @@ GCW no longer carries the memory-layer canon.
   (The 18 memory skills ship from the Vesma harness pack — see Memory gates above.)
 - In GCW-authored contracts, read Copilot tool names as: `read`→Read/Grep/Glob,
   `execute`→Bash, `edit`→Edit/Write, `web`→WebFetch/WebSearch,
-  `agent`/`runSubagent`→Agent tool, `todos`→TodoWrite, `vesma/*`→`mcp__vesma__*`,
-  `blender/<tool>` singles→`mcp__blender__<tool>`.
+  `agent`/`runSubagent`→Agent tool, `todos`→TodoWrite, `vesma/*`→`mcp__plugin_vesma_vesma__*`,
+  `blender/<tool>` singles→`mcp__plugin_blender_blender__<tool>`.
 - `@GCW: X` / `agentName="GCW: X"` mean: delegate to subagent `gcw-x`.
 - GCW slash commands (`/gcw-tasks`, `/gcw-review`, ...) are installed as zcode commands.
+- Session-control calls use verbatim targets from fresh `ListProjects`/`ListSessions`
+  listings — a memory-carried ref = refusal «Target is outside the trusted scope» (CR-083; `inter-session-communication`, section P).
 
 ## Instruction canon index — read on demand
 
@@ -740,9 +770,10 @@ def canon_digest() -> str:
 
     Strict parsing (archcom 2026-10-30 blocking conditions 1 and 4):
 
-    - ``**Status:**`` must equal ``active`` on its own line (no prefix or
-      suffix slop); ``**Always-on:** true`` is detected wherever the field
-      sits inside the record body.
+    - ``**Status:**`` must start with the standalone word ``active`` — bare
+      ``active`` or ``active — <provenance suffix>`` both count; slop like
+      ``active-ish`` or ``activation`` does not. ``**Always-on:** true`` is
+      detected wherever the field sits inside the record body.
     - A record that is active+always-on MUST carry non-empty ``Rule``,
       ``Status`` and ``Distillation`` fields, and its Distillation must be
       at most ``CANON_DISTILLATION_MAX`` characters. A broken record is an
@@ -767,7 +798,7 @@ def canon_digest() -> str:
             if fm and fm.group(1) not in fields:
                 fields[fm.group(1)] = fm.group(2).strip()
         is_active = any(
-            re.fullmatch(r"- \*\*Status:\*\*\s*active", ln) for ln in body_lines
+            re.match(r"- \*\*Status:\*\*\s*active(?:\s|$)", ln) for ln in body_lines
         )
         is_always = any(
             re.fullmatch(r"- \*\*Always-on:\*\*\s*true", ln) for ln in body_lines
@@ -1584,6 +1615,20 @@ def main() -> None:
         _add_common_args(sp, subparser_copy=True)
 
     args = parser.parse_args()
+    # L2 legacy-CLI deprecation (2026-12-17; owner word 16.12 «легаси не
+    # оставляем»): every run of this script is a deprecated path — installs
+    # moved to the installer engine (python3 -m installer, D-MH1); this
+    # bridge keeps the cleanup-only commands until the engine grows them.
+    # No removal date is promised (owner decision). Fires on every command
+    # run (not on --help, which exits inside parse_args).
+    print(
+        "WARNING: install_zcode.py is deprecated since v0.55.0 — the "
+        "canonical install path is the installer engine: "
+        "python3 -m installer install --profile zcode all "
+        "(make install-zcode). This bridge keeps uninstall/list/verify "
+        "only.",
+        file=sys.stderr,
+    )
     global _REPO_CANONICAL_OVERRIDE
     _REPO_CANONICAL_OVERRIDE = getattr(args, "repo_canonical", None)
     zhome = resolve_zcode_home(args.zcode_home)

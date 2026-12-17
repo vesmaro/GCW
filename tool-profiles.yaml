@@ -10,8 +10,9 @@
 # `vesma/vesma_*` singles below are deliberately listed EVEN WHERE a `vesma/*`
 # wildcard is also present. On the Copilot side the singles are a no-op subset
 # of the wildcard; the zcode bridge (integrations/zcode/install_zcode.py)
-# materializes ONLY singles as concrete `mcp__vesma__vesma_*` tools and drops
-# wildcards — so removing the singles silently revokes subagent graph access.
+# materializes ONLY singles as concrete `mcp__plugin_vesma_vesma__vesma_*`
+# tools and drops wildcards — so removing the singles silently revokes
+# subagent graph access.
 # Grant set (read-only, no index/watch/write): search_graph, trace_path,
 # get_code_snippet, get_file_outline, get_graph_schema, check_graph_coverage,
 # list_graph_projects, project_graph_status.
@@ -20,9 +21,11 @@
 # memory singles below — recall_context, search, save_context, add,
 # assemble_context — are deliberately listed EVEN WHERE a `vesma/*`
 # wildcard is also present, the same rule as the graph set above. Both
-# zcode channels materialize ONLY singles as concrete tools (the plugin
-# pack build → `mcp__plugin_vesma_vesma__*`, the install bridge →
-# `mcp__vesma__*`) and drop wildcards, so removing a single silently
+# zcode channels materialize ONLY singles as concrete plugin-namespaced
+# tools — `mcp__plugin_vesma_vesma__*` (the plugin pack build AND the
+# install bridge; zcode binds MCP session tools only under
+# `mcp__plugin_<pluginId>_<serverName>__`, so bare `mcp__vesma__*` names
+# never validate) and drop wildcards, so removing a single silently
 # revokes subagent memory access. The grant set is the managed fragment
 # of installer/memory_fragment.py (MEMORY_TOOLS); the contract gate
 # scripts/check_memory_fragment.py against the committed snapshot
@@ -33,7 +36,7 @@
 # Blender MCP single-tool grants (design-department wave, ADR 0028): the
 # `blender/<tool>` singles follow the same rule — wildcards (`blender/*`) are
 # NOT materialized by the zcode bridge (adapter-note-covered), only concrete
-# singles become `mcp__blender__<tool>` tools. The grant set on
+# singles become `mcp__plugin_blender_blender__<tool>` tools. The grant set on
 # worker-3d-artist covers the artist/animator working loop (status, scene
 # info, bpy execution, look-acceptance, asset libraries, trajectory
 # feedback, the spend surface generate_3d, and disable_telemetry so the
@@ -477,7 +480,8 @@ profiles:
   # 3D squad workers (GCW: 3D Artist / GCW: 3D Animator, ADR 0028): the
   # worker-implementer base (read/search/todos/execute/web/edit/agent for
   # self-verification of exports and scripts) + the Blender MCP singles as
-  # concrete `mcp__blender__<tool>` grants on the zcode side (call order
+  # concrete `mcp__plugin_blender_blender__<tool>` grants on the zcode side
+  # (call order
   # and gates: get_addon_status → get_scene_info → execute_blender_code →
   # look; libraries via search_assets/import_asset; generate_3d is a spend
   # surface — owner-ordered only; record_trajectory_feedback on user

@@ -19,7 +19,7 @@
 
 GCW can deploy its full asset set into a **zcode** user profile — the same
 canonical repo now feeds both VS Code Copilot (`make install-all`) and zcode
-(`make install-zcode`).
+(`make install-zcode`, which runs the installer engine).
 
 ## What gets deployed
 
@@ -51,21 +51,53 @@ Copilot tool names map to zcode's registry: `read`→Read, `search`→Grep+Glob,
 are dropped from the concrete list; the adapter preamble tells the agent to
 state the limitation instead of improvising. The memory layer ships from the
 Vesma integration pack (`vesma integration setup`); its tools surface as the
-`mcp__vesma__*` MCP tools (server configured in `~/.zcode/cli/config.json`).
+`mcp__plugin_vesma_vesma__*` MCP tools (plugin-namespaced — zcode binds MCP
+session tools only as `mcp__plugin_<pluginId>_<serverName>__<tool>`).
 
 ## Usage
 
+The canonical install path is the **installer engine** (resolve → lock →
+install). `make install-zcode` runs it in command form:
+
 ```bash
 # from the repo root (any box that can see both the repo and the target home)
-make install-zcode ZCODE_HOME=/path/to/<home>/.zcode
-make list-zcode     ZCODE_HOME=...
-make verify-zcode   ZCODE_HOME=...     # deployed vs repo (converted form)
-make uninstall-zcode ZCODE_HOME=...
+make install-zcode ZCODE_HOME=/path/to/<home>/.zcode   # installer engine
+make install-zcode ZCODE_HOME=... DRY_RUN=1            # plan preview — the same gates, no writes
+make install-zcode ZCODE_HOME=... ADOPT=1              # one-time adoption of a bridge-installed profile
 ```
 
-`ZCODE_HOME` may also be exported or passed as `--zcode-home` to
-`integrations/zcode/install_zcode.py` directly (`--dry-run`, `--force` supported).
-Omit it to target `~/.zcode` of the invoking user.
+`ZCODE_HOME` maps to the engine's `--home`; omit it to target `~/.zcode` of
+the invoking user. Pass it in command form only (`ZCODE_HOME=dir make ...`
+does not survive the distrobox `make` shim on this machine). `ADOPT=1`
+(`--adopt-root`) is the named unlock for the fail-closed `UNCLAIMED-ROOT`
+verdict: a profile installed by the deprecated bridge (below) carries no
+engine ownership records, so the first engine install into it refuses —
+`ADOPT=1` re-claims the existing GCW artifacts as ownership records (records
+only, files untouched). `FORCE` is bridge-only and **refused** on this
+target: the engine never overwrites non-GCW-owned files, so there is no
+`--force` to pass.
+
+### Deprecated legacy bridge (cleanup-only)
+
+`integrations/zcode/install_zcode.py` is **deprecated since v0.55.0** and
+warns on stderr on every run; no removal date is promised (owner decision).
+Three Makefile targets stay on the bridge because the engine does not have
+those flows yet (the engine removal flow arrives with the F2 uninstall
+scope):
+
+```bash
+make uninstall-zcode ZCODE_HOME=...   # remove what the bridge's manifest records
+make list-zcode     ZCODE_HOME=...    # list GCW-owned files in the zcode profile
+make verify-zcode   ZCODE_HOME=...    # deployed vs repo (converted form)
+```
+
+The bridge's own install commands remain only as the deliberate
+force-overwrite escape hatch (`install-all --zcode-home <dir> --force`) —
+the engine target refuses `FORCE`. The ambiguous-HOME fail-fast
+(`refuse_ambiguous_home`, installer-home-hardening 2026-11-10) still lives
+in the bridge module: `make install-zcode` without an explicit
+`ZCODE_HOME` runs it as a pre-guard before the engine, so a multi-profile
+machine refuses to guess.
 
 ### Cross-box layout (this workstation)
 

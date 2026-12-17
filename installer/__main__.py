@@ -112,10 +112,26 @@ def _run_install(args) -> int:
         matrix=load_repo_matrix(engine.source_root),
     )
     if args.dry_run:
+        # D-MH1 G1 (contract §3): the dry run goes THROUGH
+        # engine.install(dry_run=True) — the SAME root-collision
+        # preflight as a mutating run, read-only; ROOT-COLLISION /
+        # UNCLAIMED-ROOT verdicts refuse it (non-zero exit via the
+        # fail-closed error surface).
         _print_resolve(result, verbose=True)
+        outcome = engine.install(
+            plan=result.plan,
+            seed_label=result.requested[0],
+            dry_run=True,
+            adopt_root=getattr(args, "adopt_root", False),
+        )
+        _print_outcome(outcome)
         print("dry-run: nothing installed")
         return 0
-    outcome = engine.install(plan=result.plan, seed_label=result.requested[0])
+    outcome = engine.install(
+        plan=result.plan,
+        seed_label=result.requested[0],
+        adopt_root=getattr(args, "adopt_root", False),
+    )
     _print_resolve(result, args.verbose)
     _print_outcome(outcome)
     return 0
@@ -129,6 +145,7 @@ def _run_install_release(args, engine, seed, channel) -> int:
     rep = install_from_release(
         engine, seed, tag=channel.pin,
         with_related=args.with_related, dry_run=args.dry_run,
+        adopt_root=getattr(args, "adopt_root", False),
     )
     if args.dry_run:
         _print_resolve(rep.result, verbose=True)
@@ -151,6 +168,10 @@ def _print_outcome(outcome) -> None:
         print(f"  consumed-foreign: {line}")
     for line in outcome.removed:
         print(f"  removed: {line}")
+    for line in getattr(outcome, "orphans", []):
+        print(f"  orphan-cleanup: {line}")
+    for line in getattr(outcome, "adopted_root", []) or []:
+        print(f"  adopted-root: {line}")
     for w in outcome.warnings:
         print(f"  warning: {w}", file=sys.stderr)
     print(outcome.summary())
@@ -302,6 +323,12 @@ def main(argv: list[str] | None = None) -> int:
                            help="git | git@<sha> | release@<tag> (Ф3 digest-manifest contour)")
     p_install.add_argument("--with-related", action="store_true", help="opt-in: install related: listings too (в.6)")
     p_install.add_argument("--dry-run", action="store_true")
+    p_install.add_argument(
+        "--adopt-root", action="store_true",
+        help="D-MH1 G1: named unlock for UNCLAIMED-ROOT — re-claim this "
+             "profile's unrecorded GCW artifacts as ownership records "
+             "(records only, files untouched, I5)",
+    )
 
     p_update = sub.add_parser("update", help="delta update of the installed set (А-4 report)")
     add_common(p_update)

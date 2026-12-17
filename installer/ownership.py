@@ -46,6 +46,133 @@ from installer.errors import G1_RESOLUTION_HINT, OWNERSHIP_CONFLICT, InstallerEr
 REGISTRY_VERSION = 1
 _REGISTRY_FLOCK_RETRIES = 5
 
+# R1 (D-MH1 G1 slice, archcom contract 2026-12-16): the registry is shared
+# by every profile of one state root, so a structurally broken record is a
+# coordination-surface defect, not one profile's problem. Known profiles =
+# the engine pipeline profiles (installer.profiles PROFILES) PLUS the
+# marketplace publish surfaces, which write records through merge-at-save
+# from their own flows (vscode-plugin; zcode-plugin keeps vendor state
+# outside the registry but is named here so a future writer is not a
+# surprise refusal).
+KNOWN_PROFILES = frozenset({"zcode", "copilot", "pi", "vscode-plugin", "zcode-plugin"})
+# Arbitration-critical identity: without any of these the record cannot
+# arbitrate (Г-1) or report (who owns what bytes where). Provenance
+# bookkeeping (installed_at/installed_via) stays optional-with-default for
+# pre-F-10 registries — it never participates in arbitration.
+_REQUIRED_RECORD_KEYS = ("path", "profile", "surface", "kind", "id", "digest")
+_KNOWN_RECORD_KEYS = frozenset(
+    ("path", "profile", "surface", "kind", "id", "digest",
+     "installed_at", "installed_via")
+)
+
+
+def _validate_document(data: object, *, source: str) -> tuple[list, dict]:
+    """R1+R3 structural validation of a parsed registry document.
+
+    Returns (raw record dicts, unknown top-level fields). Raises
+    InstallerError (OWNERSHIP-CONFLICT, Г-4 style — "refusing to guess
+    ownership") on: non-object document, records that are not objects,
+    missing/empty required keys, a relative record path, an unknown
+    profile, a non-integer version, or a HIGHER version than this engine
+    understands (R3: a newer MAJOR wrote the file — a downgrade merge
+    would silently drop its semantics; fail-closed).
+
+    R2 evolution contract: unknown TOP-LEVEL fields are returned to the
+    caller for passthrough (the writer merges, never overwrites). MINOR
+    evolution must be additive fields only — with the single-int version
+    of today every bump reads as MAJOR and refuses on older engines,
+    which is exactly the fail-closed contract.
+    """
+    if not isinstance(data, dict):
+        raise InstallerError(
+            OWNERSHIP_CONFLICT,
+            f"ownership registry {source} is not a JSON object — "
+            "refusing to guess ownership (R1, fail-closed)",
+        )
+    version = data.get("version", REGISTRY_VERSION)
+    if isinstance(version, bool) or not isinstance(version, int):
+        raise InstallerError(
+            OWNERSHIP_CONFLICT,
+            f"ownership registry {source}: version must be an integer, "
+            f"got {type(version).__name__} (R1/R3, fail-closed)",
+        )
+    if version > REGISTRY_VERSION:
+        raise InstallerError(
+            OWNERSHIP_CONFLICT,
+            f"ownership registry {source}: version {version} is NEWER than "
+            f"this engine understands ({REGISTRY_VERSION}) — a newer MAJOR "
+            "wrote it; refusing to guess ownership (R3, fail-closed)",
+        )
+    raw_records = data.get("records", [])
+    if not isinstance(raw_records, list):
+        raise InstallerError(
+            OWNERSHIP_CONFLICT,
+            f"ownership registry {source}: records must be a list "
+            "(R1, fail-closed)",
+        )
+    for i, raw_rec in enumerate(raw_records):
+        _validate_record(raw_rec, i, source)
+    doc_extra = {k: v for k, v in data.items() if k not in ("version", "records")}
+    return raw_records, doc_extra
+
+
+def _validate_record(raw_rec: object, index: int, source: str) -> None:
+    if not isinstance(raw_rec, dict):
+        raise InstallerError(
+            OWNERSHIP_CONFLICT,
+            f"ownership registry {source}: record #{index} is not a JSON "
+            "object — refusing to guess ownership (R1, fail-closed)",
+        )
+    for key in _REQUIRED_RECORD_KEYS:
+        value = raw_rec.get(key)
+        if not isinstance(value, str) or not value:
+            raise InstallerError(
+                OWNERSHIP_CONFLICT,
+                f"ownership registry {source}: record #{index} has a "
+                f"missing/empty required key {key!r} — the old load crashed "
+                "on this with an unhandled KeyError; refusing to guess "
+                "ownership instead (R1, fail-closed)",
+            )
+    if not Path(raw_rec["path"]).is_absolute():
+        raise InstallerError(
+            OWNERSHIP_CONFLICT,
+            f"ownership registry {source}: record #{index} path "
+            f"{raw_rec['path']!r} is not absolute (R1, fail-closed)",
+        )
+    if raw_rec["profile"] not in KNOWN_PROFILES:
+        raise InstallerError(
+            OWNERSHIP_CONFLICT,
+            f"ownership registry {source}: record #{index} names unknown "
+            f"profile {raw_rec['profile']!r} (known: {sorted(KNOWN_PROFILES)}) — "
+            "refusing to guess ownership (R1, Г-4 style fail-closed)",
+        )
+
+
+def _record_from_raw(raw_rec: dict, *, path: str | None = None) -> Record:
+    """Build a Record from a VALIDATED raw dict; R2 raw passthrough: every
+    key outside the known schema is captured into ``extra`` verbatim."""
+    extra = {k: v for k, v in raw_rec.items() if k not in _KNOWN_RECORD_KEYS}
+    return Record(
+        path=path if path is not None else raw_rec["path"],
+        profile=raw_rec["profile"],
+        surface=raw_rec["surface"],
+        kind=raw_rec["kind"],
+        id=raw_rec["id"],
+        digest=raw_rec["digest"],
+        installed_at=raw_rec.get("installed_at", ""),
+        installed_via=raw_rec.get("installed_via", ""),
+        extra=extra,
+    )
+
+
+def _record_payload(rec: Record) -> dict:
+    """The record's on-disk form: known fields + R2 passthrough of the
+    captured unknown fields (flat merge — extra never nests under a key
+    of its own, so the document shape stays owner-agnostic)."""
+    data = {k: v for k, v in asdict(rec).items() if k != "extra"}
+    data.update(rec.extra)
+    return data
+
 
 def resolve_key(path: Path | str) -> str:
     """The normalized ownership key (P2-1, review 2026-11-24): the
@@ -88,6 +215,12 @@ class Record:
     # F-10 provenance ([ORG-v2]/S4 enum: bundle:<name> is the bundle
     # attribution surface; plugin:<name> remains the member-spelling):
     installed_via: str  # standalone | plugin:<name> | bundle:<name> | all | update | rollback
+    # R2 (D-MH1 G1 slice): unknown record fields captured VERBATIM at load
+    # and re-emitted at render — the writer merges, never overwrites, so a
+    # mixed machine (a newer engine's additive fields beside this engine's
+    # records) loses nothing on a save. deploy-time adopt() starts empty:
+    # the writer consciously rewrites a record it owns.
+    extra: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -98,6 +231,17 @@ class Ownership:
     # must not re-adopt a record the run consciously removed — a tombstone
     # survives until the next load() from disk.
     tombstones: set[str] = field(default_factory=set)
+    # R2 (D-MH1 G1): unknown TOP-LEVEL document fields, captured at load /
+    # merge and re-emitted by render_bytes() — a registry document is more
+    # than version+records (render_bytes used to serialize exactly those
+    # two keys: the silent field-loss vector on mixed machines).
+    document_extra: dict = field(default_factory=dict)
+    # D-MH1 G1 TOCTOU assert (contract §3): set by the engine to a
+    # callable invoked inside save() AFTER _merge_from_disk() and BEFORE
+    # any write — the post-merge state is the last fail-closed checkpoint;
+    # a violation raises InstallerError and the run's batch rollback
+    # restores every swap (assert → abort-or-proceed → write → save).
+    save_validator: object | None = None
 
     # -- persistence ---------------------------------------------------------
 
@@ -125,17 +269,10 @@ class Ownership:
                 f"ownership registry {own.path} is corrupt ({e}) — "
                 "refusing to guess ownership; restore it or remove it (Г-1, fail-closed)",
             ) from e
-        for raw_rec in data.get("records", []):
-            rec = Record(
-                path=raw_rec["path"],
-                profile=raw_rec.get("profile", ""),
-                surface=raw_rec.get("surface", ""),
-                kind=raw_rec.get("kind", ""),
-                id=raw_rec.get("id", ""),
-                digest=raw_rec.get("digest", ""),
-                installed_at=raw_rec.get("installed_at", ""),
-                installed_via=raw_rec.get("installed_via", ""),
-            )
+        raw_records, doc_extra = _validate_document(data, source=str(own.path))
+        own.document_extra = doc_extra  # R2: passthrough of unknown top-level fields
+        for raw_rec in raw_records:
+            rec = _record_from_raw(raw_rec)
             # P2-1: keys (and rec.path) normalize to the resolved spelling
             # at load, so pre-fix registries written under a divergent
             # spelling arbitrate correctly from the first read on. Two
@@ -153,6 +290,13 @@ class Ownership:
         parallel profile's save cannot be lost. A corrupt NON-empty disk
         file refuses the save (fail-closed, same contract as load); an
         empty file means an empty registry.
+
+        R1 (D-MH1 G1): the SAME structural validation gates the merge —
+        otherwise a parallel clean profile would adopt a poisoned record
+        from disk that load() would have refused. R2: adopted records keep
+        their unknown fields verbatim; unknown top-level fields the
+        in-memory state lacks are adopted too (in-memory wins on keys it
+        already holds — it may have consciously set them).
         """
         try:
             raw = self.path.read_text(encoding="utf-8")
@@ -172,30 +316,31 @@ class Ownership:
                 OWNERSHIP_CONFLICT,
                 f"ownership registry {self.path} is corrupt ({e}) during merge-at-save",
             ) from e
-        for raw_rec in data.get("records", []):
+        raw_records, doc_extra = _validate_document(data, source=str(self.path))
+        for key, value in doc_extra.items():
+            self.document_extra.setdefault(key, value)
+        for raw_rec in raw_records:
             path_key = resolve_key(raw_rec["path"])  # P2-1: normalized key
             if path_key in self.tombstones:
                 continue  # removed by this run — the drop must be durable
             if path_key not in self.records:
-                self.records[path_key] = Record(
-                    path=path_key,
-                    profile=raw_rec.get("profile", ""),
-                    surface=raw_rec.get("surface", ""),
-                    kind=raw_rec.get("kind", ""),
-                    id=raw_rec.get("id", ""),
-                    digest=raw_rec.get("digest", ""),
-                    installed_at=raw_rec.get("installed_at", ""),
-                    installed_via=raw_rec.get("installed_via", ""),
-                )
+                self.records[path_key] = _record_from_raw(raw_rec, path=path_key)
 
     def render_bytes(self) -> bytes:
-        """The registry's on-disk byte form (the save() payload)."""
+        """The registry's on-disk byte form (the save() payload).
+
+        R2 (D-MH1 G1): renders version + records + every unknown top-level
+        field captured at load/merge — the former version+records-only
+        serialization silently dropped foreign fields on mixed machines
+        (each profile's save re-rendered the whole document)."""
         payload = {
             "version": REGISTRY_VERSION,
             "records": [
-                asdict(r) for r in sorted(self.records.values(), key=lambda r: r.path)
+                _record_payload(r)
+                for r in sorted(self.records.values(), key=lambda r: r.path)
             ],
         }
+        payload.update(self.document_extra)
         return json.dumps(payload, indent=2, sort_keys=True).encode("utf-8") + b"\n"
 
     def save(self) -> None:
@@ -227,6 +372,14 @@ class Ownership:
                 if (st_fd.st_dev, st_fd.st_ino) != (st_path.st_dev, st_path.st_ino):
                     continue  # stale inode: retry on the live one
                 self._merge_from_disk()
+                if self.save_validator is not None:
+                    # D-MH1 G1 TOCTOU assert (contract §3): the POST-MERGE
+                    # state is the last checkpoint before the write. A
+                    # violation raises here — inside the engine's batch
+                    # try-block — so the rollback journal restores every
+                    # swap and no registry/lock bytes are written
+                    # (assert → abort-or-proceed; fail-closed).
+                    self.save_validator(self)
                 data = self.render_bytes()
                 try:
                     current = self.path.read_bytes()
