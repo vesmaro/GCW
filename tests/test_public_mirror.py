@@ -869,3 +869,102 @@ def test_child_env_drops_credential_vars_from_snapshot_children(monkeypatch):
     env = tool.child_env({"KEEP_ME": "1"})
     assert "GCW_RELEASE_TOKEN" not in env and "GH_TOKEN" not in env
     assert env["KEEP_ME"] == "1"
+
+
+# ── git identity in a bare environment (bug cc5e010e regression) ──────────────
+
+
+def _bare_git_env(home: Path) -> dict[str, str]:
+    """The env shape of the mirror pods where cc5e010e died: no git identity
+    anywhere — HOME sandboxed, global and system config emptied (/dev/null),
+    no GIT_* identity vars carried (the real pod additionally has neither
+    ~/.gitconfig nor a system config at all)."""
+    env = {key: value for key, value in _env().items()
+           if key not in {"GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL",
+                          "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"}}
+    env.update(HOME=str(home), GIT_CONFIG_GLOBAL="/dev/null",
+               GIT_CONFIG_SYSTEM="/dev/null")
+    return env
+
+
+def test_snapshot_identity_env_precedence(monkeypatch):
+    """The defaults fill only what the environment lacks: bare → all four;
+    a var carried by the caller's dict or the process env wins untouched
+    (the pod specs, an explicit operator choice)."""
+    tool = load_tool()
+    for key in tool.SNAPSHOT_IDENTITY:
+        monkeypatch.delenv(key, raising=False)
+    assert tool.snapshot_identity_env() == tool.SNAPSHOT_IDENTITY
+    got = tool.snapshot_identity_env({"GIT_AUTHOR_NAME": "Op"})
+    assert "GIT_AUTHOR_NAME" not in got and "GIT_COMMITTER_NAME" in got
+    monkeypatch.setenv("GIT_COMMITTER_EMAIL", "op@example.com")
+    got = tool.snapshot_identity_env()
+    assert "GIT_COMMITTER_EMAIL" not in got
+    assert got["GIT_AUTHOR_EMAIL"] == "Korrnals@users.noreply.github.com"
+
+
+def test_bare_env_commit_tree_mini_integration(tmp_path):
+    """The mechanism the pod fix supplies, no cluster: in an isolated repo with
+    empty global config, `git commit-tree` needs an identity — on machines
+    where git cannot auto-detect one (the pod shape, exit 128
+    'unable to auto-detect email address') it fails without, and with the four
+    identity env vars it succeeds and bakes the CR-032 author/committer. On a
+    machine whose hostname yields a fallback address the negative control
+    cannot reproduce the pod — the positive path is the binding contract."""
+    (home := tmp_path / "home").mkdir()
+    (repo := tmp_path / "repo").mkdir()
+    env = _bare_git_env(home)
+    run = lambda *a, **kw: subprocess.run(["git", *a], cwd=str(repo), env=env,
+                                          capture_output=True, text=True, **kw)
+    assert run("init", "-q", ".").returncode == 0
+    blob = run("hash-object", "-w", "--stdin", input="x\n").stdout.strip()
+    tree = run("mktree", input=f"100644 blob {blob}\ta\n").stdout.strip()
+    dead = run("commit-tree", tree, "-m", "public: snapshot")
+    if dead.returncode != 0:
+        assert dead.returncode == 128 and "auto-detect" in dead.stderr
+    env.update({"GIT_AUTHOR_NAME": "Korrnals",
+                "GIT_AUTHOR_EMAIL": "Korrnals@users.noreply.github.com",
+                "GIT_COMMITTER_NAME": "Korrnals",
+                "GIT_COMMITTER_EMAIL": "Korrnals@users.noreply.github.com"})
+    ok = run("commit-tree", tree, "-m", "public: snapshot")
+    assert ok.returncode == 0, ok.stderr
+    shown = run("cat-file", "commit", ok.stdout.strip()).stdout
+    assert shown.startswith(f"tree {tree}\n")
+    assert "author Korrnals <Korrnals@users.noreply.github.com>" in shown
+    assert "committer Korrnals <Korrnals@users.noreply.github.com>" in shown
+
+
+def test_plan_authors_snapshot_identity_in_a_bare_env(tmp_path):
+    """The third-path closure (commit-tree lives in the tool, not only in the
+    pod specs): a full `plan --fast` in the pod env shape succeeds — before
+    the fix build_snapshot's commit-tree died with exit 128 — and reports the
+    identity it becomes public: the CR-032 robot, not a machine guess."""
+    (home := tmp_path / "home").mkdir()
+    repo = tmp_path / "baretool"
+    repo.mkdir()
+    bare = _bare_git_env(home)
+    with_ident = {**bare,
+                  "GIT_AUTHOR_NAME": "Korrnals",
+                  "GIT_AUTHOR_EMAIL": "Korrnals@users.noreply.github.com",
+                  "GIT_COMMITTER_NAME": "Korrnals",
+                  "GIT_COMMITTER_EMAIL": "Korrnals@users.noreply.github.com"}
+
+    def g(*a: str, env: dict[str, str]) -> None:
+        subprocess.run(["git", *a], cwd=str(repo), env=env, capture_output=True,
+                       text=True, check=True)
+
+    # fixture repo WITHOUT the build_repo user.name/user.email config lines —
+    # the identity-less shape of the pods; the bootstrap commits carry it via env
+    g("-c", "init.defaultBranch=main", "init", "-q", env=bare)
+    write(repo, {**FILES, "public-surface.txt": MANIFEST})
+    g("add", "--", ".", env=bare)
+    g("commit", "-q", "-m", "c1", env=with_ident)
+    proc = subprocess.run([sys.executable, str(TOOL), "plan", "--fast"], cwd=str(repo),
+                          env=bare, capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "authored as: Korrnals <Korrnals@users.noreply.github.com>" in proc.stdout
+    # resume-relevant: plan writes nothing into the repository — the identity
+    # defaults touch commit objects only, never the tree or the refs
+    refs = subprocess.run(["git", "for-each-ref", "--format=%(refname)"], cwd=str(repo),
+                          env=bare, capture_output=True, text=True, check=True).stdout.split()
+    assert refs == ["refs/heads/main"]

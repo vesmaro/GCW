@@ -108,7 +108,7 @@ spec:
           volumes:
             - name: script
               configMap:
-                configMapName: mirror-reconcile-script
+                name: mirror-reconcile-script
             - name: read-token
               secret:
                 secretName: gcw-mirror-read-token

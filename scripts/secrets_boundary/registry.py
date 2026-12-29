@@ -58,7 +58,16 @@ FIRST_SEEN_FMT = "%Y-%m-%d"
 #: Default age window for ``purge`` (rotation hygiene, card 50571973 v2).
 DEFAULT_PURGE_DAYS = 30
 
-ENV_NAME_MARKER = re.compile(r"(?i)(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL)")
+#: Wave-3 additions: PASSPHRASE, and the anchored suffixes CRED / PAT.
+#: The 17.12 / 29.12 cmdline incidents measured live registered-class
+#: credentials whose names the wave-1 markers missed: GPG_PASSPHRASE
+#: (no PASSWORD/PASSWD substring), JIRA_PAT and NEXUS_CRED (bare
+#: suffixes). Anchoring CRED$/PAT$ keeps path-like names out
+#: (PATTERN, CREDIT_…, *_CREDENTIALS stays handled by the existing
+#: CREDENTIAL branch plus the suffix denylist).
+ENV_NAME_MARKER = re.compile(
+    r"(?i)(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|PASSPHRASE|CRED$|PAT$)"
+)
 #: Marker-matched env names whose value is a location, not a secret.
 ENV_NAME_SUFFIX_DENYLIST = (
     "_PATH", "_FILE", "_DIR", "_DIRECTORY", "_ENDPOINT",
@@ -82,7 +91,25 @@ WELL_KNOWN_ENV_NAMES = frozenset({
     "NPM_TOKEN", "PYPI_API_TOKEN", "TWINE_PASSWORD",
     "SENTRY_AUTH_TOKEN", "SLACK_BOT_TOKEN", "TELEGRAM_BOT_TOKEN",
     "JUPYTER_TOKEN", "POSTGRES_PASSWORD", "MYSQL_ROOT_PASSWORD",
+    # wave-3: names measured in the 17.12 / 29.12 cmdline incidents —
+    # the marker regex above covers them too; this is the belt.
+    "JIRA_PAT", "NEXUS_CRED", "GPG_PASSPHRASE", "BB_TOKEN",
+    "CONSUL_HTTP_TOKEN", "VAULT_TOKEN", "GITLAB_ACCESS_TOKEN",
+    "COSIGN_PASSWORD", "COSIGN_KEY",
 })
+
+#: The owner's single-credential-per-file directory (host convention,
+#: 2026-12-29): live values live HERE; copies in the user-session
+#: environment are stale by design (measured: all 13 incident-leaked env
+#: values matched no live file — 0/13 alive-duplicates). The build scans
+#: this directory so the store fingerprints the CURRENT values: env-only
+#: harvesting after a rotation would otherwise protect dead copies.
+SECRETS_DIR = "~/.secrets"
+#: Public material never admitted from the secrets directory.
+SECRETS_DIR_SKIP_SUFFIXES = (".pub",)
+#: Size cap for whole-content registration (single-token files and key
+#: blobs); larger files are treated as structured only.
+SECRETS_DIR_MAX_VALUE = 65536
 
 #: Fixed credential-file paths (relative to HOME, expanduser'ed).
 CREDENTIAL_FILES: tuple[str, ...] = (
@@ -557,6 +584,47 @@ def _collect_files(registry: Registry) -> None:
     _harvest_ssh_keys(registry)
 
 
+def _collect_secrets_dir(registry: Registry) -> None:
+    """Scan the single-credential-per-file directory (``SECRETS_DIR``).
+
+    Convention (host, 2026-12-29): one live credential per file — the
+    stripped file content IS the value. The whole content is always
+    registered (a bot token like ``123:ABC`` must fingerprint WHOLE —
+    splitting it on ``:`` would lose the exact value the env/argv can
+    carry); files with several lines additionally go through the JSON /
+    keyed-line harvesters, so ``.env``-style containers register each
+    leaf too. ``.pub`` (public material), directories, empty files and
+    blobs over ``SECRETS_DIR_MAX_VALUE`` are skipped — never secrets of
+    this class. Absent directory: silence, not a failure.
+    """
+    base = Path(SECRETS_DIR).expanduser()
+    if not base.is_dir():
+        return
+    for path in sorted(base.iterdir()):
+        if not path.is_file() or path.name.endswith(SECRETS_DIR_SKIP_SUFFIXES):
+            continue
+        registry.stats["files_scanned"] += 1
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            registry.stats["parse_failures"].append(
+                {"path": str(path), "reason": f"unreadable: {exc.__class__.__name__}"}
+            )
+            continue
+        value = text.strip()
+        if not value or len(value) > SECRETS_DIR_MAX_VALUE:
+            continue
+        label = f"file:{path}"
+        registry._register(value, label, origin="file")
+        if "\n" in value:
+            json_leaves = list(_iter_json_leaves(value))
+            if json_leaves:
+                _admit_pairs(registry, label, json_leaves, _json_leaf_admitted)
+            else:
+                _admit_pairs(registry, label, list(_extract_keyed_lines(value)),
+                             _line_value_admitted)
+
+
 def _load_vendor_prefixes() -> tuple[str, ...]:
     """Optional vendor prefixes from config.json (best-effort, absent = ())."""
     path = Path(STATE_DIR).expanduser() / CONFIG_NAME
@@ -671,7 +739,8 @@ def purge_fingerprints(older_than_days: int = DEFAULT_PURGE_DAYS, *,
 
 
 def build_registry() -> Registry:
-    """Build the registry from process env + known credential files.
+    """Build the registry from process env + known credential files + the
+    single-credential-per-file directory (``~/.secrets``).
 
     Best-effort by contract: unreadable or unparseable sources are recorded
     in ``registry.stats["parse_failures"]`` and never abort the build.
@@ -682,6 +751,7 @@ def build_registry() -> Registry:
     registry._enable_fingerprint_store(Path(STATE_DIR).expanduser() / FINGERPRINTS_NAME)
     _collect_env(registry)
     _collect_files(registry)
+    _collect_secrets_dir(registry)
     registry.vendor_prefixes = _load_vendor_prefixes()
     registry._flush_fingerprints()
     logger.info(

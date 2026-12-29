@@ -50,6 +50,21 @@ NS = os.environ.get("MIRROR_NS", "gcw-ci-test")
 JOB_IMAGE = os.environ.get("MIRROR_IMAGE", "python:3.12-slim")
 SA_DIR = Path("/var/run/secrets/kubernetes.io/serviceaccount")
 
+# Git identity for every container of the delivery job (bug cc5e010e): cluster
+# pods carry no git config, so the snapshot creation died inside the build
+# container with `git commit-tree` exit 128 — "unable to auto-detect email
+# address". The identity is the mirror bot (CR-032), byte-identical to every
+# snapshot commit made so far and to the plan-pod env in run_mirror_cluster.sh
+# (both entrances, one semantics). It touches the commit/tag objects only —
+# never the content tree — so the trailer-based resume logic in
+# mirror_release.py is unaffected.
+GIT_IDENTITY_ENV = [
+    {"name": "GIT_AUTHOR_NAME", "value": "Korrnals"},
+    {"name": "GIT_AUTHOR_EMAIL", "value": "Korrnals@users.noreply.github.com"},
+    {"name": "GIT_COMMITTER_NAME", "value": "Korrnals"},
+    {"name": "GIT_COMMITTER_EMAIL", "value": "Korrnals@users.noreply.github.com"},
+]
+
 Transport = Callable[[str, dict[str, str], bytes | None, str], tuple[int, bytes]]
 
 
@@ -219,6 +234,7 @@ def job_manifest(tag: str, chain_prev: str) -> dict:
             "initContainers": [{"name": "build", "image": JOB_IMAGE,
                                 "securityContext": {"privileged": True},
                                 "command": ["sh", "-c", build_script],
+                                "env": list(GIT_IDENTITY_ENV),
                                 "volumeMounts": [{"name": "work", "mountPath": "/work"},
                                                  {"name": "read-token",
                                                   "mountPath": "/run/secrets/read",
@@ -227,6 +243,7 @@ def job_manifest(tag: str, chain_prev: str) -> dict:
             "containers": [{"name": "publish", "image": JOB_IMAGE,
                             "securityContext": {"privileged": False},
                             "command": ["sh", "-c", publish_script],
+                            "env": list(GIT_IDENTITY_ENV),
                             "volumeMounts": [{"name": "work", "mountPath": "/work"},
                                              {"name": "write-token",
                                               "mountPath": "/run/secrets/write",
@@ -306,6 +323,8 @@ def tick(dry: bool, gh: Callable = gh_get, k8s_call: Callable = k8s,
 
     decision = {"action": "noop", "tag": "", "rc": 0, "reason": "nothing pending",
                 "pending": [r["tag_name"] for r in candidates]}
+    skipped: list[str] = []       # named candidates passed over by the scan
+    retro_skips: list[str] = []   # subset: below the mirror tip (K10 skip, never a job)
     if True:  # scan pass (pause returned above)
         for rel in candidates:  # ascending: deliver the oldest gap first
             tag = rel["tag_name"]
@@ -313,14 +332,35 @@ def tick(dry: bool, gh: Callable = gh_get, k8s_call: Callable = k8s,
             st_rel, pub_obj = gh(f"{API}/repos/{REPO_PUBLIC}/releases/tags/{tag}", token="")
             d = decide(rel, authors, st_tag == 200,
                        pub_obj if st_rel == 200 else None, highest_public, paused=False)
-            if d["action"] in ("create", "retro"):
+            if d["action"] == "create":
                 below = [t for t in published_public
                          if t != tag and semver(t) < semver(tag)]
                 d["chain_prev"] = max(below, key=semver) if below else ""
                 decision = d
                 break
+            if d["action"] == "retro":
+                # CR-090 automation blocker (SRE card 0c62e269, proved by a live --dry
+                # tick): a lagging tag BELOW the mirror tip is a documented
+                # retro-publication SKIP — forbidden to publish (decide() still reports
+                # action "retro"; the poller never turns it into a job). It must NOT end
+                # the scan: the old break-on-retro let a single history gap (v0.7.0 under
+                # a v0.58.2 tip) mask every newer pending release, so the directive
+                # "release published → mirror caught up" was never executed for the real
+                # lag (v0.59.0). Record it by name and keep scanning upward.
+                retro_skips.append(tag)
+                skipped.append(tag)
+                continue
             if d["action"] == "noop" and "unreadable" not in d["reason"]:
+                skipped.append(tag)
                 decision["reason"] = d["reason"]  # latest delivered — but keep scanning
+    if retro_skips:  # a retro skip line rides the status whether or not a create follows
+        decision["skipped_retro"] = retro_skips
+        decision["skipped"] = skipped
+        note = "skipped retro: " + ", ".join(
+            f"{t} below mirror tip ({highest_public})" for t in retro_skips)
+        decision["reason"] = note + "; " + decision["reason"]
+    elif skipped:
+        decision["skipped"] = skipped
     decision.setdefault("rc", 0)
 
     # hub last-mile observation (probe only — fixing a lag belongs to the

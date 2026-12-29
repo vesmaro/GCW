@@ -91,6 +91,58 @@ def test_job_manifest_name_lock_and_secret_isolation():
     assert "--no-chain" in m2["spec"]["template"]["spec"]["initContainers"][0]["command"][2]
 
 
+# ── git identity in the pods (bug cc5e010e regression) ────────────────────────
+
+# The CR-032 mirror bot, byte-identical to every snapshot commit so far.
+SNAPSHOT_IDENTITY = {"GIT_AUTHOR_NAME": "Korrnals",
+                     "GIT_AUTHOR_EMAIL": "Korrnals@users.noreply.github.com",
+                     "GIT_COMMITTER_NAME": "Korrnals",
+                     "GIT_COMMITTER_EMAIL": "Korrnals@users.noreply.github.com"}
+
+
+def _env_of(container: dict) -> dict[str, str]:
+    return {e["name"]: e["value"] for e in container.get("env", [])}
+
+
+def test_job_manifest_carries_git_identity():
+    """cc5e010e: the cluster pods have no git config anywhere — the snapshot
+    creation died in the build container with `git commit-tree` exit 128
+    ("unable to auto-detect email address"). Both containers of the delivery
+    pod carry the four identity vars with the CR-032 bot values (one semantics
+    with the plan-pod test below); credential vars stay out of the env."""
+    m = rc.job_manifest("v0.59.0", "v0.58.1")
+    pod = m["spec"]["template"]["spec"]
+    for container in (*pod["initContainers"], *pod["containers"]):
+        env = _env_of(container)
+        assert {key: env.get(key) for key in SNAPSHOT_IDENTITY} == SNAPSHOT_IDENTITY, \
+            container["name"]
+        assert not {"GCW_RELEASE_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"} & set(env)
+
+
+def test_print_manifest_cli_carries_git_identity(capsys):
+    """The --print-manifest path is what the operator runner pipes into kubectl
+    (one executable source, cascade F-6) — the rendered document itself must
+    carry the identity, not only the in-memory dict."""
+    assert rc.main(["--print-manifest", "--tag", "v0.59.0", "--chain-prev", "v0.58.1"]) == 0
+    m = json.loads(capsys.readouterr().out)
+    pod = m["spec"]["template"]["spec"]
+    for container in (*pod["initContainers"], *pod["containers"]):
+        env = _env_of(container)
+        assert {key: env.get(key) for key in SNAPSHOT_IDENTITY} == SNAPSHOT_IDENTITY
+
+
+def test_plan_pod_spec_carries_git_identity():
+    """The second entrance (the pre-cut plan-pod, rendered inline by
+    run_mirror_cluster.sh) — the failed job of the triage (gcw-mirror-plan-*)
+    ran THIS spec. The heredoc must carry the same four vars with the same
+    values: both entrances, one semantics."""
+    import re as _re
+    text = (ROOT / "scripts" / "ci" / "run_mirror_cluster.sh").read_text(encoding="utf-8")
+    heredoc = text.split("<<PLAN", 1)[1].split("\nPLAN\n", 1)[0]
+    env = dict(_re.findall(r'- name: (\S+)\n\s+value: "([^"]*)"', heredoc))
+    assert {key: env.get(key) for key in SNAPSHOT_IDENTITY} == SNAPSHOT_IDENTITY
+
+
 def test_semver_ordering():
     assert rc.semver("v0.58.1") > rc.semver("v0.58.0")
     assert rc.semver("v0.59.0") > rc.semver("v0.58.9")
@@ -813,6 +865,99 @@ def test_tick_paused_and_empty_never_raise(tmp_path, monkeypatch):
     d2 = rc.tick(dry=False, gh=gh2, k8s_call=lambda m, p, b=None: (404, {})
                  if "pause" in p else (200, {}), read_token_path=str(tmp_path / "no"))
     assert d2["action"] == "noop"
+
+
+def _mixed_queue_gh(private_releases, public_tip="v0.58.2"):
+    """A fake transport for a queue with a stale history tag below the mirror tip,
+    the already-delivered tip tag, and a newer lagging tag — the exact live --dry
+    shape from SRE card 0c62e269 (CR-090 automation blocker)."""
+    import base64
+    b64 = base64.b64encode(b"Korrnals\n").decode()
+
+    def gh(url, token=""):
+        if "Korrnals" in url and "/releases?per_page=100" in url:
+            return 200, private_releases
+        if "contents/" in url:
+            return 200, {"content": b64}
+        if "vesmaro/GCW/git/ref/tags" in url:
+            return (200, {}) if url.endswith(public_tip) else (404, None)
+        if "vesmaro/GCW/releases/tags" in url:
+            if url.endswith(public_tip):
+                return 200, {"tag_name": public_tip, "draft": False, "prerelease": False}
+            return 404, None
+        if "vesmaro/GCW/releases?per_page=100" in url:
+            return 200, [{"tag_name": public_tip, "draft": False, "prerelease": False}]
+        return 200, None
+    return gh
+
+
+def test_tick_mixed_queue_skips_retro_and_reaches_the_real_lag():
+    """CR-090 blocker fix: a stale history tag below the mirror tip must be a
+    named SKIP-and-continue, not a break — the poller has to reach and expose the
+    genuine lag above the tip. Before the fix the oldest-first scan died on
+    v0.7.0 (retro) and never got to v0.59.0."""
+    releases = [{"tag_name": "v0.7.0", "draft": False, "prerelease": False,
+                 "author": {"login": "Korrnals"}},      # stale history, below tip
+                {"tag_name": "v0.58.2", "draft": False, "prerelease": False,
+                 "author": {"login": "Korrnals"}},       # already published at the tip
+                {"tag_name": "v0.59.0", "draft": False, "prerelease": False,
+                 "author": {"login": "Korrnals"}}]       # the real lag
+    gh = _mixed_queue_gh(releases)
+
+    def k8s_none(method, path, body=None):
+        return (404, {}) if "pause" in path else (200, {})
+
+    d = rc.tick(dry=True, gh=gh, k8s_call=k8s_none, read_token_path="/nonexistent")
+
+    assert d["action"] == "create" and d["tag"] == "v0.59.0", \
+        "the scan must reach the newest pending release past the retro gap"
+    # the retro tag is a named skip and the already-delivered tip tag too — both
+    # recorded by name while the loop kept scanning upward:
+    assert d["skipped_retro"] == ["v0.7.0"]
+    assert d["skipped"] == ["v0.7.0", "v0.58.2"]
+    assert "skipped retro: v0.7.0 below mirror tip (v0.58.2)" in d["reason"]
+    # the digest chain continues from the real mirror tip, never from a skipped
+    # retro tag (K10/K8):
+    assert d["chain_prev"] == "v0.58.2"
+    assert d["rc"] == 0
+
+
+def test_tick_purely_retro_queue_spawns_no_job(tmp_path):
+    """Regression: a queue whose only entry is below the mirror tip is a documented
+    skip — no job, green tick, but the skip stays named in the status. The old
+    break-on-retro reported action 'retro'; now it is a noop carrying the skip."""
+    releases = [{"tag_name": "v0.7.0", "draft": False, "prerelease": False,
+                 "author": {"login": "Korrnals"}}]
+    gh = _mixed_queue_gh(releases)
+    posts = []
+
+    def k8s(method, path, body=None):
+        if method == "POST" and "/jobs" in path:
+            posts.append(path)
+        return (404, {}) if "pause" in path else (200, {})
+
+    d = rc.tick(dry=False, gh=gh, k8s_call=k8s, read_token_path=str(tmp_path / "no"))
+    assert d["action"] == "noop" and d["tag"] == "" and d["rc"] == 0
+    assert posts == [], "a documented retro skip must never spawn a delivery job"
+    assert d["skipped_retro"] == ["v0.7.0"]
+    assert "skipped retro: v0.7.0 below mirror tip (v0.58.2)" in d["reason"]
+
+
+def test_tick_empty_queue_no_job_and_zero_pending(tmp_path):
+    """Regression (no false trigger): an empty published tail yields a green noop
+    with an empty pending list and no job."""
+    gh = _mixed_queue_gh([])
+    posts = []
+
+    def k8s(method, path, body=None):
+        if method == "POST" and "/jobs" in path:
+            posts.append(path)
+        return (404, {}) if "pause" in path else (200, {})
+
+    d = rc.tick(dry=False, gh=gh, k8s_call=k8s, read_token_path=str(tmp_path / "no"))
+    assert d["action"] == "noop" and d["rc"] == 0
+    assert d["pending"] == [] and "skipped_retro" not in d
+    assert posts == []
 
 
 def test_tick_gc_deletes_only_old_successful(tmp_path):

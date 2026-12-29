@@ -196,7 +196,11 @@ Facts that matter to operators:
   procedure requires a full `public-plan` on the cluster BEFORE the cut — gate
   (c) green in the **clean single-branch clone** shape a public user gets,
   never a working clone with extra refs (`scripts/ci/run_mirror_cluster.sh
-  --plan`, job `gcw-mirror-plan-<sha>`, publishes nothing). The leg carrier
+  --plan`, job `gcw-mirror-plan-<sha>`, publishes nothing). The entry to this
+  leg is the runner itself — `scripts/ci/run_mirror_cluster.sh --plan --commit
+  <sha> --chain-prev <tag>`; `make mirror-release` never forwards the plan (its
+  recipe calls the runner with `--tag` only), so the pre-cut plan has no make
+  target. The leg carrier
   enforces the other half mechanically: a build without the recorded clean-clone
   gate refuses every write act — push, attach, flip, dispatch. Until the plan
   entry rides the pipeline's own flip, its place in the cut sequence is the

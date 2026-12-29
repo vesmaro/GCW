@@ -1,4 +1,5 @@
-"""Units for the argv_shield package (wave-2, incident #103 class).
+"""Units for the argv_shield package (wave-2 + wave-3, incident #103 and
+the distrobox-enter --env=K=v cmdline class).
 
 Synthetic fixtures ONLY — no real credential values anywhere. Covers:
 fingerprint matching (literal whole-token, key-value compositions,
@@ -39,25 +40,33 @@ from argv_shield import (
     MATCH_BASE64,
     MATCH_HEX,
     MATCH_KV_BASE64,
+    MATCH_KV_BASE64_NESTED,
     MATCH_KV_HEX,
+    MATCH_KV_NESTED,
     MATCH_KEY_VALUE,
     MATCH_LITERAL,
     SURFACE_ARGV,
     SURFACE_ENVIRON,
     ShieldError,
     ShieldIndex,
+    apply_rewrite,
     check_argv,
+    env_file_text,
     load_index,
+    parse_env_flags,
+    plan_rewrite,
     resolve_derived,
     resolve_ttl,
     sweep_proc,
 )
+from argv_shield.cli import REAP_ENV, RUN_DIR, SHIM_GUARD_ENV
 from argv_shield.registry_cache import (
     CACHE_VERSION,
     DERIVED_ENV,
     cache_path,
     source_path,
 )
+from argv_shield.rewrite import write_env_file
 from argv_shield.scanner import ProcHit
 from secrets_boundary.registry import (
     ENV_NAME_MARKER,
@@ -1026,6 +1035,439 @@ def test_wrapper_hook_failure_strict_refuses(tmp_path, stub_bin):
     assert proc.returncode == 1
     assert "STUB" not in proc.stdout                 # fail-closed in strict
     assert "hook failure" in proc.stderr
+
+
+# ── v3: nested --env=KEY=value composition (matcher + sweep) ─────────────
+def test_match_nested_env_composition():
+    """The distrobox-enter shape: wave-2 saw 0 here — the regression."""
+    index = ShieldIndex.from_records(_records())
+    hits = index.match_argv(["podman", "exec", f"--env=VAULT_TOKEN={SECRET_FILE}",
+                             "ctr", "sh"])
+    assert hits == [ArgHit(index=2, label=LABEL_FILE, match=MATCH_KV_NESTED)]
+
+
+def test_match_key_value_level_unchanged():
+    """Single composition keeps the wave-2 key-value level; the
+    flag-prefixed double composition lands one level deeper (nested)."""
+    index = ShieldIndex.from_records(_records())
+    hits = index.match_argv([f"K={SECRET_FILE}", f"-e=K={SECRET_FILE}"])
+    assert [h.match for h in hits] == [MATCH_KEY_VALUE, MATCH_KV_NESTED]
+
+
+def test_match_nested_value_containing_equals():
+    """--env=K=A=B: the value is A=B — found at the KEY boundary."""
+    value = "AA==BB-cc-DD"
+    index = ShieldIndex.from_records(
+        [{"sha256": sha16(value), "source": "file:x.json", "length": len(value)}])
+    hits = index.match_argv([f"--env=K={value}"])
+    assert len(hits) == 1 and hits[0].match == MATCH_KV_NESTED
+
+
+def test_match_nested_derived_gating():
+    value = SECRET_ENV
+    b64 = base64.b64encode(value.encode()).decode()
+    rec = {"sha256": sha16(b64), "source": LABEL_ENV, "length": len(b64),
+           "kind": "base64"}
+    index = ShieldIndex.from_records([rec], derived=True)
+    hits = index.match_argv([f"--env=X={b64}"])
+    assert hits == [ArgHit(index=0, label=LABEL_ENV,
+                           match=MATCH_KV_BASE64_NESTED)]
+    assert ShieldIndex.from_records([rec], derived=False).match_argv(
+        [f"--env=X={b64}"]) == []
+
+
+def test_sweep_detects_distrobox_env_argv_without_printing_value(tmp_path):
+    proc = _make_fake_proc(tmp_path, {
+        4242: {"cmdline": ["podman", "exec", "--interactive",
+                           f"--env=VAULT_TOKEN={SECRET_FILE}", "ctr"],
+               "comm": "podman"},
+    })
+    report = sweep_proc(ShieldIndex.from_records(_records()), root=proc)
+    assert report.hits == [
+        ProcHit(pid=4242, comm="podman", label=LABEL_FILE, occurrences=1,
+                match=MATCH_KV_NESTED)
+    ]
+    rendered = json.dumps([hit._asdict() for hit in report.hits])
+    assert SECRET_FILE not in rendered
+
+
+# ── v3: env-flag -> env-file rewrite plan ────────────────────────────────
+def _index() -> ShieldIndex:
+    return ShieldIndex.from_records(_records())
+
+
+def test_parse_env_flags_forms():
+    argv = ["podman", "exec", "--env=A=1", "-e", "B=2", "-e=C=3", "-eD=4",
+            "--env=E", "--env-file", "f.env", "ctr", "sh", "-c", "--env=INNER=x"]
+    flags = parse_env_flags(argv)
+    # -eD=4: merged short form (-eKEY=value), GNU glued style — parsed
+    # like every other form (never silently skipped); -env=E pass-through
+    # carries no value; INNER (after CONTAINER) is not podman's option.
+    assert [(f.key, f.span) for f in flags] == [("A", 1), ("B", 2), ("C", 1),
+                                                ("D", 1)]
+    assert all(f.value != "x" for f in flags)
+
+
+def test_plan_moves_merged_short_form():
+    argv = ["podman", "run", f"-eVAULT={SECRET_FILE}", "--env", "LANG=x", "img"]
+    plan = plan_rewrite(_index(), argv)
+    assert [(e.key, e.span) for e in plan.moved] == [("VAULT", 1)]
+    assert plan.values == (("VAULT", SECRET_FILE),)
+
+
+def test_plan_moves_only_registered_values():
+    argv = ["podman", "exec", f"--env=VAULT_TOKEN={SECRET_FILE}",
+            "--env=LANG=en_US.UTF-8", "-e", f"T={SECRET_ENV}", "ctr"]
+    plan = plan_rewrite(_index(), argv)
+    assert [e.key for e in plan.moved] == ["VAULT_TOKEN", "T"]
+    assert plan.values == (("VAULT_TOKEN", SECRET_FILE), ("T", SECRET_ENV))
+    assert plan.insert_at == 2
+    assert plan.kept_hits == ()
+
+
+def test_plan_key_collision_stays_unmoved():
+    """A registered key re-assigned later by a plain flag: moving it would
+    invert precedence — so nothing moves, kept_hits reports it."""
+    argv = ["podman", "run", f"--env=K={SECRET_FILE}", "--env", "K=safe", "img"]
+    plan = plan_rewrite(_index(), argv)
+    assert plan.moved == ()
+    assert [e.key for e in plan.kept_hits] == ["K"]
+    assert plan.empty
+
+
+def test_apply_rewrite_shape_and_precedence():
+    argv = ["podman", "exec", f"--env=A={SECRET_FILE}", "--env=LANG=x",
+            f"-e", f"B={SECRET_ENV}", "ctr", "echo", "hi"]
+    plan = plan_rewrite(_index(), argv)
+    out = apply_rewrite(argv, plan, Path("/run/private.env"))
+    assert out == ["podman", "exec", "--env-file=/run/private.env",
+                   "--env=LANG=x", "ctr", "echo", "hi"]
+    # a KEPT flag of a moved key would win over the file — the plan never
+    # creates that situation (collision rule), and unrelated order is
+    # byte-identical:
+    assert SECRET_FILE not in " ".join(out) and SECRET_ENV not in " ".join(out)
+
+
+def test_env_file_text_and_private_permissions(tmp_path):
+    run_dir = tmp_path / "run"
+    text = env_file_text([("A", "1"), ("B", "x=y")])
+    assert text == "A=1\nB=x=y\n"
+    path = write_env_file([("A", SECRET_FILE)], run_dir)
+    assert mode_of(path) == 0o600
+    assert mode_of(run_dir) == 0o700
+    assert path.read_text(encoding="utf-8") == f"A={SECRET_FILE}\n"
+
+
+# ── v3: exec command (end-to-end against a stub real binary) ────────────
+@pytest.fixture()
+def real_stub(tmp_path) -> tuple[Path, Path]:
+    """Fake "real podman": records its argv (and the env-file content while
+    the guarded process is alive) into a dump, exits 7 to test rc
+    propagation."""
+    dump = tmp_path / "dump.txt"
+    stub = tmp_path / "realpodman"
+    stub.write_text(
+        "#!/bin/sh\n"
+        'i=0; for a in "$@"; do printf "argv[%d]=%s\\n" "$i" "$a" >> "$DUMP"; '
+        "i=$((i+1)); done\n"
+        'for a in "$@"; do case "$a" in --env-file=*) '
+        'printf "envfile:" >> "$DUMP"; cat "${a#--env-file=}" >> "$DUMP";; esac; done\n'
+        'printf "guard=%s\\n" "${GCW_ARGV_SHIELD_SHIM:-}" >> "$DUMP"\n'
+        "exit 7\n",
+        encoding="utf-8",
+    )
+    stub.chmod(0o755)
+    return stub, dump
+
+
+def _run_exec(home: Path, stub: Path, args: list[str],
+              extra_env: dict[str, str] | None = None,
+              dump: Path | None = None) -> subprocess.CompletedProcess:
+    env = {
+        "HOME": str(home),
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "DUMP": str(dump) if dump is not None else "",
+    }
+    if extra_env:
+        env.update(extra_env)
+    return subprocess.run(
+        [sys.executable, "-I", str(PKG_DIR / "__main__.py"), "exec", "--",
+         str(stub), *args],
+        env=env, capture_output=True, text=True, timeout=120,
+    )
+
+
+def test_exec_moves_registered_env_and_propagates_rc(shield_home, real_stub):
+    stub, dump = real_stub
+    dump.parent.mkdir(parents=True, exist_ok=True)
+    proc = _run_exec(shield_home, stub, [
+        "exec", "--interactive", f"--env=VAULT_TOKEN={SECRET_FILE}",
+        "--env=LANG=en_US.UTF-8", f"--env=DISTROBOX_ENTER_PATH=/p", "ctr", "sh",
+    ], dump=dump)
+    assert proc.returncode == 7                      # child rc propagated
+    assert dump.exists()
+    recorded = dump.read_text(encoding="utf-8")
+    argv_part = "\n".join(l for l in recorded.splitlines() if l.startswith("argv["))
+    assert SECRET_FILE not in argv_part              # value gone from argv
+    assert "--env-file=" in argv_part                # replaced in place
+    assert f"envfile:VAULT_TOKEN={SECRET_FILE}" in recorded  # moved, intact
+    assert f"--env=LANG=en_US.UTF-8" in argv_part    # non-secret kept
+    assert "guard=1" in recorded                     # loop guard on the child
+    assert "[argv_shield]" in proc.stderr and "moved" in proc.stderr
+    assert SECRET_FILE not in proc.stdout + proc.stderr
+    # env-file removed once the guarded process exited:
+    run_dir = Path(RUN_DIR).expanduser()
+    assert run_dir.is_dir() and list(run_dir.glob("env-*.env")) == []
+
+
+def test_exec_clean_argv_passthrough(shield_home, real_stub):
+    stub, dump = real_stub
+    proc = _run_exec(shield_home, stub, ["exec", "--env=LANG=x", "ctr"],
+                     dump=dump)
+    assert proc.returncode == 7
+    recorded = dump.read_text(encoding="utf-8")
+    assert "--env-file=" not in recorded
+    assert "--env=LANG=x" in recorded
+    assert proc.stderr == ""
+
+
+def test_exec_off_env_skips_rewrite(shield_home, real_stub):
+    stub, dump = real_stub
+    proc = _run_exec(shield_home, stub, ["exec", f"--env=K={SECRET_FILE}", "ctr"],
+                     extra_env={"GCW_ARGV_SHIELD": "off"}, dump=dump)
+    assert proc.returncode == 7
+    assert f"argv[1]=--env=K={SECRET_FILE}" in dump.read_text(encoding="utf-8")
+    assert proc.stderr == ""
+
+
+def test_exec_loop_guard_skips_rewrite(shield_home, real_stub):
+    """Already-guarded child reaching another shim must exec verbatim —
+    no fork chain, no double env-file."""
+    stub, dump = real_stub
+    _run_exec(shield_home, stub, ["exec", f"--env=K={SECRET_FILE}", "ctr"],
+              extra_env={SHIM_GUARD_ENV: "1"}, dump=dump)
+    recorded = dump.read_text(encoding="utf-8")
+    assert f"argv[1]=--env=K={SECRET_FILE}" in recorded  # verbatim
+    assert "--env-file=" not in recorded
+
+
+def test_exec_missing_store_warns_and_runs(tmp_path, real_stub):
+    empty_home = tmp_path / "nohome"
+    empty_home.mkdir()
+    stub, dump = real_stub
+    proc = _run_exec(empty_home, stub, ["exec", "ps"], dump=dump)
+    assert proc.returncode == 7
+    assert dump.exists()
+    assert "hook failure" in proc.stderr
+
+
+def test_exec_missing_store_strict_refuses(tmp_path, real_stub):
+    empty_home = tmp_path / "nohome"
+    empty_home.mkdir()
+    stub, dump = real_stub
+    proc = _run_exec(empty_home, stub, ["exec", "ps"],
+                     extra_env={"GCW_ARGV_SHIELD": "strict"}, dump=dump)
+    assert proc.returncode == 2
+    assert not dump.exists()
+
+
+# ── v3 exec exit-code contract (README: load-bearing against re-entry
+# retry loops — pinned by tests, not prose) ────────────────────────────
+def test_exec_missing_binary_exits_127(shield_home):
+    """Absent exec target -> EXACTLY 127, the shell not-found code that
+    host-spawn / distrobox-host-exec retry loops key on."""
+    proc = subprocess.run(
+        [sys.executable, "-I", str(PKG_DIR / "__main__.py"), "exec", "--",
+         str(shield_home / "no-such-podman"), "ps"],
+        env={"HOME": str(shield_home),
+             "PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+        capture_output=True, text=True, timeout=60,
+    )
+    assert proc.returncode == 127
+    assert "command not found" in proc.stderr
+
+
+def test_exec_not_executable_exits_126(shield_home, tmp_path):
+    """Non-executable target -> EXACTLY 126 (no fork: nothing ran)."""
+    nonexec = tmp_path / "podman-noexec"
+    nonexec.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    nonexec.chmod(0o644)
+    proc = subprocess.run(
+        [sys.executable, "-I", str(PKG_DIR / "__main__.py"), "exec", "--",
+         str(nonexec), "ps"],
+        env={"HOME": str(shield_home),
+             "PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+        capture_output=True, text=True, timeout=60,
+    )
+    assert proc.returncode == 126
+
+
+def test_exec_not_executable_after_move_exits_126(shield_home, tmp_path):
+    """Fork path (env-file written, then the guarded exec fails): the
+    conduit must propagate 126 and still unlink the env-file."""
+    nonexec = tmp_path / "podman-noexec2"
+    nonexec.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    nonexec.chmod(0o644)
+    proc = subprocess.run(
+        [sys.executable, "-I", str(PKG_DIR / "__main__.py"), "exec", "--",
+         str(nonexec), "exec", f"--env=VAULT_TOKEN={SECRET_FILE}", "ctr"],
+        env={"HOME": str(shield_home),
+             "PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+        capture_output=True, text=True, timeout=60,
+    )
+    assert proc.returncode == 126
+    run_dir = Path(RUN_DIR).expanduser()
+    assert list(run_dir.glob("env-*.env")) == []
+    assert SECRET_FILE not in proc.stdout + proc.stderr
+
+
+def test_exec_strict_refuses_uncollidable_move(shield_home, real_stub):
+    """Collision + strict: the value cannot be moved safely — refuse."""
+    stub, dump = real_stub
+    proc = _run_exec(shield_home, stub,
+                     ["run", f"--env=K={SECRET_FILE}", "--env", "K=safe", "img"],
+                     extra_env={"GCW_ARGV_SHIELD": "strict"}, dump=dump)
+    assert proc.returncode == 1
+    assert not dump.exists()
+
+
+def test_exec_reaps_stale_env_files(shield_home, real_stub):
+    stub, dump = real_stub
+    run_dir = Path(RUN_DIR).expanduser()
+    run_dir.mkdir(parents=True, exist_ok=True)
+    stale = run_dir / "env-old.env"
+    stale.write_text("A=1\n", encoding="utf-8")
+    old = time.time() - 999_999
+    os.utime(stale, (old, old))
+    proc = _run_exec(shield_home, stub, ["exec", "ps"],
+                     extra_env={REAP_ENV: "3600"}, dump=dump)
+    assert proc.returncode == 7
+    assert not stale.exists()
+
+
+# ── v3: shield-env export (compose-side distrobox-enter patch) ──────────
+def _run_shield_env(home: Path, extra: dict[str, str]) -> subprocess.CompletedProcess:
+    env = {"HOME": str(home), "PATH": os.environ.get("PATH", "/usr/bin:/bin")}
+    env.update(extra)
+    return subprocess.run(
+        [sys.executable, "-I", str(PKG_DIR / "__main__.py"), "shield-env"],
+        env=env, capture_output=True, text=True, timeout=60,
+    )
+
+
+def test_shield_env_moves_registered_and_lists_names(shield_home):
+    proc = _run_shield_env(shield_home, {
+        "VAULT_TESTK": SECRET_FILE, "PLAIN_VAR": "nothing-special",
+        # a denied name (SHELL is in distrobox's own dump denylist)
+        # carrying a registered value must NOT move; HOME stays intact:
+        "SHELL": SECRET_ENV,
+    })
+    assert proc.returncode == 0
+    lines = proc.stdout.splitlines()
+    path, names = lines[0], lines[1] if len(lines) > 1 else ""
+    assert names.split() == ["VAULT_TESTK"]        # denied/noneval skipped
+    p = Path(path)
+    assert p.is_file() and mode_of(p) == 0o600
+    assert p.read_text(encoding="utf-8") == f"VAULT_TESTK={SECRET_FILE}\n"
+    assert SECRET_FILE not in proc.stdout + proc.stderr
+
+
+def test_shield_env_clean_is_quiet_two_empty_lines(shield_home):
+    proc = _run_shield_env(shield_home, {"PLAIN_VAR": "nothing-special"})
+    assert proc.returncode == 0
+    assert proc.stdout.splitlines()[:2] == ["", ""]
+
+
+def test_shield_env_missing_store_degrades_empty(sandbox_home):
+    proc = _run_shield_env(sandbox_home, {"VAULT_TESTK": SECRET_FILE})
+    assert proc.returncode == 0
+    assert proc.stdout.splitlines()[:2] == ["", ""]
+
+
+# ── v3: distrobox-enter patcher (compose-side choke point) ──────────────
+ENVPATCH = PKG_DIR / "shell" / "install_distrobox_envfile.sh"
+
+FAKE_ENTER = """#!/bin/sh
+set -eu
+container_name="$1"
+result_command="exec"
+	result_command="${result_command}
+		--interactive"
+	set +o xtrace
+	# filter the environment so that we do not have strange variables
+	result_command="${result_command}
+		$(printenv | grep '=' | grep -Ev '"|`|\\$' |
+		grep -Ev '^(CONTAINER_ID|FPATH|HOST|HOSTNAME|HOME|PATH|PROFILEREAD|PWD|SHELL|XDG_SEAT|XDG_VTNR|XDG_.*_DIRS|^_)' |
+		sed 's/ /\\ /g' | sed 's/^\\(.*\\)$/--env=\\1/g')"
+	result_command="${result_command}
+		${container_name}"
+printf '%s\\n' "$result_command" | tr -d '\\t'
+"""
+
+
+def _fake_enter(tmp_path) -> Path:
+    f = tmp_path / "distrobox-enter"
+    f.write_text(FAKE_ENTER, encoding="utf-8")
+    f.chmod(0o755)
+    return f
+
+
+def test_envfile_patch_round_trip_and_semantics(shield_home, tmp_path):
+    fake = _fake_enter(tmp_path)
+    original = fake.read_text(encoding="utf-8")
+    r = subprocess.run(["sh", str(ENVPATCH), "--file", str(fake)],
+                       env={"HOME": str(shield_home), "PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    patched = fake.read_text()
+    assert "GCW-ARGV-SHIELD-ENVFILE v3 BEGIN" in patched
+    assert (tmp_path / "distrobox-enter.pre-gcw-envfile").read_text() == original
+    # the composer block must be builtin-only: no PATH sed/awk/head
+    # (same re-entry hazard class as a proxy python3), and the protocol
+    # parsed by parameter expansion
+    block = patched.split("ENVFILE v3 BEGIN", 1)[1].split("ENVFILE v3 END", 1)[0]
+    assert " sed" not in block and "| sed" not in block and "awk" not in block
+    assert "head" not in block and "tail" not in block
+    assert "${gcw_shield_out%%" in block and "${gcw_shield_out#*" in block
+
+    # run the patched composer: the secret moves to the env-file, the
+    # classic printenv dump loses it, non-secrets survive
+    out = subprocess.run(
+        ["sh", str(fake), "ctrname"],
+        env={"HOME": str(shield_home), "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+             "VAULT_TESTK": SECRET_FILE, "PLAIN_VAR": "ok-1"},
+        capture_output=True, text=True, timeout=60,
+    )
+    assert out.returncode == 0, out.stderr
+    assert "--env-file=" in out.stdout
+    assert f"--env=VAULT_TESTK={SECRET_FILE}" not in out.stdout
+    assert "--env=PLAIN_VAR=ok-1" in out.stdout
+    assert SECRET_FILE not in out.stdout
+    ef = [w.split("=", 1)[1] for w in out.stdout.split() if w.startswith("--env-file=")][0]
+    p = Path(ef)
+    assert mode_of(p) == 0o600 and p.read_text(encoding="utf-8") == f"VAULT_TESTK={SECRET_FILE}\n"
+
+    # idempotent re-apply: still exactly one block, semantics unchanged
+    subprocess.run(["sh", str(ENVPATCH), "--file", str(fake)],
+                   env={"HOME": str(shield_home)}, capture_output=True, timeout=60, check=True)
+    assert patched.count("ENVFILE v3 BEGIN") == fake.read_text().count("ENVFILE v3 BEGIN") == 1
+
+    # uninstall restores
+    r = subprocess.run(["sh", str(ENVPATCH), "--uninstall", "--file", str(fake)],
+                       env={"HOME": str(shield_home)}, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0
+    assert fake.read_text() == original
+
+
+def test_envfile_patch_refuses_when_anchor_missing(tmp_path, shield_home):
+    fake = tmp_path / "distrobox-enter"
+    fake.write_text("#!/bin/sh\necho different upstream\n", encoding="utf-8")
+    r = subprocess.run(["sh", str(ENVPATCH), "--file", str(fake)],
+                       env={"HOME": str(shield_home), "PATH": "/usr/bin:/bin"},
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 2
+    assert "anchor" in r.stderr
+    assert fake.read_text() == "#!/bin/sh\necho different upstream\n"
 
 
 # ── performance (pinned budget, wave-2 spec: < 100 ms of CPU per guarded

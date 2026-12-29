@@ -163,6 +163,50 @@ def test_credential_files_harvested(seeded_home):
     assert untouched.replacements == 0
 
 
+# ── wave-3: ~/.secrets single-credential-per-file directory ─────────
+def test_secrets_dir_tokens_registered_whole(sandbox_home):
+    sec = sandbox_home / ".secrets"
+    sec.mkdir()
+    (sec / "bb_token").write_text("  bb-raw-token-0001  \n", encoding="utf-8")
+    # a bot-token must fingerprint WHOLE — not split on the earliest ':'
+    (sec / "telegram_bot_token").write_text("123456:ABC-DEF-0002\n", encoding="utf-8")
+    reg = build_registry()
+    result = reg.mask("x bb-raw-token-0001 y 123456:ABC-DEF-0002 z")
+    assert result.replacements == 2
+    labels = {label for label, _count in result.hits}
+    assert any(label.endswith(".secrets/bb_token") for label in labels)
+    assert any(label.endswith(".secrets/telegram_bot_token") for label in labels)
+
+
+def test_secrets_dir_env_file_also_harvests_leaves(sandbox_home):
+    sec = sandbox_home / ".secrets"
+    sec.mkdir()
+    (sec / "multi.env").write_text(
+        "GCW_FAKE_A=multi-line-secret-aaaa\nGCW_FAKE_B=multi-line-secret-bbbb\n",
+        encoding="utf-8",
+    )
+    reg = build_registry()
+    # whole file content AND each KEY=VALUE leaf
+    result = reg.mask("multi-line-secret-aaaa multi-line-secret-bbbb "
+                      "GCW_FAKE_A=multi-line-secret-aaaa\nGCW_FAKE_B=multi-line-secret-bbbb")
+    assert result.replacements >= 2
+
+
+def test_secrets_dir_skips_public_and_missing_is_silent(sandbox_home):
+    sec = sandbox_home / ".secrets"
+    sec.mkdir()
+    (sec / "key.pub").write_text("ssh-ed25519 AAAAC3-public-material-0001 x\n",
+                                 encoding="utf-8")
+    reg = build_registry()
+    assert reg.mask("AAAAC3-public-material-0001").replacements == 0
+    # absent directory: build succeeds, no parse failures reported for it
+    (sec / "key.pub").unlink()
+    sec.rmdir()
+    reg2 = build_registry()
+    assert not [p for p in reg2.stats["parse_failures"]
+                if ".secrets" in p["path"] and p["path"].endswith("key.pub")]
+
+
 def test_unparseable_file_does_not_abort_build(sandbox_home):
     zcode_dir = sandbox_home / ".zcode" / "v2"
     zcode_dir.mkdir(parents=True)

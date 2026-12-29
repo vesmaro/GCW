@@ -116,6 +116,18 @@ spec:
               value: "Korrnals/GCW"
             - name: MIRROR_REPO_PUBLIC
               value: "vesmaro/GCW"
+            # Bug cc5e010e: the pod has no git config — the snapshot's commit-tree
+            # died with exit 128 (auto-detect finds no email). Same identity env as
+            # the delivery-job render in mirror_reconcile.py (GIT_IDENTITY_ENV):
+            # the mirror bot, never a machine-guessed or personal identity (CR-032).
+            - name: GIT_AUTHOR_NAME
+              value: "Korrnals"
+            - name: GIT_AUTHOR_EMAIL
+              value: "Korrnals@users.noreply.github.com"
+            - name: GIT_COMMITTER_NAME
+              value: "Korrnals"
+            - name: GIT_COMMITTER_EMAIL
+              value: "Korrnals@users.noreply.github.com"
           command:
             - sh
             - -c

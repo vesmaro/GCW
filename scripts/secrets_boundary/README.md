@@ -97,9 +97,26 @@ PYTHONPATH=scripts python3 -m secrets_boundary purge [--older-than DAYS]  # rota
 
 ## Source selection
 
-- env: names matching `(?i)(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL)`
+- env: names matching
+  `(?i)(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|PASSPHRASE|CRED$|PAT$)`
   plus a fixed well-known list; path-like suffixes (`_PATH`, `_FILE`,
   `_CREDENTIALS`, ...) are denied; ≥8-char values only.
+  IMPORTANT (host convention 2026-12-29): env copies of long-lived
+  credentials go stale after rotation — the measured incident dump
+  carried 13 env values, NONE of them live. The env surface is a
+  detection net, not the source of truth; the per-file directory below
+  is what the store must reflect after every rotation. The canonical
+  hygiene rule (proposed to canon, owner-surface): session/user
+  environments should not carry live credentials at all — keep them in
+  per-tool files and load per tool.
+- `~/.secrets` (single-credential-per-file directory, `SECRETS_DIR`):
+  the stripped file content is registered WHOLE (a bot token like
+  `123:ABC` must fingerprint whole, not split on `:`), multi-line files
+  additionally yield JSON leaves or `KEY=VALUE` lines; `.pub` files and
+  blobs over 64 KiB are skipped; the directory is optional (absence is
+  silence). Rebuild the store after credential changes — rotation moves
+  the live value into these files, and an env-built store would protect
+  dead copies.
 - credential files (fixed list, best-effort): zcode credentials/provider
   config, `~/.netrc`, `~/.git-credentials`, gh hosts, aws/gcloud/azure
   configs, doctl, kubeconfig (JSON string leaves with credential-ish keys

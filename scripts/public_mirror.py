@@ -97,6 +97,33 @@ _MAKE_INHERITANCE_VARS = (
 # vars of the same secret do not — a compromised dev dependency reads env).
 _SECRET_ENV_VARS = ("GCW_RELEASE_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "GCW_HUB_TOKEN")
 
+# The fixed robot identity of the snapshot commit and the public release tag
+# (CR-032 — byte-identical to every snapshot made so far). Cluster pods carry
+# no git config at all: bug cc5e010e, `git commit-tree` died there with exit
+# 128 "unable to auto-detect email address". Both pod entrances supply these
+# exact vars in the container env (run_mirror_cluster.sh, mirror_reconcile.py
+# GIT_IDENTITY_ENV); the commit/tag sites below apply the same defaults when
+# the environment lacks them, so no entrance can publish an object under a
+# machine-guessed identity. Explicit GIT_* env always wins. Identity is baked
+# into the commit/tag OBJECTS only — the content tree is computed before and
+# independently of it, so the trailer-based resume in mirror_release.py is
+# unaffected.
+SNAPSHOT_IDENTITY = {
+    "GIT_AUTHOR_NAME": "Korrnals",
+    "GIT_AUTHOR_EMAIL": "Korrnals@users.noreply.github.com",
+    "GIT_COMMITTER_NAME": "Korrnals",
+    "GIT_COMMITTER_EMAIL": "Korrnals@users.noreply.github.com",
+}
+
+
+def snapshot_identity_env(extra: dict[str, str] | None = None) -> dict[str, str]:
+    """The identity vars the child git still lacks: defaults fill a bare
+    environment only — a var carried by the caller's env dict or the process
+    environment (the pod specs, an explicit operator choice) wins untouched."""
+    carried = {key for key in SNAPSHOT_IDENTITY
+               if key in (extra or {}) or key in os.environ}
+    return {key: value for key, value in SNAPSHOT_IDENTITY.items() if key not in carried}
+
 
 class Refused(Exception):
     """A refusal with an operator-facing explanation (exit 2)."""
@@ -360,7 +387,10 @@ def _commit_tree(repo: Repo, snapshot: Snapshot, env: dict[str, str]) -> str:
     args = ["commit-tree", snapshot.tree]
     if snapshot.parent:
         args += ["-p", snapshot.parent]
-    return repo.git(*args, env={**env, **snapshot.dates},
+    # the identity default is decided per call, identically in build_snapshot
+    # and materialize (same process, same env) — the reproducibility assert in
+    # materialize holds
+    return repo.git(*args, env={**snapshot_identity_env(env), **env, **snapshot.dates},
                     input_bytes=snapshot.message).stdout.decode().strip()
 
 
@@ -818,7 +848,10 @@ def diff_against_public(repo: Repo, snapshot: Snapshot) -> list[tuple[str, str]]
 
 
 def _identity(repo: Repo) -> str:
-    ident = repo.git("var", "GIT_COMMITTER_IDENT").stdout.decode("utf-8", "replace").strip()
+    # same defaults as _commit_tree — the line must report the identity the
+    # snapshot is actually authored with (in a bare pod: the robot, cc5e010e)
+    ident = repo.git("var", "GIT_COMMITTER_IDENT",
+                     env=snapshot_identity_env()).stdout.decode("utf-8", "replace").strip()
     return re.sub(r"\s+\d+ [+-]\d{4}$", "", ident)
 
 
@@ -956,7 +989,10 @@ def check_tag(repo: Repo, version: str, ref: str) -> None:
 
 def create_tag(repo: Repo, commit: str, source_commit: str, version: str,
                dates: dict[str, str]) -> str:
-    tagger = repo.git("var", "GIT_COMMITTER_IDENT", env=dates).stdout.decode("utf-8", "replace").strip()
+    # the tagger line is public too: same robot identity, same precedence
+    tagger_env = {**snapshot_identity_env(dates), **dates}
+    tagger = repo.git("var", "GIT_COMMITTER_IDENT",
+                      env=tagger_env).stdout.decode("utf-8", "replace").strip()
     body = (f"object {commit}\ntype commit\ntag {version}\ntagger {tagger}\n\n"
             f"public: release {version} — snapshot of the private release {version}\n\n"
             f"source-commit: {source_commit}\n")

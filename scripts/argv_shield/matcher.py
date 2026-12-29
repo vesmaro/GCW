@@ -12,6 +12,11 @@ value — or ``key-value``: a ``NAME=value`` / ``--opt=value`` composed
 token whose part after the first ``=`` equals a registered value (the
 ``podman run -e KEY=value`` form of incident #103). Both work without
 holding values: the candidate text is hashed and the hash is looked up.
+As of v3 a third position exists — ``key-value-nested``: tokens with a
+second ``=`` (the ``podman exec --env=KEY=value`` double composition)
+are also tried against the part after every deeper ``=`` boundary,
+closing the blind spot where wave-2 reported 0 hits on argvs that
+carried registered secrets.
 
 Two more match kinds — ``base64`` / ``hex`` (and the composed
 ``key-value-base64`` / ``key-value-hex``) — fire when the token equals a
@@ -56,15 +61,34 @@ MATCH_HEX = "hex"
 #: Composition whose value part equals an encoded form (``-e KEY=<b64>``).
 MATCH_KV_BASE64 = "key-value-base64"
 MATCH_KV_HEX = "key-value-hex"
+#: Nested composition (v3): the token carries a second ``=`` and the
+#: part after it equals a registered value — the ``--env=KEY=value``
+#: form of the distrobox-enter full-env passthrough (incident 17.12 /
+#: 29.12 class: VS Code attach argv). Wave-2 matched only the part
+#: after the FIRST ``=``, which for this shape is ``KEY=value`` — a
+#: structural blind spot: the sweeper reported 0 hits on argvs carrying
+#: a measured 10 registered secrets.
+MATCH_KV_NESTED = "key-value-nested"
+MATCH_KV_BASE64_NESTED = "key-value-base64-nested"
+MATCH_KV_HEX_NESTED = "key-value-hex-nested"
 
-#: (record kind, whole-token?) -> reported match kind.
+#: Match positions inside a token: whole, part after the first ``=``,
+#: part after any deeper ``=`` (nested composition).
+_POS_WHOLE = 0
+_POS_KEY_VALUE = 1
+_POS_NESTED = 2
+
+#: (record kind, position) -> reported match kind.
 _MATCH_BY_POSITION = {
-    (KIND_LITERAL, True): MATCH_LITERAL,
-    (KIND_LITERAL, False): MATCH_KEY_VALUE,
-    (KIND_BASE64, True): MATCH_BASE64,
-    (KIND_BASE64, False): MATCH_KV_BASE64,
-    (KIND_HEX, True): MATCH_HEX,
-    (KIND_HEX, False): MATCH_KV_HEX,
+    (KIND_LITERAL, _POS_WHOLE): MATCH_LITERAL,
+    (KIND_LITERAL, _POS_KEY_VALUE): MATCH_KEY_VALUE,
+    (KIND_LITERAL, _POS_NESTED): MATCH_KV_NESTED,
+    (KIND_BASE64, _POS_WHOLE): MATCH_BASE64,
+    (KIND_BASE64, _POS_KEY_VALUE): MATCH_KV_BASE64,
+    (KIND_BASE64, _POS_NESTED): MATCH_KV_BASE64_NESTED,
+    (KIND_HEX, _POS_WHOLE): MATCH_HEX,
+    (KIND_HEX, _POS_KEY_VALUE): MATCH_KV_HEX,
+    (KIND_HEX, _POS_NESTED): MATCH_KV_HEX_NESTED,
 }
 
 
@@ -179,27 +203,39 @@ class ShieldIndex:
         return self._match_text(token.decode("utf-8", errors="replace"))
 
     def _match_text(self, text: str) -> tuple[tuple[str, str], ...]:
-        """Hash-based lookup: whole token + part after the first ``=``
-        (key-value composition). Matching is hash equality against a
-        64-bit sha256 prefix — negligible false-positive rate; a
-        collision would produce a false hit that still never reveals
-        the value. Records whose kind is not ``literal`` (fingerprints
-        of encoded forms) participate only when ``derived`` is on."""
+        """Hash-based lookup: whole token + the part after EVERY ``=``
+        boundary. The part after the first ``=`` is the wave-2
+        key-value composition; deeper parts (v3) cover the nested
+        ``--env=KEY=value`` shape — and, because every suffix after an
+        ``=`` is hashed, a registered value that itself contains ``=``
+        is still found (the correct env-value decomposition of
+        ``--env=KEY=A=B`` is the suffix after the KEY boundary).
+        Matching is hash equality against a 64-bit sha256 prefix —
+        negligible false-positive rate; a collision would produce a
+        false hit that still never reveals the value. Records whose
+        kind is not ``literal`` (fingerprints of encoded forms)
+        participate only when ``derived`` is on."""
         if not self._entries or len(text) < self.min_length:
             return ()
         found: list[tuple[str, str]] = []
         for label, _length, kind in self._entries.get(_sha16_text(text), ()):
             if kind != KIND_LITERAL and not self.derived:
                 continue
-            found.append((label, _MATCH_BY_POSITION[(kind, True)]))
-        eq = text.find("=")
-        if eq > -1:
+            found.append((label, _MATCH_BY_POSITION[(kind, _POS_WHOLE)]))
+        start = 0
+        position = _POS_KEY_VALUE
+        while True:
+            eq = text.find("=", start)
+            if eq == -1:
+                break
             value_part = text[eq + 1:]
             if len(value_part) >= self.min_length:
                 for label, _length, kind in self._entries.get(_sha16_text(value_part), ()):
                     if kind != KIND_LITERAL and not self.derived:
                         continue
-                    found.append((label, _MATCH_BY_POSITION[(kind, False)]))
+                    found.append((label, _MATCH_BY_POSITION[(kind, position)]))
+            start = eq + 1
+            position = _POS_NESTED
         return tuple(found)
 
     def match_argv(self, argv: Iterable[object]) -> list[ArgHit]:
