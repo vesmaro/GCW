@@ -31,6 +31,8 @@ params:
   chain_from: ""             # optional: local copy of the PREVIOUS release manifest (chain provenance)
   chain_previous_tag: ""     # optional: label for --chain_from, or alone = REST fetch of the previous manifest
   chain_repo: ""             # optional: OWNER/NAME for the chain fetch (default GCW_RELEASE_REPO)
+  chain_prev: ""             # step 10m (CR-090): previous PUBLIC tag for the mirror assets chain
+  no_chain: false            # step 10m: explicit chain-less cut at a documented gap (K8)
 
 steps:
   - id: 0
@@ -103,6 +105,18 @@ steps:
     # engine check as 6c over those bytes: attached must mean installable
     also_run: scripts/release/payload_engine_check.py --zip ${work}/assets/${tag}.zip
 
+  - id: "10m"
+    name: mirror-sync          # CR-090 (archcom 2026-12-29 + L1 hub scope): deliver the
+    blocking: true             # published release to the public mirror and the hub last
+    run: bash scripts/ci/run_mirror_cluster.sh --tag ${tag} --chain-prev ${chain_prev}
+         # …or --no-chain when no_chain=true and chain_prev is empty — the leg's chain
+         # choice is required (K8): the pipeline must pass exactly one of the two
+    # registered with the Ф3 job itself (K3 "same manifest PR"); it activates when
+    # this pipeline's trigger flips (today trigger: off — step stays hand-invokable).
+    # The chain for the PUBLIC assets is chosen by the leg: pass chain_prev=<previous
+    # public tag> or the explicit --no-chain variant in .ci/mirror-pipeline.yml.
+    # Failure semantics: the step is blocking and fail-loud; a red mirror leg keeps
+    # the release open as «released, not delivered» (CR-090) — never || true.
 notes: >-
   Release OBJECT creation stays with GWS (CR-009/CR-020 release monopoly):
   this job attaches the three assets to an existing draft. Manifest format

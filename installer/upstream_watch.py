@@ -130,10 +130,12 @@ from installer.profiles.zcode_plugin import (
 HUB_ENTRY_NAMES = ("bathys", "jira-tempo-mcp", "vesma")
 UPSTREAM_VESMA_REPO = "vesmaro/vesma"
 VESMA_PROVENANCE = "канон пакета zcode (установки/AGENTS.md): vesmaro/vesma, релизы публикуются"
-# Machine pin (task fact-base): the jtm dev repo lives on the host root,
-# not under $HOME — overridable via GCW_JTM_DEV_REPO or --jtm-repo.
-JTM_DEV_REPO_DEFAULT = Path(
-    os.environ.get("GCW_JTM_DEV_REPO") or "/var/home/abyss/LABs/MCP/jira-tempo-mcp"
+# Machine-neutral default (CR-090 distribution wave): the old host pin leaked a
+# class-(a) needle through the published allowlist copy. The jtm dev repo now
+# resolves ONLY from $GCW_JTM_DEV_REPO or --jtm-repo; unset degrades the jtm
+# rows honestly through resolve_jtm_repo(None) — never a guessed repo.
+JTM_DEV_REPO_DEFAULT: "Path | None" = (
+    Path(os.environ["GCW_JTM_DEV_REPO"]) if os.environ.get("GCW_JTM_DEV_REPO") else None
 )
 
 ST_CONVERGED = "СОШЛОСЬ"
@@ -220,10 +222,15 @@ def _clone_origin(clone: Path) -> str | None:
     return _github_repo_from_url(match.group(1)) if match else None
 
 
-def resolve_jtm_repo(dev_repo: Path) -> tuple[str | None, str]:
+def resolve_jtm_repo(dev_repo: "Path | None") -> tuple[str | None, str]:
     """jtm upstream repo from the dev repo's git config (read-only: the
     foreign checkout is never modified). Any failure degrades to
-    ``(None, provenance)`` — UNKNOWN downstream, never a guessed repo."""
+    ``(None, provenance)`` — UNKNOWN downstream, never a guessed repo.
+    ``None`` (GCW_JTM_DEV_REPO unset and no --jtm-repo) is the machine-neutral
+    default and degrades with the setup hint, never a crash."""
+    if dev_repo is None:
+        return None, ("dev-репо jira-tempo не задан — укажи $GCW_JTM_DEV_REPO "
+                      "или --jtm-repo (строки jtm деградируют в UNKNOWN)")
     provenance = f"git config remote.origin.url dev-репо {dev_repo}"
     if not dev_repo.exists():
         return None, f"{provenance} — путь отсутствует"
@@ -292,7 +299,7 @@ def resolve_bathys_repo(instance_dir: Path, hub_repo: str | None = None) -> tupl
 
 
 def resolve_registry(
-    state_root: Path, jtm_dev_repo: Path = JTM_DEV_REPO_DEFAULT
+    state_root: Path, jtm_dev_repo: "Path | None" = JTM_DEV_REPO_DEFAULT
 ) -> list[ResolvedUpstream]:
     """Preflight resolution of the pinned registry, cached into the built
     list (each entry carries the provenance of its own resolution)."""
@@ -587,7 +594,7 @@ def render(rows: list[Row], exit_code: int) -> str:
 
 def build_board(
     state_root: Path,
-    jtm_dev_repo: Path = JTM_DEV_REPO_DEFAULT,
+    jtm_dev_repo: "Path | None" = JTM_DEV_REPO_DEFAULT,
     *,
     fetch_json: Callable[[str], object] | None = None,
 ) -> tuple[list[Row], int, str]:
@@ -625,7 +632,7 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         metavar="DIR",
         help="локальное dev-репо jira-tempo-mcp для резолва upstream-репо "
-        "(по умолчанию: $GCW_JTM_DEV_REPO или пин реестра)",
+        "(по умолчанию: $GCW_JTM_DEV_REPO; без него строки jtm деградируют в UNKNOWN)",
     )
     parser.add_argument(
         "--emit-card",

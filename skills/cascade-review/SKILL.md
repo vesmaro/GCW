@@ -43,6 +43,11 @@ returned unreviewed as `gate-evasion` — a refusal to dispatch, not a
 skipped auditor: the six-part cast of CR-053 keeps its «no size threshold»
 invariant, and the floor of CR-054 does not move.
 
+**Panel composition (CR-091).** On a triggered slice the cast convenes as a
+panel, seat composition per slice surface class per the `review:` section of
+`org-structure.yaml`: panel legs add to the six-part cast, never replace it,
+and every panel verdict line in the wave report names role+slug.
+
 **Scope.** By default (CR-059) a wave reviews the delta over the new commits since the reviewed base; the Tech Lead states the base and the mode, and the brief of every run carries the same line. A full-scope wave opens only on the owner's explicit word or a major structural change — the instrument's changed-zone refusal is the mechanical signal — and widens the current cycle only; the next wave returns to diff-only. The clean-wave arithmetic below does not move: `CLEAN` is pronounced over the full board at the current pin, and unchanged zones keep their credited looks while the pin moves (rule 8).
 
 1. **Pass.** Dispatch every leg — all five, each pass kind — over the wave's pass plan: every specialist reads the wave's scope start to finish — the delta over the new commits by default (CR-059), every zone in a full-scope wave (steps 3–4).

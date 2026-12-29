@@ -1,6 +1,6 @@
 ---
 applyTo: '**/*cascade-fullproject*'
-description: Whole-project cascade review — only on the owner's word; the seventeen rules as contract text with their cause and instrument, the boundary with the six-part slice cascade, the canon-asset consilium, the trust model and the verdict semantics (CR-052, CR-053, CR-054, CR-056, CR-059)
+description: Whole-project cascade review — only on the owner's word; the seventeen rules as contract text with their cause and instrument, the boundary with the six-part slice cascade, the panel seats of CR-091, the canon-asset consilium, the trust model and the verdict semantics (CR-052, CR-053, CR-054, CR-056, CR-059, CR-091)
 version: 0.2.0
 ---
 
@@ -89,7 +89,8 @@ draws the boundary and names the six parts of a slice cascade.
   whole tree at the pin every wave — the reading scope of CR-059 does not
   narrow it. A `[[baseline]]` entry over a secret rule is never labelled
   "by design": a secret hit is `risk_accepted` at the authority of its
-  severity (P0–P1 — the owner only, §6), and the reason names the acceptance
+  severity (P0–P1 — the owner only, §6; security class follows CR-091 D7: P0
+  owner|archcom, P1 the Tech Lead with a recorded reason + owner notification), and the reason names the acceptance
   decision, not the rule's text. The scanner's report lands masked; its
   findings cite `file:line` and the secret's type, never the value (CR-055
   applies unchanged).
@@ -225,7 +226,10 @@ worktree; there is no size threshold below which an auditor is skipped
    the personal re-run of the full test suite.
 2. **The Security auditor** — `GCW: Senior Security Engineer`.
 3. **The Quality/Architecture auditor** — the code-review leg,
-   `GCW: Code Reviewer`.
+   `GCW: Code Reviewer`; since CR-091 the seat reads as **Process/Critic**:
+   dispatch mechanics, dedup with a written kill rationale, the convergence
+   cap and the wave ledger — domain verdict authority lives with the panel's
+   language peer (CR-091).
 4. **The Developer & System-design auditor** — `cascade-design`, mode `diff`:
    the branch diff and the code it touches, judged as designed; verdict
    `MERGE-compatible` or `MERGE-blocker`, plus findings.
@@ -237,6 +241,27 @@ worktree; there is no size threshold below which an auditor is skipped
    every documented behaviour the diff touches; style/format canon
    compliance; completeness (README, CHANGELOG, counts); stale references;
    EN/RU navigation rules where applicable.
+
+**Review panel seats (CR-091).** On a slice that has already received a
+CR-022 cascade trigger, the six parts above convene as a panel over the
+CR-089 group gate: the panel re-attributes the cast over the gate and never
+replaces it, and a routine slice without a CR-022 trigger gets no cascade and
+no panel at all. Seat composition per slice_type is machine-readable in the
+`review:` section of `org-structure.yaml` — the single source; the panel
+table is rendered into the generated managed block of instruction
+`agent-org-structure`, and this prose introduces no seat the section does not
+carry. The `domain-peer` seat (a non-author language peer per the `review:`
+peer ladder) is advisory-required with mandatory disposition on every
+triggered slice; a seam slice adds the second per-side peer plus
+`integrator-advisory`, and a multi-hand slice adds the `co-verifier` — both
+mandatory advisory seats, and the absence of a mandatory advisory seat fails
+the wave («absent, reason logged» being the only legal form, the CR-056
+MM proviso). The Security seat is always-on in a triggered cascade: there is
+no size threshold below which an auditor is skipped, and it resolves to a
+named senior role only — never to a fast aspect. The author's group leader
+signs the veto layer
+(block without sole ACCEPT); slice acceptance and the wave verdict are the
+Tech Lead's.
 
 ### The canon-asset consilium
 
@@ -352,7 +377,7 @@ conditions over the ledger, all mandatory:
   |---|---|---|
   | `fixed` | was true | the fix commit is in the reviewed history up to the current pin — otherwise `FIX-NOT-IN-PIN` (`FIX-NOT-A-COMMIT` when the reference is not a commit of the repository), and nothing is written; the evidence is the proof by a run of rule 7: the probe red before the fix and green after it, the mutation check for every new guard. The looks of the changed zone were reset by its file change and are earned again at the new pin |
   | `refuted` | was false | proof by a run or an exact source citation |
-  | `risk_accepted` | is true and stays | authority by severity: P0–P1 — the owner only; P2 — the owner or the Architectural Committee; P3 — the Tech Lead or a higher authority |
+  | `risk_accepted` | is true and stays | authority by severity: P0–P1 — the owner only; P2 — the owner or the Architectural Committee; P3 — the Tech Lead or a higher authority. Security class has a dedicated allocation (CR-091 D7): a security-P0 `risk_accepted` is owner or Architectural Committee only; a security-P1 one is the Tech Lead with a recorded reason plus owner notification in the report |
 
   A closure never expires and carries the right to dispute. «deferred to a
   task» is not a closure state (rule 17): the wave is not clean while a

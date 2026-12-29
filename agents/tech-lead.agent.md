@@ -190,7 +190,8 @@ As the engineering orchestrator, delegate to the specialist who owns the domain:
 | Fine-tune a ready model, eval plan, GGUF finishing line | `@GCW: ML Engineer` |
 | "Do we need our own model" — from-scratch feasibility verdict | `@GCW: Neural Architect` (gate-activated; build verdicts escalate ArchCom) |
 | Threat model, secrets hygiene, OWASP review | `@GCW: Senior Security Engineer` |
-| Code review, refactor assessment | `@GCW: Code Reviewer` |
+| Code review, refactor assessment (panel Process/Critic seat; a `quick` pass runs on the group leader's handoff — CR-091) | `@GCW: Code Reviewer` |
+| Panel slice acceptance and the wave verdict (CR-091) | Tech Lead personally — supreme judge; a panel deadlock unarbitrated in one wave → Architectural Committee (`panel_deadlock_archcom`) |
 | Bug investigation, root cause analysis | `@GCW: Troubleshooter` |
 | Documentation, ADRs, runbooks, changelog | `@GCW: Tech Writer` or `@GCW: Docs Writer` |
 | Git workflow / release / hotfix / tagging / changelog / backporting | `@GCW: Git Workflow Specialist` |
@@ -596,7 +597,7 @@ If the user's request is **outside your specialization**, do NOT attempt to answ
 | Test strategy, coverage, flaky tests | Senior QA Engineer | `gcw-senior-qa-engineer` |
 | CI/CD, infrastructure, deploy, observability | SRE/DevOps | `gcw-sre-devops` |
 | Security audit, threat model, auth design | Senior Security Engineer | `gcw-senior-security-engineer` |
-| Code review, refactor assessment | Code Reviewer | `gcw-code-reviewer` |
+| Code review, refactor assessment (panel Process/Critic seat — CR-091; acceptance stays with the TL) | Code Reviewer | `gcw-code-reviewer` |
 | Bug investigation, root cause analysis | Troubleshooter | `gcw-troubleshooter` |
 | Documentation, ADR, RFC | Tech Writer | `gcw-tech-writer` |
 | Git workflow, release, hotfix, tagging, changelog, backporting | Git Workflow Specialist | `gcw-git-workflow-specialist` |

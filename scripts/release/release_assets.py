@@ -348,6 +348,20 @@ def anonymous_get(url: str, timeout: int = 60) -> tuple[int, bytes]:
 # ── chain provenance (spec §3 chain; transport per spec §6) ──────────────────
 
 
+def github_request(url: str, *, method: str, body: bytes, headers: dict[str, str],
+                   timeout: int = 60) -> tuple[int, bytes]:
+    """Write-side API call over the NO-REDIRECT opener (same transport contract as
+    github_get: the Bearer header is attached to the API host only — a 302 must
+    never carry it to the redirect target). Returns (status, body); 3xx raises —
+    API writes do not redirect in well-formed flows."""
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    try:
+        with _GITHUB_OPENER.open(req, timeout=timeout) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read()
+
+
 def github_token() -> str:
     """The release token, never printed.
 

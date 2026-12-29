@@ -77,11 +77,6 @@ tests/test_upstream_watch.py | ghs_test_token_do_not_leak_1234567890 | same as a
 # ── memory-store record id in a source comment (ADR-0018 precedent) ──────
 installer/zcode_plugin_build.py | e3c74fdd-c16d-44c9-9de9-0a22ab7a8a84 | comment cites the naming-rule memory card behind MCP_CARRIER_REGISTRY — references the team-local memory store by design (ADR-0039/0040/charter precedent)
 
-# ── machine-local default of GCW_JTM_DEV_REPO (fix-preferred, fallback entry) ──
-# The machine-neutral default (empty default → loud refusal hinting at
-# $GCW_JTM_DEV_REPO) is specced for its own fix wave (see the wave handoff);
-# when it lands, this entry is removed in the same change (header rule
-# above). Until then: the class-a needle of the pinned default line is the
-# /var/home/<user> prefix, so the entry allows exactly that shape, scoped
-# to this one file.
-installer/upstream_watch.py | /var/home/abyss | machine-local default fallback of env GCW_JTM_DEV_REPO (dev checkout layout, no secret) — fix-preferred, fallback entry
+# ── ADR 0047 (review panel) — memory-store record ids ───────────────────
+docs/en/adr/0047-review-panel-under-org-structure.md | d098dcc2-8457-421a-91a0-1f447c46c02e | ADR references team-local memory store by design (archcom verdict card, ADR-0018)
+docs/en/adr/0047-review-panel-under-org-structure.md | bb8019a2-ccd8-4371-84ea-12a5d38d59e4 | ADR references team-local memory store by design (archcom contract card, ADR-0018)

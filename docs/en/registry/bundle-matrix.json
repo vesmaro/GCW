@@ -369,7 +369,7 @@
   },
   "counts": {
     "agents": 61,
-    "operational_edges": 348,
+    "operational_edges": 349,
     "plugins": 26,
     "structural_edges": 57,
     "unresolved_mentions": 3
@@ -757,6 +757,11 @@
     },
     {
       "dst": "agent:git-workflow-specialist",
+      "src": "agent:code-reviewer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
       "src": "agent:code-reviewer",
       "via": "call"
     },

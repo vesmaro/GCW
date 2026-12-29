@@ -197,6 +197,10 @@ roles:
     runtime_kind: [in-process-subagent]
     duties: [verify, freshness, memory]
     user_invocable: false
+    # CR-091 (line D): closes the untagged-borrow hole found by the frontend
+    # lead — a MAUI/XAML-adjacent review borrow is legal only through this
+    # registered tag (peer ladder rung borrow-surface-tag).
+    tags: [ui-cross-platform]
   - id: developer-kotlin
     agent: kotlin-developer
     org_level: group
@@ -265,6 +269,100 @@ roles:
     user_invocable: false
     signer: false
 
+# ── review panels (CR-091, ArchCom 2026-12-29 line D) ──
+# The panel is a re-attribution of the CR-053 cast over the CR-089 group gate,
+# convened ONLY on a slice that already earned a cascade by CR-022 triggers;
+# a non-triggered routine slice gets no panel (the leader's quick pass is
+# pre-panel handoff mechanics, outside upper-cascade denominators). Three
+# signature layers per slice (D2): the domain verdict line is the language
+# peer's (a panel-report artifact keyed by org-post + slug — never a pack
+# field, never a guarantee signature); the group leader holds the veto layer
+# (block without sole ACCEPT; the CR-087 axis stays flag+return only); the
+# Tech Lead accepts. Seats carry a closed kind vocabulary: `signer` (a
+# sign-off line), `advisory-required` (absence fails the wave — only
+# "absent, reason logged" is legal, the CR-056 MM-clause pattern), and
+# `advisory-optional`. Pin semantics (tests/test_review_panel.py): a
+# `signer` seat resolves to a group leader, the TL, or a named senior
+# auditor post declared in seats: (chair ruling, post-verdict — the CR-053
+# six-part keeps its named verdict lines, CR-053 Class line); the critic
+# seat and the advisory mechanisms can never sign; a role whose `signer:`
+# is false is refused by the join check; `disposition: required` legs may
+# be merged by the dedup critic but never dropped; the Security seat has no
+# size threshold (CR-053 verbatim — absence only on the owner's logged word).
+review:
+  kinds: [signer, advisory-required, advisory-optional]
+  seats:
+    tl: {resolver: tech-lead-role}
+    # Security resolves to a named senior seat only — the fast `security`
+    # aspect inside cr-specialist-reviewer is a pre-scan, never this leg.
+    security: {resolver: senior-security-seat}
+    # CR-053 leg three, read as Process/Critic (CR-091): dispatch mechanics,
+    # dedup with written kill rationale, convergence cap, wave ledger, §Gate
+    # hosting; no semantic authority over the language domain.
+    quality-arch: {resolver: process-critic-slot}
+    design: {agent: cascade-design}
+    qa: {agent: senior-qa-engineer}
+    docs: {agent: tech-writer}
+    author-leader: {resolver: group-leader-of-author}
+    domain-peer: {resolver: peer-ladder}
+    # The integrator is never a signer (CR-089): its panel form is an
+    # advisory seat with mandatory finding disposition.
+    integrator-advisory: {agent: fullstack-integrator}
+    co-verifier: {resolver: tl-assigned}
+  # The domain-peer ladder (D5): first rung that resolves and is not the
+  # author wins; an author never judges himself; a borrow rung requires a
+  # registered surface_tag on the target role (an untagged borrow is a
+  # composition failure, not a fallback).
+  peer_ladder:
+    - same-language-leaf-non-author
+    - same-group-neighbor-language
+    - group-leader-non-author
+    - borrow-surface-tag
+    - tl-assigned-co-verifier
+  panels:
+    # A triggered routine slice keeps the six-part CR-053 cast (no size
+    # threshold below which an auditor is skipped) and gains the panel seats:
+    routine:
+      - {seat: tl, kind: signer}
+      - {seat: security, kind: signer}
+      - {seat: author-leader, kind: signer, note: veto-layer, never-sole-accept: true}
+      - {seat: design, kind: signer}
+      - {seat: qa, kind: signer}
+      - {seat: docs, kind: signer}
+      - {seat: quality-arch, kind: advisory-required, note: process-only}
+      - {seat: domain-peer, kind: advisory-required, disposition: required}
+    significant: {same_as: routine}
+    # On a seam the domain-peer resolves per side of the seam; the integrator
+    # seat is mandatory with disposition.
+    seam:
+      extends: routine
+      add:
+        - {seat: integrator-advisory, kind: advisory-required, disposition: required}
+    multi_hand:
+      extends: routine
+      add:
+        - {seat: co-verifier, kind: advisory-required, disposition: required}
+    # A canon-asset slice reviews as the CR-056 consilium — pointer, not a
+    # new cast; the panel adds no seat there.
+    canon-asset: {instrument: cr-056-consilium}
+  pins:
+    signer_never_false: true
+    # Chair ruling 2026-12-29 (post-verdict, QA leg question): `signer` seats
+    # resolve to (i) a group leader in this file (author-leader), (ii) the TL,
+    # or (iii) a NAMED SENIOR auditor post declared in seats: — the CR-053
+    # six-part cast keeps its named verdict lines (CR-053 Class line). The
+    # critic seat (quality-arch) and the advisory mechanisms (domain-peer,
+    # integrator-advisory, co-verifier) can never sign (D4: the critic
+    # consolidates, it does not sign); a language leaf or any role with
+    # `signer: false` is refused by the join test.
+    signer_resolves_to_post: true
+    # Absence of an advisory-required seat fails the wave record; the only
+    # legal form is an explicit "absent, reason logged" line. Shipped value
+    # is the hyphenated 'fail-wave' (the ArchCom contract draft sketched
+    # 'fail_wave'; the tree wins — the validator pins this literal).
+    advisory_required_absent: fail-wave
+    security_seat_required: true
+
 # ── triggers (conditions kept here so tests and prose cite one source) ──
 triggers:
   fourth_org_level: "more than two groups per signing senior, or
@@ -292,3 +390,8 @@ triggers:
     OR the mobile-group escape rate regresses behind the cascade baseline —
     then replace the interim FE signature with a dedicated mobile lead
     (watching the fourth_org_level boundary)"
+  # CR-091 (line D): the panel has no standing fourth level; an unarbitrated
+  # leg disagreement is an event escalation into the existing ArchCom route.
+  panel_deadlock_archcom: "a panel-leg disagreement left unarbitrated by the
+    Tech Lead across one wave — escalate the finding pair to the Architectural
+    Committee (CR-054 convergence-guard sibling)"

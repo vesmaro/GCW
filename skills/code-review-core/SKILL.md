@@ -39,6 +39,11 @@ Entry point for the `gcw-code-review` plugin.
 
 All steps go through `model-routing` (cheap-tier reviewers, premium critic).
 
+**Panel reading (CR-091).** This leg is CR-053 seat three, read as
+Process/Critic: the aspect dispatch above is the panel pre-pass — domain
+findings land through the language peer, and the orchestrator carries no
+domain-semantic verdict authority.
+
 ## Gate: live E2E + test validity (product slices)
 
 - **Live E2E gate.** A product slice (user-visible behaviour change) is not
@@ -68,3 +73,9 @@ All steps go through `model-routing` (cheap-tier reviewers, premium critic).
   no exemption by diff size) is returned UNREVIEWED as class
   `gate-evasion` — never reviewed around. A present pack narrows nothing:
   the review surface and every reviewer duty stay as scoped (CR-059).
+- **Panel gate (CR-091).** A convened panel starts from the CR-089 pack and
+  never re-runs it. Mandatory advisory seats: `domain-peer` on every triggered
+  slice; `integrator-advisory` on a seam; `co-verifier` on a multi-hand slice —
+  the absence of any mandatory advisory seat fails the wave (only «absent,
+  reason logged» is legal); the Security seat carries the no-size-threshold
+  rule verbatim.

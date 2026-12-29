@@ -170,7 +170,7 @@ def load_tool():
 
 
 class FakeRemoteRepo:
-    """Just enough of the tool's Repo for _push_url: the URL of the `public`
+    """Just enough of the tool's Repo for _push_auth: the URL of the `public`
     remote; every git call answers successfully with that URL."""
 
     def __init__(self, url: str) -> None:
@@ -612,39 +612,69 @@ def test_release_tag_must_label_the_private_release_commit(tmp_path):
 # ── push policy ────────────────────────────────────────────────────────────────
 
 
-def test_push_token_file_builds_the_authenticated_url_and_never_echoes_it(tmp_path, monkeypatch):
-    """GCW_PUBLIC_PUSH_TOKEN_FILE -> the push URL carries the token as the
-    GitHub `x-access-token` username in the remote's HTTPS URL; the token is
-    stripped from every operator-facing message by mask_url."""
+# test-change: cause B:ADR-0046 (archcom 2026-12-29) — the four _push_url tests
+# were replaced by the _push_auth askpass contract: assertions are strictly
+# stronger (secret out of URL/argv/helper text, helper mode+answers), the
+# masking hygiene test was kept; verdict: accepted by the TL (line C carrier).
+def test_push_token_file_authenticates_via_askpass_and_keeps_the_token_out_of_argv(
+        tmp_path, monkeypatch):
+    """GCW_PUBLIC_PUSH_TOKEN_FILE -> GIT_ASKPASS push (CR-090 wave): the target
+    URL stays clean (the userinfo-in-URL form it replaces was visible in the
+    git process's /proc/<pid>/cmdline); the helper answers Username with
+    `x-access-token` and Password by reading the file fresh; the secret is in
+    neither the URL, the helper text, nor any message."""
     tool = load_tool()
     token_file = tmp_path / "token"
     token_file.write_text("s3cret-token-value\n")  # trailing newline must be stripped
     monkeypatch.setenv(tool.PUSH_TOKEN_FILE_VAR, str(token_file))
+    helper_dir = tmp_path / "helpers"
 
-    url = tool._push_url(FakeRemoteRepo("https://github.com/vesmaro/GCW.git"))
+    url, extra = tool._push_auth(FakeRemoteRepo("https://github.com/vesmaro/GCW.git"), helper_dir)
 
-    assert url == "https://x-access-token:s3cret-token-value@github.com/vesmaro/GCW.git"
-    message = tool.mask_url(f"git push {url} refs/heads/public/main:refs/heads/main failed")
-    assert "s3cret-token-value" not in message
-    assert "https://***@github.com/vesmaro/GCW.git" in message
+    assert url == "https://github.com/vesmaro/GCW.git"  # no userinfo in the target
+    assert extra["GIT_TERMINAL_PROMPT"] == "0"
+    assert extra[tool.PUSH_TOKEN_FILE_VAR] == str(token_file.resolve())
+    helper = Path(extra["GIT_ASKPASS"])
+    assert helper.parent == helper_dir
+    assert helper.stat().st_mode & 0o777 == 0o700
+    assert "s3cret-token-value" not in helper.read_text()  # a path, never a secret
+
+    env = {**os.environ, **extra}
+
+    def ask(prompt: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["/bin/sh", str(helper), prompt],
+                              capture_output=True, text=True, env=env)
+
+    assert ask("Username for 'https://github.com':").stdout == "x-access-token\n"
+    assert ask("Password for 'https://x-access-token@github.com':").stdout == "s3cret-token-value\n"
+    assert ask("Passphrase for a key:").returncode != 0  # unknown prompt: refuse, never leak
 
 
-def test_push_without_the_token_variable_goes_through_the_credential_helper(monkeypatch):
+def test_mask_url_still_hides_a_userinfo_form():
+    """mask_url is untouched hygiene: any userinfo URL in a message is masked."""
+    tool = load_tool()
+    message = tool.mask_url("git push https://x-access-token:s3cret@github.com/v/r.git failed")
+    assert "s3cret" not in message
+    assert "https://***@github.com/v/r.git" in message
+
+
+def test_push_without_the_token_variable_goes_through_the_credential_helper(tmp_path, monkeypatch):
     tool = load_tool()
     monkeypatch.delenv(tool.PUSH_TOKEN_FILE_VAR, raising=False)
-    assert tool._push_url(FakeRemoteRepo("https://github.com/vesmaro/GCW.git")) is None
+    assert tool._push_auth(FakeRemoteRepo("https://github.com/vesmaro/GCW.git"),
+                           tmp_path / "helpers") is None
 
 
 def test_push_token_file_refuses_an_unreadable_or_empty_file(tmp_path, monkeypatch):
     tool = load_tool()
     monkeypatch.setenv(tool.PUSH_TOKEN_FILE_VAR, str(tmp_path / "missing"))
     with pytest.raises(tool.Refused, match="cannot read the token file"):
-        tool._push_url(FakeRemoteRepo("https://github.com/vesmaro/GCW.git"))
+        tool._push_auth(FakeRemoteRepo("https://github.com/vesmaro/GCW.git"), tmp_path / "h1")
     empty = tmp_path / "empty"
     empty.write_text("  \n")
     monkeypatch.setenv(tool.PUSH_TOKEN_FILE_VAR, str(empty))
     with pytest.raises(tool.Refused, match="token file is empty"):
-        tool._push_url(FakeRemoteRepo("https://github.com/vesmaro/GCW.git"))
+        tool._push_auth(FakeRemoteRepo("https://github.com/vesmaro/GCW.git"), tmp_path / "h2")
 
 
 def test_push_token_file_refuses_a_non_https_remote(tmp_path, monkeypatch):
@@ -653,7 +683,27 @@ def test_push_token_file_refuses_a_non_https_remote(tmp_path, monkeypatch):
     token_file.write_text("s3cret-token-value")
     monkeypatch.setenv(tool.PUSH_TOKEN_FILE_VAR, str(token_file))
     with pytest.raises(tool.Refused, match="HTTPS"):
-        tool._push_url(FakeRemoteRepo("git@github.com:vesmaro/GCW.git"))
+        tool._push_auth(FakeRemoteRepo("git@github.com:vesmaro/GCW.git"), tmp_path / "h")
+
+
+def test_gate_a_scans_the_published_allowlist_copy_for_class_a_needles(tmp_path):
+    """The allowlist file is on the public surface: an entry quoting a machine
+    path publishes the very needle it hides, so gate (a) now scans the copy in
+    the export with class-(a) patterns WITHOUT the SKIP_PATHS exemption
+    (CR-090 wave); a clean copy passes."""
+    tool = load_tool()
+    export = tmp_path / "export"
+    (export / ".ci").mkdir(parents=True)
+    needle = "/var/hom" + "e/someuser/y"  # assembled: a literal here would be a hit itself
+    (export / ".ci/public-readiness-allowlist.txt").write_text(
+        f"installer/x.py | {needle} | entry quoting a host path\n", encoding="utf-8")
+    gate = tool.gate_blocklist(export)
+    assert not gate.ok
+    assert "quotes a class-(a) needle" in "\n".join(gate.lines)
+    (export / ".ci/public-readiness-allowlist.txt").write_text(
+        "tests/z.py | reviewed-mention | a name reviewed in the private allowlist\n",
+        encoding="utf-8")
+    assert tool.gate_blocklist(export).ok
 
 
 @needs_make
@@ -774,3 +824,48 @@ def test_disable_removes_the_remote_and_the_branch_and_keeps_the_mechanism(tmp_p
     assert out(bare, "cat-file", "-t", "refs/tags/v1.2.3") == "tag"  # the remote is not touched by disable
     proc = mirror(repo, "sync", "--push")
     assert proc.returncode == 2 and "not configured" in proc.stderr  # nothing can be published any more
+
+
+def test_push_uses_credential_helper_override_only_on_the_askpass_branch(tmp_path, monkeypatch):
+    """Cascade Docs F-8: the unset-variable path must keep the operator's
+    credential helper chain intact ('behaves exactly as before' is a promise)."""
+    import subprocess as sp
+    tool = load_tool()
+    monkeypatch.delenv(tool.PUSH_TOKEN_FILE_VAR, raising=False)
+    cmds = []
+
+    class FR:
+        def git(self, *args, **kw):
+            cmds.append(list(args))
+            if args[0] == "ls-remote":
+                return sp.CompletedProcess(args, 0, b"", b"")  # no remote main
+            if args[0] == "for-each-ref":
+                return sp.CompletedProcess(args, 0, b"", b"")
+            return sp.CompletedProcess(args, 0, b"", b"")
+
+    tool.push(FR(), "t" * 40, False)
+    pushes = [c for c in cmds if "push" in c]
+    assert pushes, "push was not attempted"
+    for c in pushes:
+        assert "-c" not in c and "credential.helper=" not in c
+
+
+def test_askpass_env_pins_locale(tmp_path, monkeypatch):
+    tool = load_tool()
+    token_file = tmp_path / "token"
+    token_file.write_text("tk\n")
+    monkeypatch.setenv(tool.PUSH_TOKEN_FILE_VAR, str(token_file))
+    _, extra = tool._push_auth(FakeRemoteRepo("https://github.com/v/r.git"), tmp_path / "h")
+    # git localizes prompts; the helper matches the C-locale forms — pin it
+    assert extra.get("LC_ALL") == "C" and extra.get("LANG") == "C"
+
+
+def test_child_env_drops_credential_vars_from_snapshot_children(monkeypatch):
+    """Cascade Quality F-12: the gate (c) sandbox runs snapshot test code — the
+    exported release tokens must not reach those children."""
+    tool = load_tool()
+    monkeypatch.setenv("GCW_RELEASE_TOKEN", "secret-token")
+    monkeypatch.setenv("GH_TOKEN", "secret-token")
+    env = tool.child_env({"KEEP_ME": "1"})
+    assert "GCW_RELEASE_TOKEN" not in env and "GH_TOKEN" not in env
+    assert env["KEEP_ME"] == "1"

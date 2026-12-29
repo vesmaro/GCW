@@ -71,7 +71,7 @@ except the internal paths below" — and is refined by that inventory.
 | Not published | Why |
 | --- | --- |
 | `drafts/` | Internal research and working papers. |
-| `.ci/`, except `public-readiness-allowlist.txt` and `gitleaks.toml` | Internal cluster pipeline, scan configuration, the private blocklist of names the readiness gate looks for. The two exceptions are read by `make verify` and by the release scan. |
+| `.ci/`, except `public-readiness-allowlist.txt`, `gitleaks.toml` and `release-pipeline.yml` | Internal cluster pipeline, scan configuration, the private blocklist of names the readiness gate looks for. The exceptions are read by `make verify`, by the release scan, and published as the pipeline's own contract. |
 | `.archcom_research.txt` | Internal working draft of the architecture committee. |
 | `docs/references/`, except `baseline-corpus-2026-11-16.json` | Research dumps with screenshots; the baseline is read by the installer engine. |
 
@@ -83,13 +83,14 @@ except the internal paths below" — and is refined by that inventory.
 | `make public-plan` | What would be published, the diff against the public branch, every gate. Exit 0 = publishable, 2 = refused. | no | nothing |
 | `make public-sync` | Gates, then a snapshot commit on `public/main`. | no | one commit and the branch |
 | `make public-publish` | `sync` plus the push: the branch (fast-forward only) and every public tag the remote lacks. | **yes** | as `sync` |
+| `python3 scripts/public_mirror.py push` | publish an ALREADY-built snapshot: the branch (fast-forward only) and every local public tag the remote lacks — the second phase of the cluster job (gates ran in the build phase). | **yes** | nothing |
 | `make public-disable` | Removes the remote and the local branch. | no | configuration and the branch |
 | `python3 scripts/public_mirror.py enable --remote <url>` | Adds the remote `public` and verifies read access with `git ls-remote`. | reads only | configuration |
 
 Make variables: `REF=<commit-ish>` (default `HEAD`), `TAG=vX.Y.Z`, `FAST=1`
 (`public-plan` only: skip the self-sufficiency gate). All of it is one tool,
-`scripts/public_mirror.py`, with the subcommands `plan`, `sync`, `enable`,
-`disable` and `check`.
+`scripts/public_mirror.py`, with the subcommands `plan`, `sync`, `push`,
+`enable`, `disable` and `check`.
 
 Nothing is written before every gate has passed: `plan` builds its tree, its
 commit and its test sandbox in a temporary directory, and `sync` moves the
@@ -101,7 +102,7 @@ Both `plan` and `sync` run all four. `plan --fast` skips only (c).
 
 | Gate | Checks | Red means |
 | --- | --- | --- |
-| (a) strict blocklist scan | `scripts/public_readiness_gate.py --root <export> --strict`: identity- and machine-revealing patterns — paths, internal names, addresses, credential shapes, record ids. Only the reviewed allowlist of the gate's own (private) repository applies — never one carried by the scanned tree. | A hit in a published file that no reviewed allowlist entry covers. Fix the content in the private repository, keep it under an excluded path, or (deliberate mention only) add an exact reviewed entry to `.ci/public-readiness-allowlist.txt`. |
+| (a) strict blocklist scan | `scripts/public_readiness_gate.py --root <export> --strict`: identity- and machine-revealing patterns — paths, internal names, addresses, credential shapes, record ids. Only the reviewed allowlist of the gate's own (private) repository applies — never one carried by the scanned tree. Because the allowlist file itself is on the public surface, the copy inside the export is additionally scanned for class-(a) machine paths with no exemptions: an entry that quotes an identity needle publishes that needle (CR-090 wave). | A hit in a published file that no reviewed allowlist entry covers. Fix the content in the private repository, keep it under an excluded path, or (deliberate mention only) add an exact reviewed entry to `.ci/public-readiness-allowlist.txt`. |
 | (b) structure | No symlink leaving the published tree, no gitlink/submodule, no empty directory, no file over 5 MiB, executable bits exactly as in the source. | A file the public tree cannot carry as is. |
 | (c) self-sufficiency | A clone of the snapshot commit, taken the way a public user takes it: `make verify` and the full pytest suite both green there. The clone runs **sandboxed**: its own `HOME` — the XDG paths and `TMPDIR` point into the gate's sandbox directory, so nothing the clone runs can write into the operator's real home — and its own test virtualenv, installed from the snapshot's `requirements-dev.txt` (older snapshots without the file get the pinned dev triple: pytest, jsonschema, pyyaml). | The public tree depends on something that is not published — or the box cannot provision the sandbox virtualenv (no pip network, no venv/ensurepip): an honest refusal, the gate never falls back to whatever the host happens to have installed. |
 | (d) link integrity | Every mention of an excluded path in published text. A *link* to an unpublished path blocks; a prose mention is listed for review. | A link that would be broken in the public repository. |
@@ -123,8 +124,9 @@ channel that public users read looks there.
    exists — a public tag is never moved.
 3. `make public-publish` — pushes the branch and the tag. Steps 2 and 3 are
    one command when nothing else is pending: `make public-publish TAG=vX.Y.Z`.
-4. The release engineer creates the public GitHub release on `vX.Y.Z` and
-   attaches the assets built from the snapshot commit.
+4. The public GitHub release on `vX.Y.Z` is created with the assets built
+   from the snapshot commit — by the delivery leg below (automatic since
+   CR-090), or by the release engineer by hand only as the runbook path.
 
 Without `TAG=` the same two commands publish whatever is on `main` as the
 next snapshot — no tag, no release.
@@ -142,12 +144,98 @@ GCW_PUBLIC_PUSH_TOKEN_FILE=/home/<user>/.secrets/gh_token make public-publish TA
 
 The path above is an example of the box convention, not a default — nothing
 in the code or the Makefile hardcodes it. The tool reads the file fresh on
-every push, injects the token into the HTTPS URL of the `public` remote as
-`x-access-token:<token>@`, and never prints it: git's output is captured,
-and every message that could carry a URL is masked first. An unreadable or
-empty token file, or a non-HTTPS remote URL, refuses the push with the fix
-named — without echoing the token. With the variable unset the push behaves
-exactly as before.
+every push and answers git's own credential prompts from it (GIT_ASKPASS:
+the username is the GitHub app username `x-access-token`, the password is
+the file's token), so the secret never enters a command argument, a URL or a
+log — an argv URL with userinfo was visible in the git process's
+`/proc/<pid>/cmdline` (CR-090 wave). Git output is captured, and every
+message that could carry a URL is masked first. An unreadable or empty token
+file, or a non-HTTPS remote URL, refuses the push with the fix named —
+without echoing the token. With the variable unset the push behaves exactly
+as before.
+
+## Automatic delivery (CR-090)
+
+The mirror is part of the release: with a public mirror declared, the release
+is not closed until the mirror carries the tag, the snapshot and a published
+public release object — the hub and the public installer channel read the
+mirror repository, not the private one (`canon/registry.md` CR-090, ADR 0046).
+Since the ArchCom verdict of 2026-12-29 the chain runs itself **once enabled**;
+every carrier ships dry-registered and the flip is a named TL E2E verdict:
+
+```mermaid
+flowchart LR
+    R["private release object<br/>PUBLISHED"] --> P["cluster poller /<br/>release-job step /<br/>make mirror-release"]
+    P --> J["job gcw-mirror-TAG<br/>own cluster, one lock"]
+    J --> B["build: gates a–d,<br/>full suite on the snapshot"]
+    B --> U["publish: push ff-only + tag,<br/>draft → assets → pre-flip verdicts →<br/>flip (last write)"]
+    U --> H["hub last mile:<br/>notify-hub dispatch →<br/>VERDICT hub-train"]
+```
+
+Facts that matter to operators:
+
+- **The event is a PUBLISHED private release object**, never a bare tag: an
+  author outside `.ci/mirror-release-authors.txt`, a draft, or a commit off
+  main refuses the leg (CR-090 predicate).
+- **Three entrances, one lock.** The cluster CronJob reconciles every tick
+  (dry-registered until its E2E verdict), the release pipeline carries a
+  blocking mirror step (registered with the pipeline; it activates when that
+  pipeline's own trigger flips), and `make mirror-release TAG=vX.Y.Z`
+  (`scripts/ci/run_mirror_cluster.sh`) is the hand entry; all create the same
+  job name `gcw-mirror-<tag>` — a second run for one tag answers AlreadyExists.
+- **Failure is loud.** A red leg keeps the release open as «released, not
+  delivered»: a non-zero job (last three kept), the `mirror-sync-status`
+  ConfigMap (it also carries the hub-entry probe; its drift-board reader is a
+  registered follow-up — until then the ConfigMap and job logs are the operator
+  view), and
+  named verdicts (`VERDICT[mirror-tag]`, `VERDICT[public-object]`,
+  `VERDICT[hub-notify]`, `VERDICT[hub-train]`). Nothing swallows a failure;
+  `--rerender`/force never runs automatically — the leak response below stays
+  a human procedure.
+- **The gate runs before the cut (GWS diagnosis 2026-12-29).** The release
+  procedure requires a full `public-plan` on the cluster BEFORE the cut — gate
+  (c) green in the **clean single-branch clone** shape a public user gets,
+  never a working clone with extra refs (`scripts/ci/run_mirror_cluster.sh
+  --plan`, job `gcw-mirror-plan-<sha>`, publishes nothing). The leg carrier
+  enforces the other half mechanically: a build without the recorded clean-clone
+  gate refuses every write act — push, attach, flip, dispatch. Until the plan
+  entry rides the pipeline's own flip, its place in the cut sequence is the
+  GWS procedure (declared precondition), not an automatic machine gate.
+- **The hub is the last mile (owner scope 2026-12-29).** «The release reached
+  the user» means mirror synced+verified AND the hub shows the version: after
+  the flip the leg dispatches the hub repository to re-resolve
+  (`VERDICT[hub-notify]`) and proves the shared marketplace entry carries the
+  tag (`VERDICT[hub-train]`). The entry itself is published by the release
+  pipeline's channel-packs step (step 10) — while that pipeline is
+  dry-registered a red hub-train verdict on a manual run is the expected
+  shape, named and pointing at step 10, never a silent gap.
+- **The kill-switch is a word, not a flag.** Enabling and pausing the trigger
+  is an owner/Tech Lead decision; the pause mechanism is a ConfigMap the poller
+  reads before acting.
+- **History gaps are written down.** A version the mirror skips stays a named
+  line in the next public release note, never a silent hole; the poller never
+  retro-publishes below the mirror tip. What enters the mirror with each
+  release is decided by the release train itself (CR-020/CR-090).
+- **The manual escapes carry their CR-019 trace.** `--rerun` re-attaches the
+  three assets behind an already published public object: **temp** — operator
+  repair of a bad upload or bytes mismatch (the digest class of board
+  `342c1530`); it never moves a tag (CR-078), changed product content goes out
+  as a new version; **replace-condition** — the leg re-runs the digest contour
+  on every path including a resume, so `--rerun` stays incident-only and leaves
+  the runbook when the automated chain covers asset repair end to end.
+  `--skip-hub` bypasses the hub dispatch legs and PRINTS the protocol line:
+  **temp** — incident isolation and pre-enablement runs while the
+  `gcw-release-delivered` listener in `vesmaro/agent-plugins` is not yet wired
+  (**issue**: follow-up board `c98d2386`); **replace-condition** — once that
+  listener and pipeline step 10 ship, a normal run has no reason to pass it.
+  Neither flag ever quiets a verdict: both print what they skipped, and the
+  release stays open on anything red.
+
+The build phase runs with a read-only credential and the publish phase with
+the mirror write token plus the hub dispatch token — each container mounts only
+its own secrets as files (`GCW_PUBLIC_PUSH_TOKEN_FILE`, answered to git through
+GIT_ASKPASS; `GCW_HUB_TOKEN_FILE`, sent in the Authorization header only:
+tokens never enter an argv element, a URL or a log).
 
 ## Changing what is public
 
@@ -246,3 +334,5 @@ because it becomes public.
 
 - ADR 0037 — the decision and the alternatives that were rejected:
   [adr/0037-public-mirror.md](adr/0037-public-mirror.md).
+- ADR 0046 — automatic delivery: why and how the mirror leg became part of
+  release closure: [adr/0046-release-auto-mirror-sync.md](adr/0046-release-auto-mirror-sync.md).

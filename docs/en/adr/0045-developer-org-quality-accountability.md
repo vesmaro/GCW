@@ -544,4 +544,5 @@ Rejected with this amendment:
   CR-070 (wire-or-marked; shipped text names no machine paths).
 - Related ADRs: 0040 (org v2 — the empty-hierarchy precedent), 0043 (the
   three-level session coordination model — the transport layer), 0044
-  (test-integrity canon — line A, the composition seam of §Composition).
+  (test-integrity canon — line A, the composition seam of §Composition), 0047
+  (the review panel — CR-091, the top-review cast redistributed over this gate).

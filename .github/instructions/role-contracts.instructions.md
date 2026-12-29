@@ -67,7 +67,7 @@ each agent's `## Role obligations` section.
 | ML Engineer | Model artifact: eval plan → training → merge/GGUF → serving-ready after eval pass | From-scratch → Neural Architect; box (daemons, deploy) → SRE/DevOps; data fixes → Dataset Engineer |
 | Neural Architect | Feasibility verdicts, from-scratch architecture, classic-ML baseline calls; ArchCom escalation on build verdicts | Execution of approved architecture → ML Engineer; dataset → Dataset Engineer; catalog of ready models → Model Manager |
 | Senior Security Engineer | Threat model, secrets hygiene, OWASP, IAM | App code fix → SSE; git → GWS |
-| Code Reviewer | Multi-pass review, refactor assessment | Code fix → SSE; git → GWS |
+| Code Reviewer | Multi-pass review orchestration, process/critic mechanics (ledger, dedup with rationale, convergence cap); domain verdict authority — panel peer, see CR-091 | Code fix → SSE; git → GWS |
 | Troubleshooter | Hypothesis-driven RCA | Code fix → SSE; git → GWS |
 | Tech Writer / Docs Writer | Docs, ADRs, runbooks, changelog | Code → SSE; git → GWS |
 | Git Workflow Specialist | Branching, versioning, release, hotfix, tags | Code → SSE; docs → Tech Writer |

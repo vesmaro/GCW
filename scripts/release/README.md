@@ -35,6 +35,7 @@ a license to improvise.
 | `build_channel_packs.sh` | step 6d (sync-automation S2): build + validate BOTH channel packs from the pinned commit — its own `git archive` cut (the payload strips `plugins/*/skills` + `integrations/`, FC-7) built BY the engine in the cut (same-commit rule); offline, publishes nothing |
 | `publish_channel_packs.py` | step 10 (sync-automation S2): rebuild-compare → FC-7 scans → publish + verify per channel, fail-loud `VERDICT[pack-zcode]/[pack-vscode]`; `--live` only under the job's `--attach-live` (P2), strictly after step 9 (P1); playbook in `runbook-channel-packs.md` |
 | `runbook-channel-packs.md` | the channel-packs stage runbook: P1..P10 as execution order, the SY-08 failure playbook (two red legs = escalation) and the SY-07 re-sync note |
+| `mirror_release.py` | CR-090 mirror leg (archcom 2026-12-29, ADR-0046): private predicate (K2) → snapshot+tag via `public_mirror.py sync` → release-content ⊆ snapshot → assets from the SNAPSHOT commit → `push`/ensure-draft/attach/mirror-verdicts/contour/flip in the credential-bearing phase, then the hub last mile (notify-hub dispatch + VERDICT[hub-train] on the marketplace entry; the train itself is step 10 publish_channel_packs.py); modes build\|publish\|full\|verify, exit 0/1/2; cluster phase-split per `.ci/mirror-pipeline.yml` |
 | `release_assets.py` | shared producer library: engine-of-the-tree loading, manifest assembly, contour verification, deterministic zip, guarded unpack |
 | `lib_release.sh`, `pins.env` | helpers + tool pins (single source of truth) |
 

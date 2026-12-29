@@ -10,7 +10,7 @@
 
 **English** | [Русский](README.ru.md)
 
-**Version:** `v0.58.2` (2026-12-29) — the golden-locator hotfix for the public-mirror gate: the `dev-self-check` skill-golden test now accepts the fence language tag introduced by the markdown-lint remediation, so the full suite passes in a clean single-branch mirror clone and the v0.58.x chain sync to the public mirror can proceed (v0.58.1 shipped on the private train; its docs section and registry-continuity fix stand unchanged).
+**Version:** `v0.59.0` (2026-12-29) — automatic public-mirror delivery and the review panel under the org structure: publishing a private release now drives the whole mirror chain on the own cluster — gates, a fast-forward snapshot and tag, the public release object and the hub notification, each leg answering with a named verdict while a red leg keeps the release open and visible (CR-090, ADR-0046) — and the review cast is redistributed over the org structure as a machine-readable panel composition: a non-author peer-language verdict, a group-leader veto with no sole accept, mandatory advisory seats on seam and two-hand slices, and Security always-on (CR-091, ADR-0047).
 
 > **🎯 Reference baseline:** `v0.19.0` (2026-08-12) is the project's designated
 > **reference / rollback baseline**. If a future release breaks, roll back to

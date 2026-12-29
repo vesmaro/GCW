@@ -1,0 +1,115 @@
+# mirror-reconcile-cronjob.yaml — CR-090 poller deployment (archcom 2026-12-29).
+# DEPLOY PHASE = SRE after the TL E2E verdict (dry-registration doctrine, K11);
+# this file is the reviewed shape, nothing here is applied by the wave itself.
+#
+# Script source: scripts/ci/mirror_reconcile.py in the repository (single
+# source). Ship it into the namespace as a ConfigMap; SYNC NOTE — re-create the
+# ConfigMap whenever the script changes (same discipline as the runner mirroring
+# .ci/mirror-pipeline.yml):
+#   kubectl -n gcw-ci-test create configmap mirror-reconcile-script \
+#     --from-file=mirror_reconcile.py=scripts/ci/mirror_reconcile.py --dry-run=client -o yaml | kubectl apply -f -
+#
+# RBAC is deliberately narrow: the poller creates mirror-sync jobs and owns the
+# two status/pause configmaps — nothing else, never secrets, never other
+# namespaces.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mirror-poller
+  namespace: gcw-ci-test
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: mirror-poller
+  namespace: gcw-ci-test
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "delete"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["mirror-sync-status", "mirror-sync-pause"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["mirror-sync-status"]
+    verbs: ["create", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mirror-poller
+  namespace: gcw-ci-test
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: mirror-poller
+subjects:
+  - kind: ServiceAccount
+    name: mirror-poller
+    namespace: gcw-ci-test
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: gcw-mirror-reconcile
+  namespace: gcw-ci-test
+  labels:
+    app: gcw-mirror-sync
+spec:
+  suspend: true              # DRY-REGISTRATION (K11): a bare `kubectl apply` must not
+                             # wake the poller — un-suspending is the TL E2E verdict act
+  schedule: "*/30 * * * *"   # the tick; 15-vs-30 and the SLA bands calibrate
+                             # after the first E2E (contract §7.2)
+  concurrencyPolicy: Forbid  # one tick at a time; the job-name lock does the
+                             # cross-entrance exclusion (K3)
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3  # forensics stays visible (K6: failure is never silent)
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels:
+            app: gcw-mirror-reconcile
+        spec:
+          restartPolicy: Never
+          serviceAccountName: mirror-poller
+          automountServiceAccountToken: true   # the ONLY cluster writer in this design
+          containers:
+            - name: reconcile
+              image: python:3.12-slim
+              securityContext:
+                privileged: false
+              command: ["python3", "/script/mirror_reconcile.py"]
+              env:
+                - name: MIRROR_REPO_PRIVATE
+                  value: "Korrnals/GCW"
+                - name: MIRROR_REPO_PUBLIC
+                  value: "vesmaro/GCW"
+                - name: MIRROR_NS
+                  value: "gcw-ci-test"
+              volumeMounts:
+                - name: script
+                  mountPath: /script
+                  readOnly: true
+                - name: read-token
+                  mountPath: /run/secrets/read
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+          volumes:
+            - name: script
+              configMap:
+                configMapName: mirror-reconcile-script
+            - name: read-token
+              secret:
+                secretName: gcw-mirror-read-token
+                defaultMode: 0400

@@ -8,6 +8,9 @@ no private history.
 
   plan      dry run: what would be published + every gate; writes nothing
   sync      gates + snapshot commit on public/main (+ tag, + push)
+  push      publish an ALREADY-built snapshot: the branch (fast-forward only)
+            and every local public tag the remote lacks — the second phase of
+            the cluster job (gates ran in build; CR-090 wave)
   enable    add the ``public`` remote and verify read access to it
   disable   remove the ``public`` remote and the local public/main branch
   check     cheap: is every top-level entry classified in the manifest?
@@ -62,8 +65,12 @@ LIST_CAP = 200
 SELFTEST_TIMEOUT_S = 60 * 30
 PROVISION_TIMEOUT_S = 60 * 15
 # Set this to a readable file holding the GitHub token (one line) and the
-# push injects it as `x-access-token:<token>@` into the remote's HTTPS URL;
-# unset, the push goes through git's credential helper exactly as before.
+# push authenticates over git's GIT_ASKPASS: the helper answers the Username
+# prompt with `x-access-token` and the Password prompt with the file's token,
+# so the secret never enters an argv element, a URL, a printed line or a kept
+# log (CR-090 wave; the userinfo-in-URL form it replaces was visible in
+# /proc/<pid>/cmdline of the git process). Unset, the push goes through git's
+# credential helper exactly as before.
 PUSH_TOKEN_FILE_VAR = "GCW_PUBLIC_PUSH_TOKEN_FILE"
 # The dev triple the self-sufficiency gate installs into its sandbox virtualenv
 # when the snapshot does not carry a requirements-dev.txt of its own.
@@ -85,6 +92,10 @@ _GIT_LOCATION_VARS = (
 _MAKE_INHERITANCE_VARS = (
     "MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES", "MAKE_TERMOUT", "MAKE_TERMERR",
 )
+# Credentials must never reach the gate (c) sandbox, which installs and runs
+# snapshot test code (K5 phase intent; the mount files stay, the exported env
+# vars of the same secret do not — a compromised dev dependency reads env).
+_SECRET_ENV_VARS = ("GCW_RELEASE_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "GCW_HUB_TOKEN")
 
 
 class Refused(Exception):
@@ -97,7 +108,7 @@ def mask_url(text: str) -> str:
 
 
 def child_env(extra: dict[str, str] | None = None) -> dict[str, str]:
-    drop = set(_GIT_LOCATION_VARS) | set(_MAKE_INHERITANCE_VARS)
+    drop = set(_GIT_LOCATION_VARS) | set(_MAKE_INHERITANCE_VARS) | set(_SECRET_ENV_VARS)
     env = {key: value for key, value in os.environ.items() if key not in drop}
     if extra:
         env.update(extra)
@@ -555,7 +566,8 @@ def gate_blocklist(export: Path) -> Gate:
     gate = Gate("a", "strict blocklist scan")
     if not GATE_SCRIPT.is_file():
         raise Refused(f"gate script not found next to this tool: {GATE_SCRIPT}")
-    proc = subprocess.run([sys.executable, str(GATE_SCRIPT), "--root", str(export), "--strict"],
+    proc = subprocess.run([sys.executable, str(GATE_SCRIPT), "--root", str(export),
+                           "--strict", "--scan-allowlist-copy"],
                           env=child_env(), capture_output=True, text=True)
     gate.lines += [line for line in proc.stdout.splitlines() if line.strip()]
     if proc.returncode != 0:
@@ -966,20 +978,25 @@ def _remote_tags(repo: Repo) -> dict[str, str]:
     return tags
 
 
-def _push_url(repo: Repo) -> str | None:
-    """The authenticated push URL when ``GCW_PUBLIC_PUSH_TOKEN_FILE`` points
-    at a readable file: the token is read fresh from the file and injected as
-    the GitHub application username (``x-access-token``) into the HTTPS URL
-    of the ``public`` remote. Unset — None: the push goes through git's
-    credential helper exactly as before. The token never reaches a printed
-    line or a kept log: git output is captured, and every operator-facing
-    message goes through mask_url, which hides the whole userinfo part of a
-    URL."""
+def _push_auth(repo: Repo, helper_dir: Path) -> tuple[str, dict[str, str]] | None:
+    """Push authentication for ``GCW_PUBLIC_PUSH_TOKEN_FILE`` (CR-090 wave).
+
+    When the variable points at a readable file holding one token line,
+    return ``(clean HTTPS URL of the public remote, extra git env)``: a
+    GIT_ASKPASS helper written into helper_dir answers git's credential
+    prompts — Username with the GitHub app username ``x-access-token``,
+    Password with the token read fresh from the file — so the secret never
+    enters an argv element, a URL, a printed line or a kept log (the form it
+    replaces put it in the git process's /proc/<pid>/cmdline). Unset — None:
+    the push goes through git's credential helper exactly as before. The
+    helper carries the file path, never the secret, and every message still
+    passes mask_url, which hides the userinfo part of any URL."""
     path = os.environ.get(PUSH_TOKEN_FILE_VAR)
     if not path:
         return None
+    token_path = Path(path).resolve()
     try:
-        token = Path(path).read_text(encoding="utf-8").strip()
+        token = token_path.read_text(encoding="utf-8").strip()
     except OSError as exc:
         raise Refused(f"{PUSH_TOKEN_FILE_VAR}={path}: cannot read the token file "
                       f"({exc.strerror or 'unreadable'}). Fix the path, or unset the "
@@ -987,44 +1004,68 @@ def _push_url(repo: Repo) -> str | None:
     if not token:
         raise Refused(f"{PUSH_TOKEN_FILE_VAR}={path}: the token file is empty.")
     url = repo.git("remote", "get-url", PUBLIC_REMOTE).stdout.decode("utf-8", "replace").strip()
-    scheme = re.match(r"^https?://", url)
-    if not scheme:
-        raise Refused(f"{PUSH_TOKEN_FILE_VAR} is set, but the token can only be injected "
-                      f"into an HTTPS URL — remote '{PUBLIC_REMOTE}' is {mask_url(url)}. "
+    if not re.match(r"^https?://", url):
+        raise Refused(f"{PUSH_TOKEN_FILE_VAR} is set, but the push token is delivered over "
+                      f"HTTPS only — remote '{PUBLIC_REMOTE}' is {mask_url(url)}. "
                       f"Switch it: git remote set-url {PUBLIC_REMOTE} "
                       "https://github.com/<owner>/<repo>.git")
-    return f"{url[:scheme.end()]}x-access-token:{token}@{url[scheme.end():]}"
+    helper_dir.mkdir(parents=True, exist_ok=True)
+    helper = helper_dir / "askpass.sh"
+    helper.write_text(
+        "#!/bin/sh\n"
+        "# public-mirror push askpass (CR-090): answers git credential prompts\n"
+        f"# from {PUSH_TOKEN_FILE_VAR}; the env carries a path, never a secret.\n"
+        'case "$1" in\n'
+        "  *[Uu]sername*) printf 'x-access-token\\n' ;;\n"
+        f'  *[Pp]assword*) cat "${PUSH_TOKEN_FILE_VAR}" ;;\n'
+        "  *) exit 1 ;;\n"
+        "esac\n", encoding="utf-8")
+    helper.chmod(0o700)
+    return url, {"GIT_ASKPASS": str(helper),
+                 "GIT_TERMINAL_PROMPT": "0",
+                 # git localizes its credential prompts; the helper matches the
+                 # English forms — pin the message locale of the push process
+                 "LC_ALL": "C", "LANG": "C",
+                 PUSH_TOKEN_FILE_VAR: str(token_path)}
 
 
 def push(repo: Repo, tip: str, rerender: bool) -> None:
     """Publish the branch (fast-forward only, unless --rerender) and every
     local public tag the remote does not have yet. A tag that exists on the
     remote is never moved. Authentication: the credential helper, or — when
-    ``GCW_PUBLIC_PUSH_TOKEN_FILE`` is set — the token read from that file
-    (see _push_url); the target is never printed unmasked."""
-    target = _push_url(repo) or PUBLIC_REMOTE
-    remote = check_fast_forward(repo, tip, rerender)
-    if remote == tip:
-        print(f"{PUBLIC_REMOTE}/main already has this snapshot")
-    else:
-        args = ["push", target, f"{PUBLIC_BRANCH}:{REMOTE_BRANCH}"]
-        if rerender:
-            args.insert(1, f"--force-with-lease={REMOTE_BRANCH}:{remote or ''}")
-        repo.git(*args)
-        print(f"pushed {PUBLIC_BRANCH} -> {PUBLIC_REMOTE} {REMOTE_BRANCH} "
-              f"({'force-with-lease (--rerender)' if rerender else 'fast-forward'})")
-    remote_tags = _remote_tags(repo)
-    local_tags = repo.git("for-each-ref", "--format=%(objectname) %(refname)", PUBLIC_TAG_PREFIX)
-    for line in local_tags.stdout.decode().splitlines():
-        oid, _, refname = line.partition(" ")
-        name = refname[len(PUBLIC_TAG_PREFIX):]
-        if remote_tags.get(name) == oid:
-            continue
-        if name in remote_tags:
-            raise Refused(f"tag {name} already exists on the remote with another object — public "
-                          "tags are never moved. The branch is published; the tag is not.")
-        repo.git("push", target, f"{refname}:refs/tags/{name}")
-        print(f"pushed tag {name} -> {PUBLIC_REMOTE} refs/tags/{name}")
+    ``GCW_PUBLIC_PUSH_TOKEN_FILE`` is set — the GIT_ASKPASS helper over the
+    clean remote URL (see _push_auth); the target is never printed unmasked."""
+    with tempfile.TemporaryDirectory(prefix="public-mirror-askpass-") as td:
+        auth = _push_auth(repo, Path(td))
+        target, git_env = auth if auth else (PUBLIC_REMOTE, {})
+        # the helper-chain override belongs to the askpass path only (it must not
+        # disable the operator's configured helper on the plain path — cascade F-8)
+        pre = ["-c", "credential.helper="] if auth else []
+        remote = check_fast_forward(repo, tip, rerender)
+        if remote == tip:
+            print(f"{PUBLIC_REMOTE}/main already has this snapshot")
+        else:
+            args = [*pre, "push"]
+            if rerender:
+                args.append(f"--force-with-lease={REMOTE_BRANCH}:{remote or ''}")
+            args += [target, f"{PUBLIC_BRANCH}:{REMOTE_BRANCH}"]
+            repo.git(*args, env=git_env)
+            print(f"pushed {PUBLIC_BRANCH} -> {PUBLIC_REMOTE} {REMOTE_BRANCH} "
+                  f"({'force-with-lease (--rerender)' if rerender else 'fast-forward'})")
+        remote_tags = _remote_tags(repo)
+        local_tags = repo.git("for-each-ref", "--format=%(objectname) %(refname)",
+                              PUBLIC_TAG_PREFIX)
+        for line in local_tags.stdout.decode().splitlines():
+            oid, _, refname = line.partition(" ")
+            name = refname[len(PUBLIC_TAG_PREFIX):]
+            if remote_tags.get(name) == oid:
+                continue
+            if name in remote_tags:
+                raise Refused(f"tag {name} already exists on the remote with another object — "
+                              "public tags are never moved. The branch is published; "
+                              "the tag is not.")
+            repo.git(*pre, "push", target, f"{refname}:refs/tags/{name}", env=git_env)
+            print(f"pushed tag {name} -> {PUBLIC_REMOTE} refs/tags/{name}")
 
 
 # ── Commands ───────────────────────────────────────────────────────────────────
@@ -1095,6 +1136,25 @@ def cmd_sync(args: argparse.Namespace) -> int:
         return EXIT_OK
     finally:
         shutil.rmtree(snapshot.workdir, ignore_errors=True)
+
+
+def cmd_push(args: argparse.Namespace) -> int:
+    """Publish an already-materialized snapshot (CR-090 wave). The push policy
+    is exactly sync --push's — fast-forward only, tags never moved, --rerender
+    only as the explicit leak response — and NO gates run here: they ran when
+    sync built the refs, and a cluster job keeps the tested tree and the
+    credentials in separate containers. This command writes nothing locally."""
+    repo = Repo()
+    if PUBLIC_REMOTE not in repo.git("remote").stdout.decode().split():
+        raise Refused(f"remote '{PUBLIC_REMOTE}' is not configured — run "
+                      f"`{PROG} enable --remote <url>` first (docs/en/public-mirror.md).")
+    tip = public_tip(repo)
+    if tip is None:
+        raise Refused(f"no local {PUBLIC_BRANCH} — run sync first "
+                      "(or fetch the refs bundle a build produced).")
+    precheck_remote(repo, tip, args.rerender)
+    push(repo, tip, args.rerender)
+    return EXIT_OK
 
 
 def _strip_url(url: str) -> str:
@@ -1189,6 +1249,12 @@ def main(argv: list[str] | None = None) -> int:
     sync.add_argument("--rerender", action="store_true",
                       help="with --push: --force-with-lease instead of fast-forward")
     sync.set_defaults(func=cmd_sync)
+    pushp = sub.add_parser("push", help="publish an already-built snapshot: the branch "
+                                        "(fast-forward only) and every local public tag "
+                                        "the remote lacks")
+    pushp.add_argument("--rerender", action="store_true",
+                       help="--force-with-lease instead of fast-forward (leak response only)")
+    pushp.set_defaults(func=cmd_push)
     enable = sub.add_parser("enable", help="add the public remote and verify read access")
     enable.add_argument("--remote", required=True, help="URL of the public repository")
     enable.set_defaults(func=cmd_enable)

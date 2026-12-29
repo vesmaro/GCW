@@ -1,4 +1,4 @@
-.PHONY: help list list-installed install-all uninstall-all install-skills install-agents install-instructions install-skill uninstall-skill install-agent uninstall-agent install-plugin uninstall-plugin interactive lint lint-docs audit-markdown health-check agent-test update test install-deps artifacts-dir verify-log test-log sync-check cleanup-extensions release-preflight model-manager sync-shared-skills registry docs-regen docs-check install-zcode uninstall-zcode list-zcode verify-zcode pi-build pi-install pi-link pi-uninstall pi-list pi-verify pi-clean pi-render-check hermes-status build-vscode-plugin verify-vscode-plugin vscode-plugin-rules-probe pi-connect-project verify-gates lock-fresh diff-gate public-plan public-sync public-publish public-disable public-check cascade-gate roadmap-freshness catalog-gate
+.PHONY: help list list-installed install-all uninstall-all install-skills install-agents install-instructions install-skill uninstall-skill install-agent uninstall-agent install-plugin uninstall-plugin interactive lint lint-docs audit-markdown health-check agent-test update test install-deps artifacts-dir verify-log test-log sync-check cleanup-extensions release-preflight model-manager sync-shared-skills registry docs-regen docs-check install-zcode uninstall-zcode list-zcode verify-zcode pi-build pi-install pi-link pi-uninstall pi-list pi-verify pi-clean pi-render-check hermes-status build-vscode-plugin verify-vscode-plugin vscode-plugin-rules-probe pi-connect-project verify-gates lock-fresh diff-gate public-plan public-sync public-publish public-disable public-check cascade-gate roadmap-freshness catalog-gate mirror-release
 
 PY  := python3
 PIP := $(PY) -m pip
@@ -115,9 +115,10 @@ help:
 	@echo "Public mirror (ADR 0037, docs/en/public-mirror.md — the private repository stays private):"
 	@echo "  make public-plan [REF=ref] [FAST=1] - dry run: what would be published + every gate; writes nothing"
 	@echo "  make public-sync [REF=ref] [TAG=vX.Y.Z] - gates + snapshot commit on refs/heads/public/main; never pushes"
-	@echo "  make public-publish [REF=ref] [TAG=vX.Y.Z] - sync + push to the remote, fast-forward only (the one command that leaves the machine); push auth: credential helper, or GCW_PUBLIC_PUSH_TOKEN_FILE=<token-file> (docs/en/public-mirror.md)"
+	@echo "  make public-publish [REF=ref] [TAG=vX.Y.Z] - sync + push to the remote, fast-forward only (the one command that leaves the machine); push auth: credential helper, or GCW_PUBLIC_PUSH_TOKEN_FILE=<token-file> via GIT_ASKPASS (docs/en/public-mirror.md)"
 	@echo "  make public-disable - mirror off: remove the remote and the local public/main branch"
 	@echo "  make public-check - cheap: every top-level entry is classified in public-surface.txt"
+	@echo "  make mirror-release TAG=vX.Y.Z [REF=sha] [CHAIN_PREV=pub-tag|NO_CHAIN=1] - CR-090 mirror leg on the own cluster (docs/en/public-mirror.md §Automatic delivery; requires kubectl+KUBECONFIG and the SRE-created mirror secrets)"
 
 list:
 	python3 scripts/manage_customizations.py list
@@ -555,8 +556,9 @@ diff-gate:
 # no make variable on purpose: a forced history rewrite (leak response) is
 # made with the explicit script flag — see docs/en/public-mirror.md.
 # Push authentication: git's credential helper, or set GCW_PUBLIC_PUSH_TOKEN_FILE
-# to a readable file holding the token (release-box convention; the tool masks
-# it in every message) — docs/en/public-mirror.md.
+# to a readable file holding the token — the tool answers git's credential
+# prompts from that file via GIT_ASKPASS, so the secret never enters an argv
+# element, a URL, or a log (CR-090 wave; docs/en/public-mirror.md).
 
 public-plan:
 	$(PY) scripts/public_mirror.py plan $(if $(REF),--ref $(REF),) $(if $(FAST),--fast,)
@@ -572,6 +574,64 @@ public-disable:
 
 public-check:
 	$(PY) scripts/public_mirror.py check
+
+# CR-090 release leg (archcom 2026-12-29, ADR 0046): delivers a PUBLISHED
+# private release to the public mirror — snapshot+tag, assets from the snapshot,
+# public release object, named mirror verdicts — as one locked cluster job
+# (gcw-mirror-<tag>; the CronJob poller uses the same lock). CHAIN_PREV names
+# the previous PUBLIC tag for the digest chain; NO_CHAIN=1 is the explicit
+# chain-less first cut at a documented history gap. Trigger enablement follows
+# dry-registration: one green run + the TL E2E verdict (.ci/mirror-pipeline.yml).
+# Input hygiene (cascade wave-3 Q2, wave-5 refinement): make-level checks only —
+# $(TAG) is expanded into the recipe line BEFORE any shell runs, so validation
+# must never itself quote the raw value. Quotes/$/backticks are rejected at
+# parse time; the shape (vX.Y.Z / commit-ish) is validated INSIDE the runner on
+# quoted "$var". KNOWN SEMANTICS: a $(...) in a command-line variable value is
+# expanded by MAKE itself (an unset reference yields the empty string, so
+# TAG=v1.0.0$(FOO) arrives as the harmless truncated v1.0.0 — no shell payload,
+# but silent truncation, not a guard refusal); the runner's shape check plus the
+# tests' env isolation (KUBECTL=/bin/false) keep even that path from touching a
+# cluster. Callers who need strict literal values pass them via files, not
+# make-variable syntax.
+mirror-release:
+ifneq (,$(findstring ',$(TAG)))
+	@echo "make mirror-release: TAG must be a clean vX.Y.Z (quote rejected)" >&2; exit 2
+endif
+ifneq (,$(findstring ",$(TAG)))
+	@echo "make mirror-release: TAG must be a clean vX.Y.Z (quote rejected)" >&2; exit 2
+endif
+ifneq (,$(findstring $,$(TAG)))
+	@echo "make mirror-release: TAG must be a clean vX.Y.Z ($ rejected)" >&2; exit 2
+endif
+ifneq (,$(findstring `,$(TAG)))
+	@echo "make mirror-release: TAG must be a clean vX.Y.Z (backquote rejected)" >&2; exit 2
+endif
+ifneq (,$(findstring ',$(REF)))
+	@echo "make mirror-release: REF must be a clean commit-ish (quote rejected)" >&2; exit 2
+endif
+ifneq (,$(findstring ",$(REF)))
+	@echo "make mirror-release: REF must be a clean commit-ish (quote rejected)" >&2; exit 2
+endif
+ifneq (,$(findstring $,$(REF)))
+	@echo "make mirror-release: REF must be a clean commit-ish ($ rejected)" >&2; exit 2
+endif
+ifneq (,$(findstring `,$(REF)))
+	@echo "make mirror-release: REF must be a clean commit-ish (backquote rejected)" >&2; exit 2
+endif
+ifneq (,$(findstring ',$(CHAIN_PREV)))
+	@echo "make mirror-release: CHAIN_PREV must be a clean vX.Y.Z (quote rejected)" >&2; exit 2
+endif
+ifneq (,$(findstring ",$(CHAIN_PREV)))
+	@echo "make mirror-release: CHAIN_PREV must be a clean vX.Y.Z (quote rejected)" >&2; exit 2
+endif
+ifneq (,$(findstring $,$(CHAIN_PREV)))
+	@echo "make mirror-release: CHAIN_PREV must be a clean vX.Y.Z ($ rejected)" >&2; exit 2
+endif
+ifneq (,$(findstring `,$(CHAIN_PREV)))
+	@echo "make mirror-release: CHAIN_PREV must be a clean vX.Y.Z (backquote rejected)" >&2; exit 2
+endif
+	@test -n "$(TAG)" || { echo "make mirror-release: TAG=vX.Y.Z is required"; exit 2; }
+	@bash scripts/ci/run_mirror_cluster.sh --tag "$(TAG)" $(if $(REF),--ref "$(REF)",) $(if $(CHAIN_PREV),--chain-prev "$(CHAIN_PREV)",$(if $(NO_CHAIN),--no-chain,))
 
 # ── Ф3: release pipeline infra (dry-registered; see .ci/release-pipeline.yml)
 # [Ф3] additive convenience entries only — the job is NOT wired to triggers;

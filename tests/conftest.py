@@ -12,6 +12,46 @@ if str(SCRIPTS_DIR) not in sys.path:
 import manage_customizations as mc  # noqa: E402
 
 
+_GUARDED_REF_MODULES = {"test_mirror_reconcile.py", "test_public_mirror.py"}
+
+
+@pytest.fixture(autouse=True)
+def _mirror_ref_snapshot_guard(request):
+    """CR-090 mirror forensic v2 (2026-12-29): the mirror fixtures may write
+    refs ONLY into their tmp repositories. Two stray snapshot-shaped tags
+    (v2.0.0, then v3.0.0 after its deletion) landed in the developer's shared
+    refs store — git worktrees of one repository share it, so a fixture leak
+    is visible from every checkout. Around every test of the mirror modules
+    this guard snapshots the refs of the repo the suite runs in and FAILS
+    loudly, naming each ref the test added; it also deletes the leak so a red
+    test never simultaneously poisons the store (fixes for this class:
+    explicit cwd everywhere + --no-tags on every mirror-leg fetch)."""
+    node_file = str(getattr(request.node, "path", None) or request.node.fspath)
+    if Path(node_file).name not in _GUARDED_REF_MODULES:
+        yield  # a generator fixture must yield once even when it skips
+        return
+    import subprocess
+
+    def _refs(repo: str) -> set:
+        out = subprocess.run(["git", "-C", repo, "for-each-ref", "--format=%(refname)"],
+                             capture_output=True, text=True).stdout
+        return set(out.split())
+
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"],
+                         capture_output=True, text=True)
+    repo = top.stdout.strip() if top.returncode == 0 else ""
+    before = _refs(repo) if repo else set()
+    yield
+    if not repo:
+        return
+    leaked = sorted(_refs(repo) - before)
+    if leaked:
+        for ref in leaked:
+            subprocess.run(["git", "-C", repo, "update-ref", "-d", ref], check=False)
+        pytest.fail("mirror tests added refs to the invoking repository "
+                    f"(deleted): {', '.join(leaked)}")
+
+
 @pytest.fixture(autouse=True)
 def _isolate_xdg_config_home(monkeypatch, tmp_path):
     """Belt-and-braces env isolation (install-claims slice, 2026-12-20):

@@ -1,7 +1,7 @@
 {
-  "algorithm": "sha256",
-  "file": "canon/registry.md",
-  "maintainer": "gcw-agent-architect",
-  "sha256": "495b60c3e74f02ef5a0246f52867c5127725ea49f33a36a07d667fca0f5f6c1e",
-  "updated": "2026-12-29"
+ "algorithm": "sha256",
+ "file": "canon/registry.md",
+ "maintainer": "gcw-agent-architect",
+ "sha256": "122671b568ec02e6907eefec906addc182bba3e820560fa6516debd0a8ded373",
+ "updated": "2026-12-29"
 }

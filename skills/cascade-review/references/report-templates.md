@@ -85,6 +85,6 @@ Every P2 and above is listed; an accepted P3 is in the register of the ledger.
 | F-7 | <title> | P2 | owner | <the owner's word: date, reference> | <date> |
 ```
 
-- Who may accept, by severity: P0 and P1 — the owner only; P2 — the owner or the Architectural Committee; P3 — the Tech Lead or a higher authority.
+- Who may accept, by severity: P0 and P1 — the owner only; P2 — the owner or the Architectural Committee; P3 — the Tech Lead or a higher authority. Security class has a dedicated allocation (CR-091 D7): a security-P0 `risk_accepted` is the owner or the Architectural Committee only; a security-P1 one is the Tech Lead with a recorded reason plus owner notification in the report.
 - Every line carries its evidence reference: the word of the owner, or the record of the committee. An acceptance without one is not an acceptance; `decisions` refuses it (`AUTHORITY`).
 - A risk is accepted for the pin it was accepted at. At the next lap the list is read again: each line is kept, fixed, or closed.

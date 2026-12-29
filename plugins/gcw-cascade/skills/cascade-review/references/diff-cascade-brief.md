@@ -13,6 +13,15 @@ Your final message is two lines: the verdict line, then the path of your finding
 
 The cast is CR-053's six parts: the Tech Lead and five auditors. The roles `security` and `quality` go to `gcw-senior-security-engineer` and `gcw-code-reviewer`. The role `design` goes to `gcw-cascade-design` in its mode `diff`; until the plugin is installed in the working profile, that role is given to a general executor with the text of the profile's `## Aspect` paragraph and the row `design` of section 2 pasted into the dispatch message. The roles `qa` and `docs` go to `gcw-senior-qa-engineer` and `gcw-tech-writer`.
 
+**Panel seats (CR-091).** On a triggered slice this six-part cast is the core
+of the CR-091 panel: the composition — seat kinds, the `domain-peer` on every
+slice, `integrator-advisory` on a seam and `co-verifier` on a multi-hand
+slice, both mandatory-advisory per slice type — lives in the `review:` section
+of `org-structure.yaml` (the single source, tested by the composition tests);
+the absence of a mandatory advisory seat fails the wave, «absent, reason
+logged» being the only legal form. Panel seats add to the cast, never replace
+it; a panel verdict line names the role and the slug.
+
 **The Tech Lead's part.** Invariants spot-checked personally; the full test suite re-run personally on the same commit, its numbers equal to the integrator's; the race-detector run of every concurrent package the diff touches. Then the five verdicts are read, and the gate decision is taken: `accept`, `accept-after-fix` (a fix slice in the same round, then the cascade repeats over the new diff) or `reject`. A dispute goes to the Architectural Committee; the owner gets the open items. Each auditor's worktree is removed from outside after the decision (CR-037).
 <!-- gcw-cascade:brief -->
 

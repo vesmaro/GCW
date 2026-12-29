@@ -199,6 +199,13 @@ bound to an engine release) — goes through the Specialist. Other roles
 (including Tech Lead) prepare content and briefs, but never touch version
 numbers, tags, or release artifacts themselves.
 
+For products with a public mirror or hub channel the release is not closed until the
+mirror carries it — automatic delivery leg, named mirror verdicts, visible failure: canon
+`canon/registry.md` CR-090 (delivery-complete = the named mirror and hub proofs green; the
+definition lives there, not here). Mechanism: `docs/en/public-mirror.md` § Automatic
+delivery, ADR-0046; entrances `make mirror-release` / the cluster poller / the release-job
+step — one lock, the GWS key throughout (the automation is his tool, not a second releaser).
+
 **Decision vs execution — the monopoly bounds hands, not decisions (owner
 directive 2026-12-10).** The GWS monopoly is the right of EXECUTION of
 release movements; it is NOT a limit on the Tech Lead's right to DECIDE on

@@ -45,13 +45,22 @@ allowlist, one source:
     the gate by shipping a permissive allowlist of its own: only mentions
     reviewed in the private repository pass, everything else fails. Where
     this script itself is published (the mirror clone has no .ci/), the
-    strict scan runs with no allowlist at all and admits nothing.
+    strict scan runs with no allowlist at all and admits nothing;
+  * --scan-allowlist-copy — the mirror's P0 addition (CR-090 wave): after the
+    normal scan, the copy of the allowlist itself inside the scanned tree is
+    matched against the class-(a) machine-path patterns with NO allowlist
+    exemptions and no SKIP_PATHS for this file. An allowlist entry that quotes
+    an identity needle leaks that needle by publishing the file (it is on the
+    public surface); the fix is always in the quoted content, never in the
+    entry. Entries for other classes (public product names, memory ids by
+    design) are not matched here.
 
 Usage:
   python3 scripts/public_readiness_gate.py                 # tracked tree of this repository
   python3 scripts/public_readiness_gate.py --list          # show allowed hits
   python3 scripts/public_readiness_gate.py --root <dir>    # any directory tree, by its own allowlist
   python3 scripts/public_readiness_gate.py --root <dir> --strict   # the private reviewed allowlist only (public mirror)
+  python3 scripts/public_readiness_gate.py --root <dir> --strict --scan-allowlist-copy   # + scan the published allowlist copy (public mirror)
 Exit codes: 0 clean (allowlisted hits may exist), 2 regressions found,
 3 configuration error.
 """
@@ -224,6 +233,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="honor only the reviewed allowlist of this gate's own repository — "
                              "never the scanned tree's one (used by the public mirror on the "
                              "exported tree)")
+    parser.add_argument("--scan-allowlist-copy", action="store_true",
+                        help="also scan the allowlist file carried by the scanned tree against "
+                             "the class-(a) machine-path patterns, with no exemptions "
+                             "(used by the public mirror: a published allowlist must not "
+                             "quote identity needles, CR-090 wave)")
     return parser.parse_args(argv)
 
 
@@ -266,6 +280,30 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     violations.append((rel, lineno, cls, desc, line.strip()[:160]))
                 break  # one class per line is enough to flag it
+
+    # --scan-allowlist-copy: the allowlist file is itself on the public
+    # surface, so an entry quoting a class-(a) machine path publishes that
+    # path in the very line written to hide it. This pass scans the copy in
+    # the exported tree with NO exemptions and no SKIP_PATHS for it (CR-090
+    # wave; the manual path tolerated it because a human read the diff).
+    if args.scan_allowlist_copy:
+        cfg_rel = ALLOWLIST_REL.as_posix()
+        fp = root / ALLOWLIST_REL
+        try:
+            text = fp.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            text = ""  # absent copy is not an error — the manifest may change
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            for cls, rx, desc in compiled:
+                if cls != "a":
+                    continue
+                if rx.search(line):
+                    violations.append((cfg_rel, lineno, cls,
+                                       f"{cfg_rel} quotes a class-(a) needle "
+                                       f"({desc}) — fix the quoted content in the "
+                                       f"private repository, then remove the entry",
+                                       line.strip()[:160]))
+                    break
 
     if not has_internal:
         print(f"ℹ public-readiness gate: {ALLOWLIST_REL.parent / INTERNAL_BLOCKLIST.name} is "

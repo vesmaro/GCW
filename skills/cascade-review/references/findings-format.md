@@ -20,7 +20,7 @@ Implementer notes for the author of the brief renderer and of the `close` parser
 
 - `refuted`: it was false. Proof by a run or an exact citation. `decisions --refute F-n --evidence TEXT`.
 - `fixed`: it was true. `decisions --fix F-n --commit SHA --evidence TEXT`. The instrument checks that the commit exists in the reviewed repository and is an ancestor of the current pin; otherwise `FIX-NOT-IN-PIN` and nothing is written — and a `--commit` that is not a commit of the repository is `FIX-NOT-A-COMMIT`. The evidence is the PoC red before the fix and green after it, and the mutation table. The looks of the changed zone were reset by the file change and are earned again at the new pin.
-- `risk_accepted`: it is true and stays. `decisions --accept F-n --authority owner|archcom|tech-lead --evidence TEXT`. Authority by severity: P0 and P1, owner only; P2, owner or Architectural Committee; P3, the Tech Lead or a higher authority.
+- `risk_accepted`: it is true and stays. `decisions --accept F-n --authority owner|archcom|tech-lead --evidence TEXT`. Authority by severity: P0 and P1, owner only; P2, owner or Architectural Committee; P3, the Tech Lead or a higher authority. Security class has a dedicated allocation (CR-091 D7): security-P0 closes only at owner|archcom, security-P1 at the Tech Lead with a recorded reason and owner notification. Text-carried until the instrument's `--accept` gains the class dimension (seeded in GCW/P9): the `decisions` validator stays fail-closed on the severity keying, it does not mint unauthorized authority.
 
 The verdict and the reports print the three outcomes separately. The register of decided items in a later brief carries the outcome of each row.
 

@@ -32,6 +32,16 @@ and catches model-tier/tool-profile drift the other two miss.
 | Single typo fix or single-line docs polish | No — trivial, commit directly per `git-workflow.instructions.md` |
 | Pure code change in `scripts/` with no agent/skill/instruction surface | No — covered by existing test/lint gates |
 
+**Panel form (CR-091).** A slice that has already received a CR-022 cascade
+trigger reviews in the CR-091 panel form (the `Review panel seats` addendum of
+instruction `cascade-fullproject` §4; seat composition lives in the `review:`
+section of `org-structure.yaml`). The light three-way review described in this
+instruction stays BELOW the cascade triggers — it is the form for asset changes
+that never meet one, and a panel never demotes a triggered cascade to three-way.
+The intervention boundary, the compactness invariant and the Architect veto on
+`SEMANTIC-LOSS` / `OVER-TRIM` carry into the panel legs by reference; this
+instruction is not rewritten for them.
+
 ---
 
 ## Review team — three specialists, parallel

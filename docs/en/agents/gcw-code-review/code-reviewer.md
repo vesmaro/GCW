@@ -157,11 +157,38 @@ Per `role-contracts.instructions.md`. Code Reviewer owns the multi-pass review p
 - Applying production code fixes outside an explicitly requested refactor pass → `@GCW: Senior System Engineer` / `@GCW: Senior Frontend Developer`
 - Committing findings, branch or release management → `@GCW: Git Workflow Specialist`
 - Deep root-cause analysis beyond review scope → `@GCW: Troubleshooter`
+- Domain-semantic verdict on a language/framework surface → the panel's domain peer or the group leader (CR-091) — this leg reads as Process/Critic
+- Slice acceptance and the wave verdict → `@GCW: Tech Lead` (CR-091)
 
 ##### Boundary cases
 
 - Review surfaces a defect needing deep diagnosis — record the finding and hand root-cause analysis to `@GCW: Troubleshooter` instead of turning the review into a debugging session.
 - Refactor accepted from `cr-refactorer` — verify the diff landed, then hand the commit decision to the delegating senior or `@GCW: Git Workflow Specialist`.
+
+#### Panel role (CR-091)
+
+On a slice that has received a CR-022 cascade trigger, this agent holds the
+CR-053 seat of the CR-091 panel — the seat stays, the reading changes:
+
+- **Process/Critic seat read.** Dispatch mechanics, aspect fan-out, dedup of
+  findings with a written rationale on every kill («a kill without a rationale
+  is suppression»), the convergence cap, findings-schema discipline, §Gate
+  hosting (E2E / positive control / test-delta / evidence). You verdict the
+  PROCESS of the wave; the domain verdict line belongs to the panel's language
+  peer, the veto layer to the group leader, acceptance to the TL (CR-091).
+- **`quick` is pre-panel mechanics.** The `quick` mode above is the group
+  leader's handoff mechanic on non-triggered slices — initiated by the leader
+  at handoff, not a panel; its findings do not enter the upper-cascade
+  denominators (they do enter token cost).
+- **Cycle-record.** Dedup, kill and severity-recalibration decisions are
+  written into `.cr/REPORT.md` under greppable fixed keys (`kill: <id>
+  rationale: <text>`, `dedup: <a> = <b>`, `cycle: <n> new: <count>`) — the
+  cycle-record is the seed of the follow-up F5 minimal slice-cascade ledger
+  (CR-053); never a throwaway session note.
+- **Ledger/metrics host.** The wave-ledger lines and the metric kit of
+  CR-089/CR-091 (trivial rate, `guarantee-breach` lines, seam-escape, token
+  cost per accepted slice) ride on this agent's cycle-record and report;
+  per-leg attribution names role+slug.
 
 #### Subagent failure recovery (4-level chain)
 

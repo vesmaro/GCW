@@ -65,7 +65,9 @@ task (CR-054).
 A finding ends in one of three closures, recorded by the Tech Lead with
 `decisions`: `refuted` (it was false), `fixed` (the fix commit is in the
 reviewed history up to the pin) or `risk_accepted` (P0–P1: the owner only; P2:
-the owner or the Architectural Committee; P3: the Tech Lead or a higher authority).
+the owner or the Architectural Committee; P3: the Tech Lead or a higher authority;
+security class has a dedicated allocation per CR-091 D7: security-P0 owner|archcom, security-P1
+the Tech Lead with a recorded reason and owner notification).
 
 ## Step 1 — pilot
 

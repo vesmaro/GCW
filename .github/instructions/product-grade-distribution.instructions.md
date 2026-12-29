@@ -129,6 +129,12 @@ files" is the definition of **not done**.
   STOP and fix the cause — re-running through is forbidden (a
   release-time tightening of the `engineering-verification` transient
   rule).
+- **A public mirror or hub channel is a release channel too (CR-090).** When the
+  product feeds a public mirror repository whose releases the hub/installer
+  channel reads, mirror sync is not a post-release courtesy: the delivery leg
+  (snapshot, tag, public release object, named mirror verdicts) belongs inside
+  this pillar's gated publish path, automated and fail-loud — a release whose
+  mirror lags is an undelivered release. Definition: canon CR-090.
 - **Upper-bound pins + drift-guard tests.** Runtime-critical SDK
   majors carry upper-bound pins; drift-guard tests resolve a FRESH
   install with the newest allowed deps. Rationale: an unpinned major
