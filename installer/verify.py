@@ -50,9 +50,10 @@ Gate/status notes (spec §7 + ratification):
   perimeter is the source tree only (build_index never enters deploy
   surfaces — integrations/, ~/.agents, ~/.zcode, caches). The baseline
   is the Ф0 corpus measurement (docs/references/baseline-corpus-2026-11-16.json
-  -> skill_duplicate_names_across_plugins = 24, moved consciously
-  2026-12-10 for the ECC twinned skills (sfh 23, spec-mining 24), Ф0
-  measured 22; module constant as the
+  -> skill_duplicate_names_across_plugins = 26, moved consciously
+  2026-12-10 for the ECC twinned skills (sfh 23, spec-mining 24; Ф0
+  measured 22) and 2026-12-28 for the dev-org wave line B twinned skill
+  (dev-self-check 25, CR-089); module constant as the
   fixture fallback). The copies/skill ratio is INVENTORY context in the
   message, deliberately NOT gated: its 2.28 Ф0 figure belongs to a
   different formula (files per unique name), and gating it against the
@@ -85,8 +86,8 @@ REPO_DEFAULT = Path(__file__).resolve().parents[1]
 # Ф0 corpus baseline (docs/references/baseline-corpus-2026-11-16.json,
 # measured at cc7f168, v0.42.3; matches lane B's scripts/gcw_ci_gates.py
 # fixations of 2026-11-17 — the two MUST stay numerically identical).
-BASELINE_LEGACY_COMPONENTS = 221  # all non-rule components without passport
-BASELINE_DUP_NAMES: dict[str, int] = {"skill": 24}  # А-1, §2.1 multi-plugin method (moved 22->23->24 2026-12-10, ECC waves; Ф0 = 22)
+BASELINE_LEGACY_COMPONENTS = 228  # all non-rule components without passport (221 -> 228 2026-12-29 P8 roster wave: +6 language leaves + fullstack-integrator, non-passported tier-2 bodies; stays identical to scripts/gcw_ci_gates.py)
+BASELINE_DUP_NAMES: dict[str, int] = {"skill": 26}  # А-1, §2.1 multi-plugin method (moved 22->23->24 2026-12-10 ECC waves; 24->25 2026-12-28 dev-org wave line B: dev-self-check twinned; 25->26 2026-12-29 line B P7: test-integrity promoted to shared canon, 4 plugin carriers gcw-qa/gcw-engineering/gcw-frontend/gcw-code-review; stays identical to scripts/gcw_ci_gates.py)
 BASELINE_CORPUS_REL = Path("docs/references/baseline-corpus-2026-11-16.json")
 
 # Spec §7 table: which §6.4 codes attribute to which VG (mirror of lane

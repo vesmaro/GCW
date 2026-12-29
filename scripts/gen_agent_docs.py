@@ -970,35 +970,6 @@ META: dict[tuple[str, str], dict] = {
         "en_collab": "Outbound: re-runs installer; touches every agent transitively. Inbound: any senior asking for a model swap.",
         "ru_collab": "Выход: перезапускает инсталлятор; задевает каждого агента транзитивно. Вход: любой senior с запросом смены модели.",
     },
-    ("gcw-vesma", "vesma-curator"): {
-        "en_scope": (
-            "Memory hygiene curator. Runs `curate`, `rollup`, `audit` over memory entries "
-            "against the Vesma tag contract. Operates on file-based memory in stub mode "
-            "until the Vesma MCP server is installed."
-        ),
-        "ru_scope": (
-            "Куратор гигиены памяти. Делает `curate`, `rollup`, `audit` над записями "
-            "памяти по Vesma tag contract. В stub-режиме работает с file-based памятью "
-            "пока не установлен Vesma MCP-сервер."
-        ),
-        "en_when": [
-            "memory entries piled up and you want them deduplicated/rolled up",
-            "you suspect drift between memory and reality and want an audit",
-        ],
-        "ru_when": [
-            "накопились записи памяти — нужно дедуплицировать/свернуть",
-            "подозрение на drift между памятью и реальностью — нужен аудит",
-        ],
-        "en_out": "Writing new memory entries during normal work → use `vesma-*` skills directly inside the active agent.",
-        "ru_out": "Запись новых entry в ходе работы → используй скиллы `vesma-*` напрямую внутри активного агента.",
-        "examples": [
-            ("@GCW: Vesma Curator curate", None),
-            ("@GCW: Vesma Curator rollup за последний месяц", None),
-            ("@GCW: Vesma Curator audit — где drift", None),
-        ],
-        "en_collab": "Inbound: any senior or user. Outbound: clean memory state for everyone downstream.",
-        "ru_collab": "Вход: любой senior или пользователь. Выход: чистое состояние памяти для всех downstream.",
-    },
     ("gcw-session", "session-operator"): {
         "en_scope": (
             "Session lifecycle operator. Bootstraps a new chat with prior context, runs "
@@ -1020,15 +991,50 @@ META: dict[tuple[str, str], dict] = {
             "близко к лимиту контекста — нужен checkpoint",
             "передаёшь работу другому разработчику или сессии",
         ],
-        "en_out": "Memory curation across sessions → Vesma Curator.",
-        "ru_out": "Курация памяти между сессиями → Vesma Curator.",
+        "en_out": "Memory curation across sessions → vesma integration pack agents (`vesma-curator` / `vesma-processor`, repo vesmaro/vesma).",
+        "ru_out": "Курация памяти между сессиями → агенты Vesma integration pack (`vesma-curator` / `vesma-processor`, репо vesmaro/vesma).",
         "examples": [
             ("@GCW: Session Operator bootstrap — подгрузи контекст проекта `payments`", None),
             ("@GCW: Session Operator checkpoint — мы на 80% контекста", None),
             ("@GCW: Session Operator handoff для коллеги, который продолжит завтра", None),
         ],
-        "en_collab": "Pairs with Vesma Curator for cross-session memory; otherwise feeds every active senior with restored context.",
-        "ru_collab": "В паре с Vesma Curator для cross-session памяти; кормит активного senior'а восстановленным контекстом.",
+        "en_collab": "Pairs with the Vesma pack's `vesma-curator` for cross-session memory; otherwise feeds every active senior with restored context.",
+        "ru_collab": "В паре с `vesma-curator` из Vesma pack для cross-session памяти; кормит активного senior'а восстановленным контекстом.",
+    },
+    ("gcw-session", "session-coordinator"): {
+        "en_scope": (
+            "Central per-project session coordinator — the L1 of the three-level "
+            "coordination model (CR-084). Owns the project's living roadmap, the board "
+            "with claim-based mandates, the spawn of L2 line sessions, order gates "
+            "between waves, personal verification/acceptance, session lifecycle "
+            "(cards, ribbons, closure) and owner reports. Never executes the carriers' work."
+        ),
+        "ru_scope": (
+            "Центральный сессионный координатор проекта — уровень L1 трёхуровневой модели "
+            "координации (CR-084). Держит живой роадмап проекта, борд с мандатами-клеймами, "
+            "спавн L2 линейных сессий, гейты порядка между волнами, личную верификацию/приёмку, "
+            "жизненный цикл сессий (карточки, ленты, закрытие) и доклады владельцу. "
+            "Работу носителей сам не исполняет."
+        ),
+        "en_when": [
+            "a project runs multi-session waves and needs one owner of roadmap, board and gates",
+            "you want the project status («where are we», CR-043)",
+            "a session chain needs spawn, acceptance, death detection and closure by one arbiter",
+        ],
+        "ru_when": [
+            "проект гоняет многосессионные волны и нужен один хозяин роадмапа, борда и гейтов",
+            "нужен статус проекта («как обстановка», CR-043)",
+            "цепь сессий требует спавна, приёмки, детекции смерти и закрытия одним арбитром",
+        ],
+        "en_out": "Engineering lines run as L2 sessions under the Tech Lead; releases → Git Workflow Specialist; product scope → Product Architect.",
+        "ru_out": "Инженерные линии идут как L2-сессии под ТехЛидом; релизы → Git Workflow Specialist; продуктовый скоуп → Product Architect.",
+        "examples": [
+            ("@GCW: Session Coordinator status — как обстановка по проекту", None),
+            ("@GCW: Session Coordinator — прогони следующую волну: линии A и B, гейт между ними", None),
+            ("@GCW: Session Coordinator — сессия X молчит, проверь признаки смерти и поставь наследника", None),
+        ],
+        "en_collab": "Every L2 line session consolidates upward to the Coordinator via CR-057 envelopes; the Coordinator consolidates the wave to the owner.",
+        "ru_collab": "Каждая L2 линейная сессия консолидируется наверх координатору конвертами CR-057; координатор консолидирует волну владельцу.",
     },
 }
 

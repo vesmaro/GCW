@@ -1,0 +1,260 @@
+# frameworks.yaml — machine source for the per-language framework maps (P8, CR-088 roster).
+#
+# Provenance: owner directive 2026-12-29 (vesma 84cc22dd); ArchCom P8 contract
+# ee1cb5cc §2.4; evidence table: vesma d287bca0 (data leg, checked 2026-12-29).
+#
+# Semantics (the FORCIBLE form of «highest level of all frameworks of the
+# language»): the claim is enforced over this CLOSED observable set — a
+# language-developer is held to the map for frameworks present in the map or
+# in the project's dependency graph. A new framework choice must first land a
+# row here (freshness record in the evidence pack stays the per-slice carrier,
+# skill `dev-self-check`): no map row + no freshness line = leader-gate miss.
+# This file is data: it records ecosystem poles, never prose duties.
+#
+# Fields per entry:
+#   name         framework / ecosystem pole
+#   major        current major per the data leg (null = tracked by review,
+#                no release-pinned major yet — honest null, not a guess)
+#   status       core (guaranteed bar) | common (expected literate) |
+#                watch (legacy/edge layer, no guarantee claimed)
+#   last_checked evidence date (ISO) of the data-leg pass
+# Constraint (contract §2.4): status domain closed, core <= 8 per language.
+# Rendered into stack-profile assets by scripts/gen_framework_map.py —
+# the cards are generated, never hand-maintained (team-directory doctrine).
+
+version: 1
+provenance: d287bca0
+checked: "2026-12-29"
+
+langs:
+  java:
+    - name: JDK
+      kind: runtime
+      major: "25"          # LTS line
+      status: core
+      last_checked: "2026-12-29"
+    - name: Spring Boot
+      kind: framework
+      major: "4.2"
+      status: core
+      last_checked: "2026-12-29"
+    - name: Hibernate
+      kind: framework
+      major: null
+      status: core
+      last_checked: "2026-12-29"
+    - name: Quarkus
+      kind: framework
+      major: null
+      status: common
+      last_checked: "2026-12-29"
+    - name: Netty
+      kind: framework
+      major: null
+      status: common
+      last_checked: "2026-12-29"
+  csharp:
+    - name: .NET
+      kind: runtime
+      major: "10"          # LTS line
+      status: core
+      last_checked: "2026-12-29"
+    - name: ASP.NET Core
+      kind: framework
+      major: null
+      status: core
+      last_checked: "2026-12-29"
+    - name: Entity Framework Core
+      kind: framework
+      major: null
+      status: core
+      last_checked: "2026-12-29"
+    - name: .NET MAUI
+      kind: framework
+      major: null
+      status: common
+      last_checked: "2026-12-29"
+    - name: Unity
+      kind: framework
+      major: "6000"
+      status: common
+      last_checked: "2026-12-29"
+  kotlin:
+    - name: Kotlin
+      kind: runtime
+      major: "2.5"
+      status: core
+      last_checked: "2026-12-29"
+    - name: Jetpack Compose
+      kind: framework
+      major: "BOM 2026.12"
+      status: core
+      last_checked: "2026-12-29"
+    - name: Ktor
+      kind: framework
+      major: "3.6"
+      status: common
+      last_checked: "2026-12-29"
+    - name: Kotlin Multiplatform
+      kind: framework
+      major: null
+      status: common
+      last_checked: "2026-12-29"
+  swift:
+    - name: Swift
+      kind: runtime
+      major: "6.4"
+      status: core
+      last_checked: "2026-12-29"
+    - name: SwiftUI
+      kind: framework
+      major: null
+      status: core
+      last_checked: "2026-12-29"
+    - name: UIKit
+      kind: framework
+      major: null
+      status: common
+      last_checked: "2026-12-29"
+    - name: Objective-C interop
+      kind: pole
+      major: null
+      status: watch       # legacy layer — no mastery claim, maintenance bar
+      last_checked: "2026-12-29"
+  c:
+    # No "frameworks" in the managed sense; the map fixes the ecosystem poles.
+    - name: POSIX / glibc
+      kind: pole
+      major: null
+      status: core
+      last_checked: "2026-12-29"
+    - name: RTOS (FreeRTOS-class)
+      kind: pole
+      major: null
+      status: common
+      last_checked: "2026-12-29"
+    - name: BSP / platform bring-up
+      kind: pole
+      major: null
+      status: common
+      last_checked: "2026-12-29"
+  cpp:
+    - name: Qt
+      kind: framework
+      major: "6.12"
+      status: core
+      last_checked: "2026-12-29"
+    - name: Unreal Engine
+      kind: framework
+      major: "5.8"
+      status: common
+      last_checked: "2026-12-29"
+    - name: C++26 readiness
+      kind: pole
+      major: null
+      status: watch       # standard arrival tracking, not an adoption claim
+      last_checked: "2026-12-29"
+  go:
+    - name: Go
+      kind: runtime
+      major: "1.27"
+      status: core
+      last_checked: "2026-12-29"
+    - name: Gin
+      kind: framework
+      major: null
+      status: core
+      last_checked: "2026-12-29"
+    - name: gRPC-Go
+      kind: framework
+      major: null
+      status: common
+      last_checked: "2026-12-29"
+    - name: Kubernetes operator pole (client-go/controller-runtime)
+      kind: pole
+      major: null
+      status: common
+      last_checked: "2026-12-29"
+  rust:
+    - name: Rust
+      kind: runtime
+      major: "1.100"
+      status: core
+      last_checked: "2026-12-29"
+    - name: Tokio
+      kind: framework
+      major: "1"
+      status: core
+      last_checked: "2026-12-29"
+    - name: Actix Web
+      kind: framework
+      major: "4"
+      status: common
+      last_checked: "2026-12-29"
+    - name: Axum
+      kind: framework
+      major: "0.8"
+      status: common
+      last_checked: "2026-12-29"
+    - name: embedded-Rust pole
+      kind: pole
+      major: null
+      status: watch
+      last_checked: "2026-12-29"
+  python:
+    - name: CPython
+      kind: runtime
+      major: "3.13"
+      status: core
+      last_checked: "2026-12-29"
+    - name: Django
+      kind: framework
+      major: "6.1"
+      status: core
+      last_checked: "2026-12-29"
+    - name: FastAPI
+      kind: framework
+      major: null
+      status: core
+      last_checked: "2026-12-29"
+    - name: Flask
+      kind: framework
+      major: "3"
+      status: common
+      last_checked: "2026-12-29"
+    - name: PyTorch
+      kind: framework
+      major: null
+      status: common   # AI-domain pole; the owning group is ML, not backend
+      last_checked: "2026-12-29"
+  typescript:
+    - name: TypeScript
+      kind: runtime
+      major: "5"
+      status: core
+      last_checked: "2026-12-29"
+    - name: React
+      kind: framework
+      major: "19.3"
+      status: core
+      last_checked: "2026-12-29"
+    - name: Next.js
+      kind: framework
+      major: "16.5"
+      status: core
+      last_checked: "2026-12-29"
+    - name: Node.js
+      kind: runtime
+      major: "26"
+      status: core
+      last_checked: "2026-12-29"
+    - name: Vue
+      kind: framework
+      major: "3.5"
+      status: common
+      last_checked: "2026-12-29"
+    - name: Angular
+      kind: framework
+      major: "22"
+      status: common
+      last_checked: "2026-12-29"

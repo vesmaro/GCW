@@ -6,7 +6,7 @@
   "agent_file": "agents/senior-system-engineer.agent.md",
   "description": "(GCW) Senior backend / systems engineer. Designs and implements services, APIs, integrations, and the non-UI runtime. Owns code quality, error handling, observability, and idempotency in his domain.",
   "model_tier": "strong-coding",
-  "tool_profile": "implementer-backend",
+  "tool_profile": "implementer",
   "capabilities": [
     "ui-implementation",
     "code-implementation"

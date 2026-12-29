@@ -75,17 +75,25 @@ with justification and team sign-off; don't mute it inline.
    surrounding logs.
 2. **If the test is right — fix the production code.**
 3. **If the test is wrong — fix the test** and explain why in the commit
-   message / PR.
+   message / PR. An EXISTING test's correction requires a `test-change`
+   marker and a Tech Lead batch verdict per CR-087 (procedure: skill
+   `test-integrity`) — «код теперь так работает» is not a reason.
 4. **Never** silence a test to make CI green:
   - `@pytest.mark.skip`, `@pytest.mark.xfail` without an issue link
   - `it.skip`, `xit`, `xdescribe`, `.only` (which silently disables everything else)
   - `t.Skip()` in Go without explanation
   - `#[ignore]` in Rust, `@Ignore` / `@Disabled` in JVM, `Skip` in xUnit
   - A commented-out test
+
+### Never loosen
+
 5. **Never** loosen an assertion to make it pass:
   - `assert x == 5` → `assert x is not None`
   - `expect(arr).toEqual([1,2,3])` → `expect(arr).toBeTruthy()`
   - `require.Equal(t, exp, got)` → `require.NotNil(t, got)`
+  A deliberate loosening is still CR-087 territory: flag it with a
+  `test-change` marker and land a Tech Lead verdict before acceptance
+  (procedure: skill `test-integrity`).
 
 If a test is genuinely flaky and the root cause is out of scope right now, mark
 it explicitly with a **tracking issue link** in the skip reason:

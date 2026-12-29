@@ -20,7 +20,7 @@ work* they do instead of enumerating individual tool IDs.
 
 ## Toolsets
 
-| Toolset | Plugin | Surface | | ------------------------ | ------------------- | --------------------------------------------------------------- | | `gcw-executor-tools`|`gcw-executor`| investigate + edit + execute + observe | |`gcw-research-tools`|`gcw-research`| read-only investigation, workspace + web | |`gcw-code-review-tools`|`gcw-code-review`| static + dynamic review, diff and test inspection | |`gcw-vesma-tools`|`gcw-vesma`| memory curation: read context, write memory files | |`gcw-docs-tools`|`gcw-docs`| documentation authoring with web references | |`gcw-troubleshoot-tools`|`gcw-troubleshoot`| diagnosis: hypothesis, reproduction, observability | |`gcw-session-tools`|`gcw-session` | session continuity: checkpoints, handoff context, state restore |
+| Toolset | Plugin | Surface | | ------------------------ | ------------------- | --------------------------------------------------------------- | | `gcw-executor-tools`|`gcw-executor`| investigate + edit + execute + observe | |`gcw-research-tools`|`gcw-research`| read-only investigation, workspace + web | |`gcw-code-review-tools`|`gcw-code-review`| static + dynamic review, diff and test inspection | |`gcw-docs-tools`|`gcw-docs`| documentation authoring with web references | |`gcw-troubleshoot-tools`|`gcw-troubleshoot`| diagnosis: hypothesis, reproduction, observability | |`gcw-session-tools`|`gcw-session` | session continuity: checkpoints, handoff context, state restore |
 
 ## Legacy frontmatter aliases
 

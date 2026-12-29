@@ -14,7 +14,7 @@
 | Файл агента | [`plugins/gcw-concierge/agents/concierge.agent.md`](../../../../plugins/gcw-concierge/agents/concierge.agent.md) |
 | Model tier | `fast` |
 | Tool profile | `orchestrator` |
-| Воркеры (subagents) | `GCW: Agent Architect`, `GCW: Product Manager`, `GCW: Product Architect`, `GCW: Analytics Lead`, `data-analyst`, `GCW: Researcher`, `GCW: Tech Lead`, `GCW: Task Manager`, `GCW: Senior System Engineer`, `GCW: Senior DBA`, `GCW: Senior Frontend Developer`, `GCW: UI/UX Designer`, `GCW: Design Studio`, `GCW: Design Lead`, `GCW: Senior QA Engineer`, `GCW: SRE/DevOps`, `GCW: Senior Security Engineer`, `GCW: Dataset Engineer`, `GCW: ML Engineer`, `GCW: Neural Architect`, `GCW: Tech Writer`, `GCW: Docs Writer`, `GCW: Code Reviewer`, `GCW: Troubleshooter`, `GCW: Model Manager`, `session-operator`, `vesma-curator`, `GCW: Task Executor` |
+| Воркеры (subagents) | `GCW: Agent Architect`, `GCW: Product Manager`, `GCW: Product Architect`, `GCW: Analytics Lead`, `data-analyst`, `GCW: Researcher`, `GCW: Tech Lead`, `GCW: Task Manager`, `GCW: Senior System Engineer`, `GCW: Senior DBA`, `GCW: Senior Frontend Developer`, `GCW: UI/UX Designer`, `GCW: Design Studio`, `GCW: Design Lead`, `GCW: Senior QA Engineer`, `GCW: SRE/DevOps`, `GCW: Senior Security Engineer`, `GCW: Dataset Engineer`, `GCW: ML Engineer`, `GCW: Neural Architect`, `GCW: Tech Writer`, `GCW: Docs Writer`, `GCW: Code Reviewer`, `GCW: Troubleshooter`, `GCW: Model Manager`, `session-operator`, `GCW: Task Executor` |
 | Вызываемый пользователем | ✅ |
 | Вызов | `@GCW: Chief of Staff` `[your request — task, question, or which senior you need]` |
 
@@ -90,7 +90,6 @@
 - [`GCW: Troubleshooter`](../../../../plugins/gcw-troubleshoot/agents/troubleshooter.agent.md)
 - [`GCW: Model Manager`](../../../../plugins/gcw-model-ops/agents/model-manager.agent.md)
 - [`session-operator`](../../../../plugins/gcw-session/agents/session-operator.agent.md)
-- [`vesma-curator`](../../../../plugins/gcw-vesma/agents/vesma-curator.agent.md)
 - [`GCW: Task Executor`](../../../../plugins/gcw-executor/agents/executor.agent.md)
 
 Воркеры диспетчеризуются оркестратором; пользователь напрямую их не зовёт.
@@ -152,7 +151,7 @@ If the task involves:
 - Web research / fact-checking / synthesis → delegate to `@GCW: Researcher`
 - `models.yaml`and`tool-profiles.yaml`catalogs → delegate to`@GCW: Model Manager`
 - Session bootstrap / checkpoint / handoff → delegate to `@session-operator`
-- Memory hygiene — curate/rollup/audit → delegate to `@vesma-curator`
+- Memory hygiene — curate/rollup/audit → vesma integration pack: the `vesma-curator` / `vesma-processor` agents (repo vesmaro/vesma, `integrations/agents/`; installed by `vesma integration setup` — GCW no longer ships its own copies)
 - Disciplined task execution with analyst subagent → delegate to `@GCW: Task Executor`
 - Authoring of agents / skills / instructions / prompts → delegate to `@GCW: Agent Architect`
 - Anything ambiguous or unclear → ask clarifying questions first, then route

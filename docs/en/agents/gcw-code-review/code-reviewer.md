@@ -60,6 +60,7 @@ In a VS Code Copilot chat: `@GCW: Code Reviewer` `[scope | mode=quick | standard
 - [`model-routing`](../../../../skills-canonical/model-routing.SKILL.md) — Tier-based model routing for GCW plugins. See models.yaml + skill model-tier-resolver.
 - [`competency-matrix`](../../../../skills-canonical/competency-matrix.SKILL.md) — Two-dimensional competency matrix — decision level (strategic / tactical / operational / analysis) × role type (lead / architect / specialist / worker / analyst / manager / dispatcher). Navigation map for "who to consult on what" — enables dynamic routing without fixed hierarchies.
 - [`team-workflow-protocol`](../../../../skills-canonical/team-workflow-protocol.SKILL.md) — Dynamic team workflow — entry-point selection, PM↔Tech Lead pairing, iterative loops, consultation patterns, mandatory handoffs. Operationalises the competency-matrix skill into concrete routing rules. Replaces fixed pipelines with task-adaptive orchestration.
+- [`test-integrity`](../../../../skills-canonical/test-integrity.SKILL.md) — CR-087 test-integrity procedure — two-sided flag list, `test-change` marker, async batched TL verdict, QA-concur, wave metrics.
 
 ## Worker subagents
 

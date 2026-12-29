@@ -1,0 +1,25 @@
+{
+  "id": "gcw-session-coordinator",
+  "name": "GCW: Session Coordinator",
+  "version": "0.6.0",
+  "plugin": "gcw-session",
+  "agent_file": "agents/session-coordinator.agent.md",
+  "description": "(GCW Session) Central per-project session coordinator — the L1 of the three-level coordination model (CR-084). Owns the project's living roadmap, the board with claim-based mandates, the spawn of L2 line sessions, order gates between waves, personal verification/acceptance, session lifecycle (cards, ribbons, closure) and owner reports.",
+  "model_tier": "strong",
+  "tool_profile": "orchestrator",
+  "capabilities": [
+    "model-management",
+    "session-management"
+  ],
+  "routing": {
+    "accepts_routes_from": [],
+    "routing_keywords": [
+      "session",
+      "central",
+      "per-project",
+      "coordinator",
+      "three-level"
+    ]
+  },
+  "tags": []
+}

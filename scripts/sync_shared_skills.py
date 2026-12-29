@@ -69,6 +69,13 @@ SHARED_SKILLS: dict[str, str] = {
     "a11y-audit": "a11y-audit.SKILL.md",
     "clean-architecture-rules": "clean-architecture-rules.SKILL.md",
     "diagram-authoring": "diagram-authoring.SKILL.md",
+    "dev-self-check": "dev-self-check.SKILL.md",
+    # AA-P8 (dev-org wave): CR-087 procedure skill — carrier stays
+    # gcw-qa (line-A landing, its manifest untouched); consumers
+    # gcw-engineering + gcw-frontend cite it (leader/leaf bodies and
+    # skill dev-self-check), so it takes the managed flat form
+    # (spec-mining precedent).
+    "test-integrity": "test-integrity.SKILL.md",
     "docs-style-guide": "docs-style-guide.SKILL.md",
     "frontend-designer": "frontend-designer.SKILL.md",
     "markdown-authoring": "markdown-authoring.SKILL.md",

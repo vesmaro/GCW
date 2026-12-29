@@ -24,6 +24,12 @@
       "plugin": "gcw-product",
       "user_invocable": true
     },
+    "c-developer": {
+      "file": "agents/c-developer.agent.md",
+      "name": "c-developer",
+      "plugin": "gcw-engineering",
+      "user_invocable": false
+    },
     "cascade-code": {
       "file": "agents/cascade-code.agent.md",
       "name": "cascade-code",
@@ -66,6 +72,12 @@
       "plugin": "gcw-concierge",
       "user_invocable": true
     },
+    "cpp-developer": {
+      "file": "agents/cpp-developer.agent.md",
+      "name": "cpp-developer",
+      "plugin": "gcw-engineering",
+      "user_invocable": false
+    },
     "cr-refactorer": {
       "file": "agents/cr-refactorer.agent.md",
       "name": "cr-refactorer",
@@ -76,6 +88,12 @@
       "file": "agents/cr-specialist-reviewer.agent.md",
       "name": "cr-specialist-reviewer",
       "plugin": "gcw-code-review",
+      "user_invocable": false
+    },
+    "csharp-developer": {
+      "file": "agents/csharp-developer.agent.md",
+      "name": "csharp-developer",
+      "plugin": "gcw-engineering",
       "user_invocable": false
     },
     "data-analyst": {
@@ -114,11 +132,35 @@
       "plugin": "gcw-executor",
       "user_invocable": true
     },
+    "fullstack-integrator": {
+      "file": "agents/fullstack-integrator.agent.md",
+      "name": "fullstack-integrator",
+      "plugin": "gcw-engineering",
+      "user_invocable": false
+    },
     "git-workflow-specialist": {
       "file": "agents/git-workflow-specialist.agent.md",
       "name": "GCW: Git Workflow Specialist",
       "plugin": "gcw-gitops",
       "user_invocable": true
+    },
+    "go-developer": {
+      "file": "agents/go-developer.agent.md",
+      "name": "go-developer",
+      "plugin": "gcw-engineering",
+      "user_invocable": false
+    },
+    "java-developer": {
+      "file": "agents/java-developer.agent.md",
+      "name": "java-developer",
+      "plugin": "gcw-engineering",
+      "user_invocable": false
+    },
+    "kotlin-developer": {
+      "file": "agents/kotlin-developer.agent.md",
+      "name": "kotlin-developer",
+      "plugin": "gcw-frontend",
+      "user_invocable": false
     },
     "ml-engineer": {
       "file": "agents/ml-engineer.agent.md",
@@ -150,6 +192,12 @@
       "plugin": "gcw-product",
       "user_invocable": true
     },
+    "python-developer": {
+      "file": "agents/python-developer.agent.md",
+      "name": "python-developer",
+      "plugin": "gcw-engineering",
+      "user_invocable": false
+    },
     "research-analyzer": {
       "file": "agents/research-analyzer.agent.md",
       "name": "research-analyzer",
@@ -179,6 +227,12 @@
       "name": "GCW: Researcher",
       "plugin": "gcw-research",
       "user_invocable": true
+    },
+    "rust-developer": {
+      "file": "agents/rust-developer.agent.md",
+      "name": "rust-developer",
+      "plugin": "gcw-engineering",
+      "user_invocable": false
     },
     "senior-dba": {
       "file": "agents/senior-dba.agent.md",
@@ -210,6 +264,12 @@
       "plugin": "gcw-engineering",
       "user_invocable": true
     },
+    "session-coordinator": {
+      "file": "agents/session-coordinator.agent.md",
+      "name": "GCW: Session Coordinator",
+      "plugin": "gcw-session",
+      "user_invocable": true
+    },
     "session-operator": {
       "file": "agents/session-operator.agent.md",
       "name": "session-operator",
@@ -221,6 +281,12 @@
       "name": "GCW: SRE/DevOps",
       "plugin": "gcw-ops",
       "user_invocable": true
+    },
+    "swift-developer": {
+      "file": "agents/swift-developer.agent.md",
+      "name": "swift-developer",
+      "plugin": "gcw-frontend",
+      "user_invocable": false
     },
     "target-user-group": {
       "file": "agents/target-user-group.agent.md",
@@ -251,6 +317,12 @@
       "name": "GCW: Troubleshooter",
       "plugin": "gcw-troubleshoot",
       "user_invocable": true
+    },
+    "ts-developer": {
+      "file": "agents/ts-developer.agent.md",
+      "name": "ts-developer",
+      "plugin": "gcw-frontend",
+      "user_invocable": false
     },
     "ts-hypothesis-generator": {
       "file": "agents/ts-hypothesis-generator.agent.md",
@@ -288,18 +360,6 @@
       "plugin": "gcw-product",
       "user_invocable": false
     },
-    "vesma-curator": {
-      "file": "agents/vesma-curator.agent.md",
-      "name": "vesma-curator",
-      "plugin": "gcw-vesma",
-      "user_invocable": false
-    },
-    "vesma-processor": {
-      "file": "agents/vesma-processor.agent.md",
-      "name": "vesma-processor",
-      "plugin": "gcw-vesma",
-      "user_invocable": false
-    },
     "vision-analyst": {
       "file": "agents/vision-analyst.agent.md",
       "name": "vision-analyst",
@@ -308,8 +368,8 @@
     }
   },
   "counts": {
-    "agents": 51,
-    "operational_edges": 305,
+    "agents": 61,
+    "operational_edges": 348,
     "plugins": 26,
     "structural_edges": 57,
     "unresolved_mentions": 3
@@ -636,6 +696,26 @@
       "via": "call"
     },
     {
+      "dst": "agent:senior-dba",
+      "src": "agent:c-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:c-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:c-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:c-developer",
+      "via": "call"
+    },
+    {
       "dst": "agent:troubleshooter",
       "src": "agent:code-reviewer",
       "via": "call"
@@ -801,6 +881,46 @@
       "via": "call"
     },
     {
+      "dst": "agent:senior-dba",
+      "src": "agent:cpp-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:cpp-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:cpp-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:cpp-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:csharp-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:csharp-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:csharp-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:csharp-developer",
+      "via": "call"
+    },
+    {
       "dst": "agent:analytics-lead",
       "src": "agent:data-analyst",
       "via": "call"
@@ -956,6 +1076,21 @@
       "via": "call"
     },
     {
+      "dst": "agent:senior-dba",
+      "src": "agent:fullstack-integrator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:fullstack-integrator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:fullstack-integrator",
+      "via": "call"
+    },
+    {
       "dst": "agent:sre-devops",
       "src": "agent:git-workflow-specialist",
       "via": "call"
@@ -1018,6 +1153,66 @@
     {
       "dst": "agent:product-architect",
       "src": "agent:git-workflow-specialist",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:go-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:go-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:go-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:go-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:java-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:java-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:java-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:java-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:kotlin-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:kotlin-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:kotlin-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:kotlin-developer",
       "via": "call"
     },
     {
@@ -1171,6 +1366,26 @@
       "via": "call"
     },
     {
+      "dst": "agent:senior-dba",
+      "src": "agent:python-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:python-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:python-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:python-developer",
+      "via": "call"
+    },
+    {
       "dst": "agent:tech-lead",
       "src": "agent:researcher",
       "via": "call"
@@ -1208,6 +1423,26 @@
     {
       "dst": "agent:concierge",
       "src": "agent:researcher",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:rust-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:rust-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:rust-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:rust-developer",
       "via": "call"
     },
     {
@@ -1446,6 +1681,31 @@
       "via": "call"
     },
     {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:session-coordinator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:product-architect",
+      "src": "agent:session-coordinator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:tech-lead",
+      "src": "agent:session-coordinator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:model-manager",
+      "src": "agent:session-coordinator",
+      "via": "call"
+    },
+    {
+      "dst": "agent:concierge",
+      "src": "agent:session-coordinator",
+      "via": "call"
+    },
+    {
       "dst": "agent:tech-lead",
       "src": "agent:session-operator",
       "via": "call"
@@ -1503,6 +1763,26 @@
     {
       "dst": "agent:git-workflow-specialist",
       "src": "agent:sre-devops",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-dba",
+      "src": "agent:swift-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:swift-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:swift-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:swift-developer",
       "via": "call"
     },
     {
@@ -1786,6 +2066,26 @@
       "via": "call"
     },
     {
+      "dst": "agent:senior-dba",
+      "src": "agent:ts-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:code-reviewer",
+      "src": "agent:ts-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:senior-qa-engineer",
+      "src": "agent:ts-developer",
+      "via": "call"
+    },
+    {
+      "dst": "agent:git-workflow-specialist",
+      "src": "agent:ts-developer",
+      "via": "call"
+    },
+    {
       "dst": "agent:senior-frontend-developer",
       "src": "agent:ui-ux-designer",
       "via": "call"
@@ -1808,31 +2108,6 @@
     {
       "dst": "agent:concierge",
       "src": "agent:ui-ux-designer",
-      "via": "call"
-    },
-    {
-      "dst": "agent:tech-lead",
-      "src": "agent:vesma-curator",
-      "via": "call"
-    },
-    {
-      "dst": "agent:docs-writer",
-      "src": "agent:vesma-curator",
-      "via": "call"
-    },
-    {
-      "dst": "agent:concierge",
-      "src": "agent:vesma-curator",
-      "via": "call"
-    },
-    {
-      "dst": "agent:tech-lead",
-      "src": "agent:vesma-processor",
-      "via": "call"
-    },
-    {
-      "dst": "agent:concierge",
-      "src": "agent:vesma-processor",
       "via": "call"
     },
     {
@@ -1928,7 +2203,8 @@
           "refactor-triage",
           "silent-failure-hunt",
           "stack-profile",
-          "team-workflow-protocol"
+          "team-workflow-protocol",
+          "test-integrity"
         ]
       },
       "recommends": [
@@ -2122,6 +2398,14 @@
       "includes": [],
       "members": {
         "agent": [
+          "c-developer",
+          "cpp-developer",
+          "csharp-developer",
+          "fullstack-integrator",
+          "go-developer",
+          "java-developer",
+          "python-developer",
+          "rust-developer",
           "senior-dba",
           "senior-system-engineer",
           "task-manager",
@@ -2134,6 +2418,7 @@
           "clarifying-questions",
           "clean-architecture-rules",
           "competency-matrix",
+          "dev-self-check",
           "feedback-report",
           "gcw-scope-discipline",
           "gcw-senior-charter",
@@ -2148,7 +2433,8 @@
           "task-assignment",
           "task-breakdown",
           "task-tracking",
-          "team-workflow-protocol"
+          "team-workflow-protocol",
+          "test-integrity"
         ]
       },
       "recommends": [
@@ -2199,7 +2485,10 @@
       "includes": [],
       "members": {
         "agent": [
-          "senior-frontend-developer"
+          "kotlin-developer",
+          "senior-frontend-developer",
+          "swift-developer",
+          "ts-developer"
         ],
         "instruction": [],
         "skill": [
@@ -2208,6 +2497,7 @@
           "clarifying-questions",
           "competency-matrix",
           "design-tokens",
+          "dev-self-check",
           "feedback-report",
           "frontend-designer",
           "frontend-perf-budget",
@@ -2219,7 +2509,9 @@
           "responsive-review",
           "self-verify-before-report",
           "shadow-sync",
+          "stack-profile",
           "team-workflow-protocol",
+          "test-integrity",
           "webapp-testing"
         ]
       },
@@ -2500,6 +2792,7 @@
           "shadow-sync",
           "team-workflow-protocol",
           "test-automation",
+          "test-integrity",
           "test-strategy",
           "webapp-testing"
         ]
@@ -2609,6 +2902,7 @@
       "includes": [],
       "members": {
         "agent": [
+          "session-coordinator",
           "session-operator"
         ],
         "instruction": [],
@@ -2715,10 +3009,7 @@
       "dir": "plugins/gcw-vesma",
       "includes": [],
       "members": {
-        "agent": [
-          "vesma-curator",
-          "vesma-processor"
-        ],
+        "agent": [],
         "instruction": [],
         "skill": [
           "compaction-resilience",

@@ -12,6 +12,18 @@ if str(SCRIPTS_DIR) not in sys.path:
 import manage_customizations as mc  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _isolate_xdg_config_home(monkeypatch, tmp_path):
+    """Belt-and-braces env isolation (install-claims slice, 2026-12-20):
+    the engine loads the install-claims manifest from XDG_CONFIG_HOME at
+    run time — without this every engine-level test would read the
+    OPERATOR'S real manifest once it is filled (W1 warning noise at
+    first, a TTL-expiry REFUSE of the whole suite after 90 days). Tests
+    exercising the claims manifest override further with their own
+    monkeypatch.setenv (a per-test override wins over this fixture)."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-config-home"))
+
+
 @pytest.fixture
 def module():
     return mc

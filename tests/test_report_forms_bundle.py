@@ -196,38 +196,53 @@ def _registry_ids_across_refs():
     return ids
 
 
-# Documented numbering gaps — released holes, legal per ADR-0040 §A.6
-# (docs/en/adr/0040-pln-org-v2.md); this list moves into the mechanical
-# reservation registry when it lands (backlog).
-DOCUMENTED_GAPS = frozenset({61})
+# Documented numbering gaps — released or reservation holes, legal per
+# ADR-0040 §A.6 (docs/en/adr/0040-pln-org-v2.md): 61 is a released hole;
+# 86 is a reservation hole for the in-flight release-packages line; 85 is
+# a reservation hole for the orchestrating-specialist line — CR-085 is
+# defined only in the unmerged sibling ref
+# feat/orchestrating-specialist-canon (@f98bb4f5), so a single-branch
+# tree (a mirror clone, the release-gate condition) sees the hole and
+# only a documented gap covers it. Each wave removes its entry when its
+# record lands — the anti-rot guard below forces that; 87 landed with
+# v0.57.0 (CR-087) and is defined on HEAD, so it is NOT listed. This list
+# moves into the mechanical reservation registry when it lands (backlog).
+DOCUMENTED_GAPS = frozenset({61, 85, 86})
 
 
 def test_registry_ids_contiguous():
     """Generic registry invariant (i): across HEAD and every local branch
     registry, IDs cover CR-001..max with no gaps — except numbers in
-    DOCUMENTED_GAPS (numbers released unclaimed by a merged wave and
-    ratified in ADR-0040 §A.6); undocumented gaps still fail. Replaces
+    DOCUMENTED_GAPS (released or reservation holes — released unclaimed
+    by a merged wave or reserved for an unlanded lane, ratified in
+    ADR-0040 §A.6); undocumented gaps still fail. Replaces
     the per-wave snapshot asserts (pos46<pos47<pos48, «next ID not
     spent») — every canonization wave spends its ID legitimately, and a
     positional pin would keep churning wave after wave. IDs spent on an
     unmerged sibling lane (the cascade wave holds CR-052..054 while main
     carries CR-055) satisfy the invariant through the union; a number
     skipped NOWHERE is a real gap and fails unless it is a documented
-    gap."""
+    gap. A documented gap that IS spent on an unmerged sibling (CR-085)
+    is legal in both tree shapes — the union sees it spent, a
+    single-branch mirror clone sees the documented hole — so the check
+    is on the missing side (missing ⊆ DOCUMENTED_GAPS), not on exact
+    list equality, which could not serve both trees at once."""
     ids = _registry_ids_across_refs()
     assert ids, "registry must define at least one record"
     numbers = sorted(int(i[3:]) for i in ids)
-    expected = [n for n in range(1, numbers[-1] + 1) if n not in DOCUMENTED_GAPS]
-    assert numbers == expected, (
+    missing = set(range(1, numbers[-1] + 1)) - set(numbers)
+    assert missing <= DOCUMENTED_GAPS, (
         f"registry IDs must cover CR-001..CR-{numbers[-1]:03d} across "
         f"local refs with no gaps outside DOCUMENTED_GAPS "
-        f"{sorted(DOCUMENTED_GAPS)}, got {sorted(ids)}"
+        f"{sorted(DOCUMENTED_GAPS)}, undocumented gaps {sorted(missing)}, "
+        f"got {sorted(ids)}"
     )
 
 
 def test_documented_gaps_are_not_defined():
     """Anti-rot guard for DOCUMENTED_GAPS: a documented gap must stay a
-    released hole — no record definition (### CR-NNN) on HEAD. The list
+    released or reservation hole — no record definition (### CR-NNN) on
+    HEAD. The list
     may never hide live content; when a wave reclaims the number, remove
     the entry here first (re-ratifying ADR-0040 §A.6)."""
     records, _ = _registry_records()

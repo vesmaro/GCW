@@ -89,13 +89,46 @@ EXIT_OK, EXIT_FAIL, EXIT_USAGE, EXIT_PENDING = 0, 1, 2, 3
 # project-management / release-notes are NOT counted by the legacy
 # counter (measured now: 216 = skills 126 / agents 46 / instructions 35
 # / prompts 9).
-BASELINE_LEGACY_COMPONENTS = 216
+# 216 -> 218 (2026-12-19 wave VESMA-R5, CR-084): +1 agent
+# (GCW: Session Coordinator) +1 instruction
+# (three-level-session-coordination); measured now: 218 = skills 126 /
+# agents 47 / instructions 36 / prompts 9.
+# 218 -> 216 (2026-12-23 wave HIM, owner words 18.12 + 23.12, board card
+# 2c5575b4): the legacy GCW copies of vesma-curator / vesma-processor were
+# retired — canonical home is the Vesma integration pack
+# (vesmaro/vesma, integrations/agents/); -2 agents. Measured now: 216 =
+# skills 126 / agents 45 / instructions 36 / prompts 9.
+# 216 -> 221 (2026-12-28 dev-org wave line B, CR-088/CR-089, issue #134;
+# leg-3 ratchet re-pin): +4 language-developer agent bodies (python/ts/go/
+# rust) +1 instruction (agent-org-structure). Measured now: 221 =
+# skills 126 / agents 49 / instructions 37 / prompts 9 (the dev-self-check
+# skill is hub-passported, outside the legacy counter; the org-structure
+# machine file is not an instruction component).
+# 221 -> 228 (2026-12-29 P8 roster wave, owner directive vesma 84cc22dd,
+# ADR-0045 amendment; pin wave P8d): +6 language leaves (c/cpp/csharp/java
+# in gcw-engineering, kotlin/swift in gcw-frontend) + fullstack-integrator,
+# all non-passported tier-2 bodies. Measured now: 228 = skills 126 /
+# agents 56 / instructions 37 / prompts 9; VG-12 unchanged at 26 (the
+# framework-map is files inside the passported stack-profile skill, not new
+# names — carriers 479 is inventory, not gated).
+BASELINE_LEGACY_COMPONENTS = 228
 # VG-12 dup-names 22 -> 23 (2026-12-10, wave #1 GO): silent-failure-hunt
 # twinned in TWO plugins (gcw-code-review + gcw-troubleshoot).
 # 23 -> 24 (2026-12-10 wave #2, same GO pattern): spec-mining twinned in
 # gcw-engineering + gcw-docs (owner decision, F2-c ext). Measured after
 # the twinning: dup-names skill = 24; carriers 440; unique skills 127.
-BASELINE_DUP_NAMES: dict[str, int] = {"skill": 24}
+# 24 -> 25 (2026-12-28 dev-org wave line B, CR-089): dev-self-check
+# twinned in gcw-engineering + gcw-frontend (group leader + leaf groups).
+# Measured after the wave: dup-names skill = 25; carriers 473; unique
+# skills 128.
+# 25 -> 26 (2026-12-29 line B phase P7, owner addendum, issue #134):
+# test-integrity promoted to shared canon and twinned in gcw-engineering +
+# gcw-frontend + gcw-code-review consumer legs (leader-gate marker chain;
+# carrier gcw-qa unchanged) — the name now lives in 4 distinct plugins.
+# Measured: dup-names skill = 26; carriers 479; unique skills 129; legacy
+# stays 221 (the promoted component is passported, outside the legacy
+# counter).
+BASELINE_DUP_NAMES: dict[str, int] = {"skill": 26}
 
 # Spec §7: VG -> the error codes that map to it (§6.4 table).
 VG_CODES: dict[str, set[str]] = {

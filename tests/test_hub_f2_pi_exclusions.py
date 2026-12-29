@@ -1176,7 +1176,14 @@ def test_f3_engine_render_matches_fresh_bridge_render():
     profile = get_profile("pi")()
     profile.begin_run(ctx, targets)
     agents = [idx.components[k] for k in sorted(idx.components) if k[0] == "agent"]
-    assert len(agents) == len(oracle) == 51, (
+    # 52 -> 50 (2026-12-23): vesma-curator / vesma-processor retired to the
+    # Vesma integration pack (board card 2c5575b4).
+    # 50 -> 54 (2026-12-28 dev-org wave line B, CR-088): four language-
+    # developer leaves added (python/go/rust in gcw-engineering, ts in gcw-frontend).
+    # 54 -> 61 (2026-12-29 P8 roster wave, owner directive vesma 84cc22dd): six
+    # language leaves (c/cpp/csharp/java in gcw-engineering, kotlin/swift in
+    # gcw-frontend) + fullstack-integrator added (ADR-0045 amendment).
+    assert len(agents) == len(oracle) == 61, (
         f"index {len(agents)} agents vs {len(oracle)} fresh bridge outputs"
     )
     for comp in agents:

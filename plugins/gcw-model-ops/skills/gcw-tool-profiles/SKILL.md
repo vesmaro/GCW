@@ -91,7 +91,7 @@ a body contracts dispatch.
 | `orchestrator` | execute, edit, browser, agent, vscode | agent-architect, code-reviewer, concierge, product-architect, product-manager, researcher, troubleshooter |
 | `orchestrator-verify` | execute, agent (no edit/browser) | tech-lead |
 | `orchestrator-noedit` | agent (no execute/edit) | reserve |
-| `implementer` | execute, edit, browser, agent | executor, git-workflow-specialist, senior-frontend-developer, vesma-curator |
+| `implementer` | execute, edit, browser, agent | executor, git-workflow-specialist, senior-frontend-developer |
 | `implementer-backend` | execute, edit (no browser/agent) | senior-system-engineer |
 | `dba` | execute, edit, browser, dbclient-*, notebook tools | senior-dba |
 | `devops` | execute, edit, browser, containerToolsConfig | sre-devops |
@@ -99,7 +99,7 @@ a body contracts dispatch.
 | `qa` | execute, edit, browser, python tools, agent | senior-qa-engineer |
 | `writer` | execute, edit, agent | tech-writer, docs-writer, session-operator |
 | `analyst` | execute, edit, browser | reserve |
-| `reviewer` | browser (no execute/edit) | vesma-processor |
+| `reviewer` | browser (no execute/edit) | — (no GCW agent after the 2026-12-23 vesma worker retirement) |
 | `model-curator` | execute, edit, agent | model-manager |
 | `security-auditor` | edit, agent (no execute/browser) | senior-security-engineer |
 | `task-orchestrator` | execute, edit, agent | task-manager |

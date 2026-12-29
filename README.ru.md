@@ -10,7 +10,7 @@
 
 [English](README.md) | **Русский**
 
-**Версия:** `v0.56.1` (2026-12-17) — канон-патч нейтральности к каналу (один фикс): тело 3d-artist больше не называет дословно zcode-имя Blender MCP — `mcp__plugin_*` мёртв в любом другом канале и даёт жёсткую ошибку сборки на vscode-instance-гейте хаба; проза нейтральна к каналу, точные имена инструментов едут в per-channel грантах `tools:` во frontmatter, обе канон-копии исправлены (корневой `agents/` + зеркало плагина gcw-design), реестровые view + `gcw.lock` перерендерены на этом дереве (лечение staleness gcw.lock, который нёс тег v0.56.0).
+**Версия:** `v0.58.2` (2026-12-29) — хотфикс golden-локатора для публичного зеркального гейта: тест голдена скилла `dev-self-check` теперь принимает языковой тег fenced-блока, внесённый markdown-lint ремедиацией, — полный прогон проходит в чистом одно-веточном клоне зеркала, и догон цепочки v0.58.x на публичное зеркало может состояться (v0.58.1 выпущен на приватном поезде; его docs-раздел и фикс непрерывности реестра остаются без изменений).
 
 > **🎯 Эталонная версия (reference baseline):** `v0.19.0` (2026-08-12) —
 > назначенная владельцем **эталонная версия для отката**. Если будущий релиз
@@ -24,9 +24,9 @@
 
 | Возможность | Описание |
 |---|---|
-| 🧩 **Плагины и агенты** | 51 агентов в 22 плагинах, каждый со своей специализацией |
-| 📝 **Инструкции** | 34 `*.instructions.md` с правилами для всех агентов |
-| 🛠️ **Скиллы** | 124 скилла (канонические + плагин-локальные), зеркалируются в плагины, которые их объявляют |
+| 🧩 **Плагины и агенты** | 61 агент в 26 плагинах, каждый со своей специализацией |
+| 📝 **Инструкции** | 38 `*.instructions.md` с правилами для всех агентов |
+| 🛠️ **Скиллы** | 129 скиллов (канонические + плагин-локальные), зеркалируются в плагины, которые их объявляют |
 | 🔒 **Безопасность** | §11/§11a/§11b/§11c честная отчётность + anti-loop guard, terminal-safety T1–T6, compromise disclosure |
 | 🔄 **Git workflow** | Trunk-based, SemVer, Conventional Commits, release-completion gate |
 | 🧠 **Память (Vesma pack)** | Кросс-сессионная память (recall / search / checkpoint) — возит [Vesma integration pack](https://github.com/vesmaro/vesma), а не GCW |
@@ -116,6 +116,18 @@ make install-zcode ZCODE_HOME=/путь/к/<home>/.zcode   # затем пере
 make verify-zcode  ZCODE_HOME=/путь/к/<home>/.zcode
 ```
 
+Корень профиля с чужими top-level каталогами (harness-нативное хранилище,
+которого нативный набор не знает) отказывает вердиктом `UNCLAIMED-ROOT`.
+**Манифест install-claims** документирует эту территорию: валидный claim
+исключает каталог с нулём операций над ним, а истёкший, повреждённый или
+schema-невалидный отказывает fail-closed. Claims пишет оператор с явным
+confirm; файл живёт в `~/.config/gcw/install-claims.json`:
+
+```bash
+python3 -m installer claims add --path NAME --reason TEXT [--ttl-days N] [--yes]
+python3 -m installer claims remove --path NAME [--yes]
+```
+
 Подробности: [docs/ru/zcode_integration.md](docs/ru/zcode_integration.md).
 
 ### Интеграция с Pi
@@ -170,6 +182,7 @@ make verify-vscode-plugin     # свежесть (--check) + структурн�
   - [Протокол маршрутизации (Concierge + senior'ы)](docs/ru/routing-protocol.md)
   - [Каталог tool-профилей](docs/ru/tool-profiles.md)
   - [Индекс агентов](docs/ru/agents/README.md)
+  - [Организация агентов — департаменты, отделы, группы](docs/ru/org-structure.md)
   - Senior-агенты:
     - [Concierge](docs/ru/agents/gcw-concierge/concierge.md)
     - [Product Architect](docs/ru/agents/gcw-product/product-architect.md) · [Analytics Lead](docs/ru/agents/gcw-product/analytics-lead.md) · [Data Analyst](docs/ru/agents/gcw-product/data-analyst.md)
@@ -187,7 +200,6 @@ make verify-vscode-plugin     # свежесть (--check) + структурн�
     - [Docs Writer](docs/ru/agents/gcw-docs/docs-writer.md)
     - [Executor](docs/ru/agents/gcw-executor/executor.md)
     - [Model Manager](docs/ru/agents/gcw-model-ops/model-manager.md)
-    - [Vesma Curator](docs/ru/agents/gcw-vesma/vesma-curator.md)
     - [Session Operator](docs/ru/agents/gcw-session/session-operator.md)
 - **Плагины** (устанавливаемые bundle)
   - [`gcw-it-team`](plugins/gcw-it-team/) — umbrella-bundle (все senior + Concierge)
@@ -210,7 +222,7 @@ make verify-vscode-plugin     # свежесть (--check) + структурн�
   - [`gcw-agent-architect`](plugins/gcw-agent-architect/) — Agent Architect: агенты, скиллы, инструкции, промпты
   - [`gcw-executor`](plugins/gcw-executor/) — дисциплинированный исполнитель задач + аналитик
   - [`gcw-model-ops`](plugins/gcw-model-ops/) — Model Manager (models.yaml / tool-profiles.yaml)
-  - [`gcw-vesma`](plugins/gcw-vesma/) — агенты-кураторы памяти (канон памяти передан в Vesma pack)
+  - [`gcw-vesma`](plugins/gcw-vesma/) — скиллы работы с контекстом памяти (агенты-кураторы переданы в Vesma integration pack)
   - [`gcw-session`](plugins/gcw-session/) — bootstrap сессии / checkpoint / handoff
 - **Глобальные инструкции** ([`.github/instructions/`](.github/instructions/))
   - [`gcw-agent-behavior`](.github/instructions/gcw-agent-behavior.instructions.md) — автономия, прямолинейность, scope discipline, контракт отчётности §11/§11a/§11b

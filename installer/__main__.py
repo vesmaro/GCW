@@ -172,6 +172,8 @@ def _print_outcome(outcome) -> None:
         print(f"  orphan-cleanup: {line}")
     for line in getattr(outcome, "adopted_root", []) or []:
         print(f"  adopted-root: {line}")
+    for line in getattr(outcome, "claims_applied", []) or []:
+        print(f"  claimed-exclude: {line}")
     for w in outcome.warnings:
         print(f"  warning: {w}", file=sys.stderr)
     print(outcome.summary())
@@ -274,6 +276,89 @@ def _run_resolve(args) -> int:
         matrix=load_repo_matrix(Path(args.source)),
     )
     _print_resolve(result, args.verbose)
+    return 0
+
+
+# ── install-claims (board card ffeabe0d; contract §4) ─────────────────────
+
+
+def _print_claim_record(claim) -> None:
+    """The full record for the confirm gate / the stored confirmation."""
+    from installer.claims import claim_expiry_date
+
+    print("claim record:")
+    print(f"  path: {claim.path}")
+    print(f"  reason: {claim.reason}")
+    print(f"  claimed_at: {claim.claimed_at}")
+    print(f"  ttl_days: {claim.ttl_days} (expires {claim_expiry_date(claim)})")
+    print(f"  fingerprint: {claim.fingerprint[:19]}… ({claim.fingerprint})")
+
+
+def _confirm(action: str, prompt: str, *, assume_yes: bool) -> bool:
+    """§4.3 confirm semantics: --yes IS the recorded confirm act; a TTY
+    gets the exact prompt ('y'/'Y' alone proceeds); a non-TTY without
+    --yes refuses (explicit confirm is mandatory — no default-yes)."""
+    if assume_yes:
+        return True
+    if not sys.stdin.isatty():
+        print(f"refusing to {action} without --yes (non-interactive)")
+        return False
+    try:
+        answer = input(prompt)
+    except EOFError:
+        return False
+    return answer.strip() in ("y", "Y")
+
+
+def _run_claims(args) -> int:
+    from installer.claims import (
+        CLAIMS_SCHEMA_VERSION,
+        claims_file_path,
+        load_document,
+    )
+    from installer.errors import INSTALL_CLAIMS, InstallerError
+
+    if args.claims_cmd == "add":
+        from installer import claims as claims_mod
+
+        # §4.2: validate + build the record first (cheapest refutation
+        # first) — a refusal raises INSTALL_CLAIMS to the fail-closed
+        # surface (exit 1) before any prompt.
+        claim = claims_mod.prepare_claim(
+            path=args.path,
+            reason=args.reason,
+            ttl_days=args.ttl_days,
+            state_root=Path(args.state_root),
+        )
+        _print_claim_record(claim)
+        if not _confirm("add", "add this claim? [y/N] ", assume_yes=args.yes):
+            return 2
+        stored = claims_mod.add_claim(
+            path=args.path,
+            reason=args.reason,
+            ttl_days=args.ttl_days,
+            state_root=Path(args.state_root),
+        )
+        _print_claim_record(stored)
+        print(f"stored: {claims_file_path()} (schema_version {CLAIMS_SCHEMA_VERSION})")
+        return 0
+    # remove (§4.4): load -> exact-name lookup -> confirm -> atomic
+    # rewrite minus the record; re-arm is immediate.
+    doc_path = claims_file_path()
+    if not doc_path.exists():
+        raise InstallerError(
+            INSTALL_CLAIMS, f"no claims manifest at {doc_path} - nothing to remove"
+        )
+    doc = load_document(doc_path)
+    if args.path not in doc.claims:
+        raise InstallerError(INSTALL_CLAIMS, f"no claim for '{args.path}'")
+    _print_claim_record(doc.claims[args.path])
+    if not _confirm("remove", "remove this claim? [y/N] ", assume_yes=args.yes):
+        return 2
+    from installer import claims as claims_mod
+
+    removed = claims_mod.remove_claim(path=args.path)
+    print(f"removed claim: {removed.path} (re-armed: the gate refuses '{removed.path}' again)")
     return 0
 
 
@@ -393,6 +478,58 @@ def main(argv: list[str] | None = None) -> int:
     p_cache.add_argument("--max-mb", type=int, default=500)
     p_cache.add_argument("--keep-releases", type=int, default=3)
 
+    # install-claims (board card ffeabe0d): the operator-authored EXCLUDE
+    # manifest for foreign top-level dirs. Explicit per-record confirm —
+    # there is no default-yes (contract §4.3).
+    from installer.claims import (
+        CLAIMS_DEFAULT_TTL_DAYS,
+        CLAIMS_TTL_MAX,
+        CLAIMS_TTL_MIN,
+        claims_file_path,
+    )
+
+    p_claims = sub.add_parser(
+        "claims",
+        help="install-claims manifest: add/remove a claimed foreign "
+        f"top-level dir (manifest: {claims_file_path()})",
+    )
+    claims_sub = p_claims.add_subparsers(dest="claims_cmd", required=True)
+    p_claims_add = claims_sub.add_parser(
+        "add",
+        help="claim ONE existing foreign top-level dir (EXCLUDE, zero ops "
+        "at install; explicit confirm)",
+    )
+    p_claims_add.add_argument(
+        "--path", required=True,
+        help="bare top-level name (no globs, no traversal, no absolute, "
+        "not engine-internal)",
+    )
+    p_claims_add.add_argument(
+        "--reason", required=True,
+        help="why this foreign territory is claimed (recorded verbatim)",
+    )
+    p_claims_add.add_argument(
+        "--ttl-days", type=int, default=CLAIMS_DEFAULT_TTL_DAYS,
+        help=f"claim TTL in days, default {CLAIMS_DEFAULT_TTL_DAYS} "
+        f"(bounds {CLAIMS_TTL_MIN}..{CLAIMS_TTL_MAX})",
+    )
+    p_claims_add.add_argument(
+        "--yes", action="store_true",
+        help="explicit confirm (non-interactive runs)",
+    )
+    p_claims_add.add_argument(
+        "--state-root", default=str(_default_state_root()),
+        help="engine state root for the add-time recorded-ownership check",
+    )
+    p_claims_rm = claims_sub.add_parser(
+        "remove",
+        help="remove a claim (immediate re-arm: the dir refuses again; "
+        "explicit confirm)",
+    )
+    p_claims_rm.add_argument("--path", required=True, help="bare top-level name of the claim")
+    p_claims_rm.add_argument("--yes", action="store_true", help="explicit confirm (non-interactive runs)")
+    p_claims_rm.add_argument("--state-root", default=str(_default_state_root()))
+
     args = ap.parse_args(argv)
 
     if args.mode == "lock":
@@ -469,6 +606,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run_resolve(args)
     if args.mode == "cache":
         return _run_cache(args)
+    if args.mode == "claims":
+        return _run_claims(args)
     ap.error(f"unknown mode {args.mode}")
     return 2
 

@@ -26,6 +26,15 @@ scripts/config_shield/selfcheck.py | fake-canary-token-0001 | synthetic canary o
 # ── ADR 0040 (PLN procedure + org structure v2) — memory-store record id ──
 docs/en/adr/0040-pln-org-v2.md | 1b87debe-bc34-4fa5-857a-7d14adf785e4 | ADR references team-local memory store by design (archcom contract, ADR-0018)
 
+# ── ADR 0044 (test-integrity canon) — memory-store record ids ───────────
+docs/en/adr/0044-test-integrity-canon.md | 1b5e6eeb-08ad-424b-813f-76f64711b6e1 | ADR references team-local memory store by design (archcom contract, ADR-0018)
+docs/en/adr/0044-test-integrity-canon.md | da6d1cf4-00a4-4544-b39f-6a07a7b8f696 | ADR references team-local memory store by design (archcom contract, ADR-0018)
+docs/en/adr/0044-test-integrity-canon.md | 408f78d9-74f0-4fb5-ab5f-dccc425e5135 | ADR references team-local memory store by design (archcom contract, ADR-0018)
+
+# ── ADR 0045 (developer org & code-quality accountability) — memory-store record ids ──
+docs/en/adr/0045-developer-org-quality-accountability.md | 85360937-c8a0-478b-ac35-cfaf4b00c11e | ADR references team-local memory store by design (archcom verdict card, ADR-0018 precedent)
+docs/en/adr/0045-developer-org-quality-accountability.md | fd931c11-a045-41d1-9ff1-ec404b5639b5 | ADR references team-local memory store by design (ratified contract card, ADR-0018 precedent)
+
 # ── Charter ECC (CR-069 backfill) — memory-store record ids (artifact map id: schema) ──
 docs/charter-ecc-assimilation.md | 972002e2-d1c7-475c-bcbe-a624d76822d6 | Charter artifact map references team-local memory store by design (CR-069 section 11 id: schema)
 docs/charter-ecc-assimilation.md | ce11c689-15bc-4650-852b-7c85d03f4313 | Charter artifact map references team-local memory store by design (CR-069 section 11 id: schema)

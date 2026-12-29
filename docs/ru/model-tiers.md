@@ -130,7 +130,7 @@ Escape hatch — только когда агенту действительно
 | Analytics Lead, Data Analyst, Product Architect, Product Manager, Researcher, Target User Group, Task Manager, UI/UX Designer, User Advocate | `strong` |
 | Git Workflow Specialist, Senior DBA, Senior Frontend Developer, Senior QA Engineer, Senior System Engineer, SRE/DevOps, Tech Lead | `strong-coding` |
 | Docs Writer, Tech Writer | `strong-writing` |
-| Concierge, cr-refactorer, cr-specialist-reviewer, executor, Model Manager, vesma-curator, vesma-processor, research-analyzer, research-fact-checker, research-web-scout, Session Operator, ts-hypothesis-verifier, ts-observability-correlator, ts-repro-tester, vision-analyst | `fast` |
+| Concierge, cr-refactorer, cr-specialist-reviewer, executor, Model Manager, research-analyzer, research-fact-checker, research-web-scout, Session Operator, ts-hypothesis-verifier, ts-observability-correlator, ts-repro-tester, vision-analyst | `fast` |
 | research-summarizer | `cheap` |
 
 ## Выбор тира — дерево решений

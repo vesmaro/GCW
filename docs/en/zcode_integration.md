@@ -77,6 +77,63 @@ only, files untouched). `FORCE` is bridge-only and **refused** on this
 target: the engine never overwrites non-GCW-owned files, so there is no
 `--force` to pass.
 
+### Install-claims manifest (claims workflow)
+
+A profile root can legitimately hold foreign top-level directories —
+harness-native storage the GCW native set does not know (workspaces,
+worktrees, per-machine caches). The G1 preflight refuses such content with
+`UNCLAIMED-ROOT`. An **install-claims manifest** documents that territory
+instead of hiding it: the operator records one claim per directory, and the
+gate then EXCLUDES exactly the claimed names — zero operations on them.
+The default never widens: without the manifest, or without a valid claim
+matching the directory, the refusal is byte-for-byte the `UNCLAIMED-ROOT`
+of today. A claim never whitelists GCW content — ownership records and GCW
+markers outrank claims.
+
+The manifest lives outside the profile root, at
+`~/.config/gcw/install-claims.json` (`$XDG_CONFIG_HOME` respected when set
+to an absolute path). Claims apply to root-role directories only, one bare
+top-level name per claim — no globs, no `..`, no absolute paths.
+
+**Workflow: add → install → report**
+
+```bash
+# 1. claim a foreign directory (explicit confirm on every record)
+python3 -m installer claims add --path NAME --reason TEXT [--ttl-days N] [--yes]
+
+# 2. install / preview — the gate excludes the claimed directories
+python3 -m installer install --profile zcode all --dry-run   # same gates, no writes
+python3 -m installer install --profile zcode all
+
+# 3. the report lists every applied claim (real and dry runs alike):
+#      summary line: ... adopted-root=0 claims=1
+#        claimed-exclude: workspace @ /home/<user>/.zcode
+
+# re-arm: remove a stale claim (the directory refuses again as before)
+python3 -m installer claims remove --path NAME [--yes]
+```
+
+`add` validates the target (it must exist as a directory under a profile
+root and must not be GCW content) and prints the expiry date. Without
+`--yes` it asks for confirmation on a TTY and refuses non-interactively
+(exit 2) — explicit confirm is mandatory. Agents never write the manifest
+directly: `add`/`remove` with an explicit confirm are the only writers.
+
+**Fail-closed verdicts**
+
+| Situation | Verdict |
+|---|---|
+| Claimed directory present, claim valid | EXCLUDE — zero operations on it |
+| Claim TTL expired | REFUSE (`INSTALL-CLAIMS`) — the message names the expiry date |
+| Corrupt / unreadable manifest, `schema_version` mismatch, schema-invalid record (glob, `..`, absolute path) | REFUSE (`INSTALL-CLAIMS`) — the whole install refuses |
+| Claimed directory vanished | WARN + prune hint (`installer claims remove --path NAME`) |
+| Listing fingerprint drift (claimed vs observed) | WARN — still excluded; refresh via remove + add |
+| No manifest, or no valid claim for the directory | `UNCLAIMED-ROOT` refusal — the default, unchanged |
+
+TTL defaults to 90 days at add time (`--ttl-days` overrides within
+`1..3650`). An expired claim refuses fail-closed by design — re-add with a
+fresh fingerprint, or prune the claim with `installer claims remove`.
+
 ### Deprecated legacy bridge (cleanup-only)
 
 `integrations/zcode/install_zcode.py` is **deprecated since v0.55.0** and

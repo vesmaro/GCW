@@ -56,17 +56,6 @@
     "icon": "checklist"
   },
 
-  "gcw-vesma-tools": {
-    "tools": [
-      "codebase",
-      "searchResults",
-      "editFiles",
-      "runCommands"
-    ],
-    "description": "Memory curator surface: read context, write to memory files, run small maintenance commands. Used by gcw-vesma (vesma-curator).",
-    "icon": "database"
-  },
-
   "gcw-docs-tools": {
     "tools": [
       "codebase",

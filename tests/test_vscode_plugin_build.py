@@ -1019,11 +1019,16 @@ def test_real_canon_build_maps_tools_and_drops_all_pins(tmp_path: Path) -> None:
         env={**run_env, "GCW_PLUGIN_OUT": str(out)}, capture_output=True, text=True, timeout=120,
     )
     assert result.returncode == 0, result.stderr + result.stdout
-    assert "model pins dropped=51" in result.stdout      # every canon pin dropped (51 agents since CR-052)
-    assert "tools lists remapped=51" in result.stdout    # every agent carries a tools list
+    assert "model pins dropped=61" in result.stdout      # every canon pin dropped (61 agents since the 2026-12-29 P8 roster wave +7)
+    assert "tools lists remapped=61" in result.stdout    # every agent carries a tools list
     # pinned exactly: the note targets only agents whose shipped list lacks the
     # `agent` tool — the orchestrators delegate natively and take none
-    assert "delegation bodies adapted=11" in result.stdout
+    # 10 -> 13 (2026-12-28 dev-org wave line B, CR-088): +4 language-developer
+    # leaves on implementer-backend (no `agent` — mechanical anti-relay),
+    # -1 SSE moved to implementer (gains the dispatch grant);
+    # 13 -> 20 (2026-12-29 P8 roster wave): +6 language leaves + the
+    # fullstack-integrator, all on implementer-backend without `agent`
+    assert "delegation bodies adapted=20" in result.stdout
     plugin = out / "plugins" / "gcw"
     vp = load_module("gcw_vscode_validate_real", INTEGRATION_DIR / "validate.py")
     agents = sorted((plugin / "agents").glob("*.md"))
@@ -1189,7 +1194,7 @@ def test_real_canon_prompts_all_become_skills_without_collisions() -> None:
     vp = load_module("gcw_vscode_validate_canon", INTEGRATION_DIR / "validate.py")
     prompts = vp.canon_prompts(REPO_ROOT)
     skills = vp.canon_skill_names(REPO_ROOT)
-    assert len(prompts) == 9 and len(skills) == 127  # 128 minus session-mnemos-integration, folded away by the vesma rename (ADR-0038); cascade-review joins the canon in CR-052; +2 ECC wave skills silent-failure-hunt + oss-release-sanitization (#116-#121, ADR-0039, owner roster 2026-12-05); +1 spec-mining (ECC F2-c, wave #2 2026-12-10)
+    assert len(prompts) == 9 and len(skills) == 129  # 128 minus session-mnemos-integration, folded away by the vesma rename (ADR-0038); cascade-review joins the canon in CR-052; +2 ECC wave skills silent-failure-hunt + oss-release-sanitization (#116-#121, ADR-0039, owner roster 2026-12-05); +1 spec-mining (ECC F2-c, wave #2 2026-12-10); +1 test-integrity (CR-087, test-integrity canon wave, v0.57.0); +1 dev-self-check (dev-org wave line B, CR-089, 2026-12-28) — 129 on the rebase onto landed line A
     assert not set(prompts) & skills
     assert all(vp.SKILL_NAME_RE.fullmatch(name) and len(name) <= vp.SKILL_NAME_MAX for name in skills)
     for name, copies in prompts.items():

@@ -2,7 +2,7 @@
 
 Reference pages for every user-invocable senior agent in the GCW IT Team.
 
-See also: [Routing Protocol](../routing-protocol.md) · [Tool Profiles](../tool-profiles.md)
+See also: [Routing Protocol](../routing-protocol.md) · [Tool Profiles](../tool-profiles.md) · [Agent organization](../org-structure.md)
 
 ## Routing
 
@@ -42,5 +42,4 @@ See also: [Routing Protocol](../routing-protocol.md) · [Tool Profiles](../tool-
 ## Ops on the system itself
 
 - [GCW: Model Manager](gcw-model-ops/model-manager.md)
-- [GCW: Vesma Curator](gcw-vesma/vesma-curator.md)
 - [GCW: Session Operator](gcw-session/session-operator.md)

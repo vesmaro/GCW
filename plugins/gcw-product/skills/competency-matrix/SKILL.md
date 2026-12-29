@@ -93,7 +93,6 @@ frontmatter `tier:` field that drives this.
 | `@GCW: Task Executor` | Worker | Bounded execution task | "Apply this exact change to file F" |
 | `@GCW: Code Reviewer` | Architect (tactical) + Specialist | Review findings, refactor triage | "Review this PR for architecture/quality/security" |
 | `@GCW: Troubleshooter` | Analyst (operational) | Root-cause hypotheses | "Why is this failing?" |
-| `@vesma-curator` | Worker | Memory hygiene | "Curate/rollup the memory store" |
 
 ### Analysis level
 

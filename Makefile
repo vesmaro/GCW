@@ -375,6 +375,10 @@ verify:
 	@$(PY) scripts/validate_plugin_manifests.py
 	@echo "Checking bundle link matrix ([ORG-v2]/S4: generated from manifests + agent bodies, never hand-maintained)..."
 	@$(PY) scripts/generate_bundle_matrix.py --check
+	@echo "Checking org mapping block (CR-088: org-structure.yaml duties x tool-profiles grants -> agent-org-structure managed table)..."
+	@$(PY) scripts/gen_org_mapping.py --check
+	@echo "Checking framework-map sections (P8: frameworks.yaml -> stack-profile framework-map.md, generated never hand-maintained)..."
+	@$(PY) scripts/gen_framework_map.py --check
 	@echo "Checking hub sections carrier parity (carrier -> hub drift)..."
 	@$(PY) scripts/build_hub_sections.py --check
 	@echo "Checking memory handoff (canon-free repo, pack atom namespace clean)..."

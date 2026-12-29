@@ -49,6 +49,8 @@ include .gitignore               # ignore rules for working copies
 include LICENSE                  # license text
 include Makefile                 # repository entry points: make verify, make test, installs
 include models.yaml              # model catalog for the model manager
+include org-structure.yaml       # org backbone machine source (CR-088): departments/divisions/groups and the role<->session<->runtime mapping input — catalog-class, same exposure as models/tool-profiles
+include frameworks.yaml          # framework mastery machine source (P8, ArchCom 2026-12-29): per-language framework maps with core/common/watch statuses and check dates — catalog-class, same exposure as org-structure/models/tool-profiles; no secrets, no machine paths (card d287bca0)
 include public-surface.txt       # this manifest — the mirror publishes its own rules
 include README.md                # project overview (EN)
 include README.ru.md             # project overview (RU)

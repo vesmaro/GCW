@@ -129,6 +129,9 @@ assumption that makes it a problem ("becomes O(n²) when n > 1000").
 - Lack of test for newly added code (in PR scope).
 - Missing negative tests, error-path tests.
 - Test isolation (shared state, order dependencies).
+- Test-tampering in diff: weakened/skipped/deleted existing tests or src
+  verification-logic neutralisation without a valid `test-change` marker
+  with a non-empty verdict (CR-087; procedure: skill `test-integrity`).
 
 **Output:** Use `category: test`. Suggest concrete missing test cases ("add
 a test for `parse('')` returning empty list, not throwing").

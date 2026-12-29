@@ -128,7 +128,7 @@ requirement lives in the agent body as a MODEL-DRIFT audit contract (`@GCW: Mode
 | Analytics Lead, Data Analyst, Product Architect, Product Manager, Researcher, Target User Group, Task Manager, UI/UX Designer, User Advocate | `strong` |
 | Git Workflow Specialist, Senior DBA, Senior Frontend Developer, Senior QA Engineer, Senior System Engineer, SRE/DevOps, Tech Lead | `strong-coding` |
 | Docs Writer, Tech Writer | `strong-writing` |
-| Concierge, cr-refactorer, cr-specialist-reviewer, executor, Model Manager, vesma-curator, vesma-processor, research-analyzer, research-fact-checker, research-web-scout, Session Operator, ts-hypothesis-verifier, ts-observability-correlator, ts-repro-tester, vision-analyst | `fast` |
+| Concierge, cr-refactorer, cr-specialist-reviewer, executor, Model Manager, research-analyzer, research-fact-checker, research-web-scout, Session Operator, ts-hypothesis-verifier, ts-observability-correlator, ts-repro-tester, vision-analyst | `fast` |
 | research-summarizer | `cheap` |
 
 ## Choosing a tier — decision tree

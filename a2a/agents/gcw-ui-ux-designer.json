@@ -38,9 +38,7 @@
       "gcw-task-manager",
       "gcw-tech-lead",
       "gcw-tech-writer",
-      "gcw-troubleshooter",
-      "gcw-vesma-curator",
-      "gcw-vesma-processor"
+      "gcw-troubleshooter"
     ],
     "routing_keywords": [
       "design",

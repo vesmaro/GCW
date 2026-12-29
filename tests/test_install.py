@@ -441,3 +441,88 @@ def test_maybe_prompt_memory_server_accepts_only_vesma(
     assert "Vesma Memory Server" in out
     assert "vesmaro/vesma" in out
     assert "Korrnals/" not in out
+
+
+# ---------------------------------------------------------------------------
+# engine no-churn digest guard (publication incident, pre-fix main): a
+# registry record whose bytes were cleaned OUTSIDE the engine crashed the
+# whole install — the no-churn check called digest_of_path on the missing
+# path (FileNotFoundError). These pins use the project engine fixture
+# convention (tests/fixtures/hub_f2/support.py) — the same seam as
+# tests/test_installer_orphan_cleanup.py / tests/test_g1_root_collision_gate.py.
+# ---------------------------------------------------------------------------
+
+import importlib.util  # noqa: E402
+import sys  # noqa: E402
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from installer.ownership import resolve_key  # noqa: E402
+from installer.plan import Seed  # noqa: E402
+
+_FIXTURE_SUPPORT = (
+    Path(__file__).resolve().parent / "fixtures" / "hub_f2" / "support.py"
+)
+_engine_spec = importlib.util.spec_from_file_location(
+    "hub_f2_support", _FIXTURE_SUPPORT
+)
+_engine_support = importlib.util.module_from_spec(_engine_spec)
+assert _engine_spec and _engine_spec.loader
+_engine_spec.loader.exec_module(_engine_support)
+
+
+def _fresh_engine(tmp_path: Path):
+    state = tmp_path / "state"
+    state.mkdir(exist_ok=True)
+    src = _engine_support.make_source(tmp_path, history=False)
+    return _engine_support.make_engine("zcode", src, state), state
+
+
+def test_engine_install_redeploys_stale_record_over_missing_bytes(tmp_path):
+    """A stale record over MISSING bytes is NOT no-churn: the normal
+    deploy rewrites the file and the record converges — the install must
+    not crash digesting an absent path (pre-fix: FileNotFoundError)."""
+    engine, state = _fresh_engine(tmp_path)
+    outcome = engine.install(Seed.all())
+    assert outcome.rolled_back == []
+    agent_final = engine.targets.zhome / "agents" / "gcw-agent-architect.md"
+    assert agent_final.exists()
+    record_key = resolve_key(agent_final)
+    digests_before = _engine_support.ownership_digests(state, "zcode")
+    assert record_key in digests_before
+    # the bytes vanish OUTSIDE the engine (real-world cleanup)
+    agent_final.unlink()
+    outcome2 = engine.install(Seed.all())
+    assert outcome2.rolled_back == []
+    assert agent_final.exists(), "the missing file must be deployed anew"
+    assert any(
+        "agent-architect" in line for line in outcome2.installed
+    ), "the component must go through the normal deploy, not no-churn"
+    assert not any(
+        "agent-architect" in line for line in outcome2.skipped_no_churn
+    )
+    # the record converges to the re-deployed bytes
+    digests_after = _engine_support.ownership_digests(state, "zcode")
+    assert digests_after[record_key] == digests_before[record_key]
+
+
+def test_engine_install_keeps_no_churn_for_intact_bytes(tmp_path):
+    """Negative pin: an intact file with the same digest stays no-churn
+    (refresh, no registry write) — the exists() guard must not widen the
+    no-churn doctrine (MUST-4)."""
+    engine, state = _fresh_engine(tmp_path)
+    engine.install(Seed.all())
+    registry = state / "ownership.json"
+    before = registry.read_bytes()
+    agent_final = engine.targets.zhome / "agents" / "gcw-agent-architect.md"
+    assert agent_final.exists()
+    outcome2 = engine.install(Seed.all())
+    assert outcome2.rolled_back == []
+    assert any(
+        "agent-architect" in line for line in outcome2.skipped_no_churn
+    ), "own bytes in place stay no-churn"
+    assert not any(
+        "agent-architect" in line for line in outcome2.installed
+    )
+    assert registry.read_bytes() == before, "a no-churn run writes no registry"

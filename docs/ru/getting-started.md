@@ -12,6 +12,7 @@
   - [Быстрый старт - одностраничное руководство](getting-started.md)
   - [Agent Skills - краткий справочник](agent_skills.md)
   - [Custom Agents - справочник](custom_agents.md)
+  - [Организация агентов - департаменты, отделы, группы](org-structure.md)
   - [MCP Servers - краткое руководство](mcp_servers.md)
   - [Claude Integration - заметки](claude_integration.md)
 
@@ -65,7 +66,7 @@ python3 scripts/manage_customizations.py install-plugin gcw-docs --target global
 - `gcw-code-review` - многопроходный workflow code review
 - `gcw-troubleshoot` - диагностика по гипотезам
 - `gcw-docs` - workflow документации и синхронизации
-- `gcw-vesma` - агенты-кураторы памяти (канон памяти возит Vesma pack)
+- `gcw-vesma` - скиллы работы с контекстом памяти (compaction/compression); агенты-кураторы возит Vesma integration pack (`vesma integration setup`)
 - `gcw-session` - lifecycle сессий (bootstrap/checkpoint/handoff)
 
 ---

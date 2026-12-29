@@ -998,10 +998,10 @@ GOLDEN_MANIFEST_0_52_0 = """\
 {
   "name": "gcw",
   "version": "0.52.0",
-  "description": "GCW — General Coding Workflow: full IT-team of agent subagents (51 specialists across 21 departments), 127 workflow skills and 9 slash commands. Built from the canonical GCW repository.",
+  "description": "GCW — General Coding Workflow: full IT-team of agent subagents (61 specialists across 21 departments), 129 workflow skills and 9 slash commands. Built from the canonical GCW repository.",
   "description_i18n": {
-    "en": "GCW — General Coding Workflow: full IT-team of agent subagents (51 specialists across 21 departments), 127 workflow skills and 9 slash commands. Built from the canonical GCW repository.",
-    "ru-RU": "GCW — General Coding Workflow: полноценная IT-команда субагентов (51 специалист, 21 департамент), 127 скиллов рабочих процессов и 9 слэш-команд. Собирается из канонического репозитория GCW."
+    "en": "GCW — General Coding Workflow: full IT-team of agent subagents (61 specialists across 21 departments), 129 workflow skills and 9 slash commands. Built from the canonical GCW repository.",
+    "ru-RU": "GCW — General Coding Workflow: полноценная IT-команда субагентов (61 специалист, 21 департамент), 129 скиллов рабочих процессов и 9 слэш-команд. Собирается из канонического репозитория GCW."
   },
   "author": {
     "name": "Korrnals"
@@ -1017,7 +1017,7 @@ GOLDEN_ENTRY_0_52_0 = """\
   "name": "gcw",
   "source": "./plugins/gcw/zcode",
   "version": "0.52.0",
-  "description": "GCW - General Coding Workflow: a full IT-team of 51 specialist agents across 21 departments (engineering, frontend, QA, security, ML, product, design, research, SRE) with 127 workflow skills and 9 slash commands. Chief of Staff routes any task to the right senior; releases follow a disciplined release train. Source code and documentation: see the plugin homepage.",
+  "description": "GCW - General Coding Workflow: a full IT-team of 61 specialist agents across 21 departments (engineering, frontend, QA, security, ML, product, design, research, SRE) with 129 workflow skills and 9 slash commands. Chief of Staff routes any task to the right senior; releases follow a disciplined release train. Source code and documentation: see the plugin homepage.",
   "displayName": "GCW IT-Team",
   "author": {
     "name": "Korrnals",
@@ -1039,7 +1039,7 @@ GOLDEN_ENTRY_0_52_0 = """\
 GOLDEN_README_0_52_0 = """\
 # GCW IT-Team
 
-**A full IT-team inside your coding agent.** One plugin: 51 subagent specialists across 21 departments, 127 workflow skills and 9 slash commands.
+**A full IT-team inside your coding agent.** One plugin: 61 subagent specialists across 21 departments, 129 workflow skills and 9 slash commands.
 
 ## What you get
 
@@ -1116,9 +1116,14 @@ def real_build(tmp_path_factory):
 
 def test_real_canon_build_composition_and_goldens(real_build) -> None:
     result, out = real_build
-    # composition 51/127/9 (acceptance #1)
-    assert result.agents == 51
-    assert result.skills == 127
+    # composition 54/129/9 (acceptance #1; 52->50 on the 2026-12-23
+    # vesma worker retirement — golden README re-pinned in the same act;
+    # 50->54 + 127->128 (leg interim) -> 129 settled on the rebase onto line A (v0.57.0), CR-088: four
+    # language-developer leaves + dev-self-check skill — goldens re-pinned
+    # in the same act; re-settled to 129 on the named rebase onto the landed
+    # line A test-integrity skill (3dd76955, v0.57.0).)
+    assert result.agents == 61  # 2026-12-29: P8 roster wave +7 (54->61; 50->54 was dev-org)
+    assert result.skills == 129
     assert result.commands == 9
     assert sorted(p.name for p in out.iterdir()) == [
         ".zcode-plugin", "LICENSE", "README.md", "agents", "commands", "skills",
@@ -1147,7 +1152,7 @@ def test_real_canon_build_composition_and_goldens(real_build) -> None:
 def test_real_canon_hybrid_agents(real_build) -> None:
     result, out = real_build
     canon_agents = sorted((REPO_ROOT / "agents").glob("*.agent.md"))
-    assert len(canon_agents) == 51
+    assert len(canon_agents) == 61  # 2026-12-29: P8 roster wave +7 bodies (54->61)
     for src in canon_agents:
         stem = src.name[: -len(".agent.md")]
         dist_text = result.files[f"agents/{zb.agent_slug(stem)}.md"].decode("utf-8")

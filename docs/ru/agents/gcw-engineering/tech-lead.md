@@ -14,7 +14,7 @@
 | Файл агента | [`plugins/gcw-engineering/agents/tech-lead.agent.md`](../../../../plugins/gcw-engineering/agents/tech-lead.agent.md) |
 | Model tier | `strong-coding` |
 | Tool profile | `orchestrator` |
-| Воркеры (subagents) | `GCW: Task Manager`, `GCW: Task Executor`, `session-operator`, `vesma-curator`, `vesma-processor`, `GCW: Senior System Engineer`, `GCW: Senior DBA`, `GCW: Senior Frontend Developer`, `GCW: Design Studio`, `GCW: Design Lead`, `GCW: Senior QA Engineer`, `GCW: SRE/DevOps`, `GCW: Senior Security Engineer`, `GCW: Dataset Engineer`, `GCW: ML Engineer`, `GCW: Neural Architect`, `GCW: Code Reviewer`, `GCW: Troubleshooter`, `GCW: Tech Writer`, `GCW: Git Workflow Specialist`, `user-advocate`, `target-user-group`, `cascade-security`, `cascade-quality`, `cascade-design`, `cascade-docs`, `cascade-code` |
+| Воркеры (subagents) | `GCW: Task Manager`, `GCW: Task Executor`, `session-operator`, `GCW: Senior System Engineer`, `GCW: Senior DBA`, `GCW: Senior Frontend Developer`, `GCW: Design Studio`, `GCW: Design Lead`, `GCW: Senior QA Engineer`, `GCW: SRE/DevOps`, `GCW: Senior Security Engineer`, `GCW: Dataset Engineer`, `GCW: ML Engineer`, `GCW: Neural Architect`, `GCW: Code Reviewer`, `GCW: Troubleshooter`, `GCW: Tech Writer`, `GCW: Git Workflow Specialist`, `user-advocate`, `target-user-group`, `cascade-security`, `cascade-quality`, `cascade-design`, `cascade-docs`, `cascade-code` |
 | Вызываемый пользователем | ✅ |
 | Вызов | `@GCW: Tech Lead` `[goal or 'status' or 'assign ']` |
 
@@ -67,14 +67,14 @@ Hands-on кодинг по файлам → Senior System Engineer. Детали
 - [`self-verify-before-report`](../../../../skills-canonical/self-verify-before-report.SKILL.md) — Mandatory self-verification protocol for subagents before reporting Next: done. After every edit/create_file/cfg change, run a verification command (cat, grep, git diff, make verify) and cite its output — never write Next: done from an unverified assumption.
 - [`a11y-audit`](../../../../skills-canonical/a11y-audit.SKILL.md) — Audit a component or page for WCAG 2.2 AA conformance and emit actionable findings.
 - [`spec-mining`](../../../../skills-canonical/spec-mining.SKILL.md) — Однопассовое извлечение поведенческой спецификации из легаси-кода: flat-инвентарь Requirement (WHEN→THEN) / Invariant с метаданными от точки enforcement (стабильный id, entities, enforced: File.method(), test-якорь, статически прослеживаемые depends_on/triggers); token-стратегия sample-and-expand (входные точки → трассировка на один уровень вниз; стопы: внешняя граница / 3 файла без нового / 15 файлов; остаток — deferred-список); cross-validation по вызывающим (контракт = на что опираются вызовы, не докстринг); uncertainty вместо догадок; якорь свежести Last verified: <sha>. Выход — tpl-spec/EARS или spec-inventory.md по компоненту (НЕ OpenSpec-формат донора). Для дельта-режима и онбординга brownfield. Исполняют senior-system-engineer / tech-writer — процедура, не агент.
+- [`dev-self-check`](../../../../skills-canonical/dev-self-check.SKILL.md) — CR-089 pre-review self-check procedure — aux/freshness norms, the elementary-error checklist, the `self-check` pack grammar (v1), the leader gate, wave metrics.
+- [`test-integrity`](../../../../skills-canonical/test-integrity.SKILL.md) — CR-087 test-integrity procedure — two-sided flag list, `test-change` marker, async batched TL verdict, QA-concur, wave metrics.
 
 ## Воркеры (subagents)
 
 - [`GCW: Task Manager`](../../../../plugins/gcw-engineering/agents/task-manager.agent.md)
 - [`GCW: Task Executor`](../../../../plugins/gcw-executor/agents/executor.agent.md)
 - [`session-operator`](../../../../plugins/gcw-session/agents/session-operator.agent.md)
-- [`vesma-curator`](../../../../plugins/gcw-vesma/agents/vesma-curator.agent.md)
-- [`vesma-processor`](../../../../plugins/gcw-vesma/agents/vesma-processor.agent.md)
 - [`GCW: Senior System Engineer`](../../../../plugins/gcw-engineering/agents/senior-system-engineer.agent.md)
 - [`GCW: Senior DBA`](../../../../plugins/gcw-engineering/agents/senior-dba.agent.md)
 - [`GCW: Senior Frontend Developer`](../../../../plugins/gcw-frontend/agents/senior-frontend-developer.agent.md)
@@ -357,6 +357,7 @@ As orchestrator, you do NOT blindly trust a subagent's `done`. §11 Honest repor
 - **One re-verification is cheap; a false relayed `done` costs the owner's trust.** Re-running `make verify` costs ~2s; relaying a lie costs a broken release.
 - **Apply this ESPECIALLY when a subagent reports success on a task that a previous subagent failed on.** A sudden success without a verifiable artefact is suspect.
 - **Cross-check the subagent's `Trace:` against the goal.** If the trace shows a step "assumed" rather than executed, the `done` is suspect.
+- **Do not accept a slice with an unjustified test/src delta (CR-087):** a power-reducing test-delta or src verification-logic neutralisation needs a flagged `test-change` marker with a non-empty TL verdict (you verdict async, batched at handoff); request QA-concur on its three triggers — procedure: skill `test-integrity`.
 
 ##### Anti-pattern
 
@@ -477,8 +478,7 @@ Procedure:
 ##### Worker delegation hints
 
 - **Session closure / checkpoint** → delegate to `session-operator` (worker) — runs the G3 closure protocol (memory canon: the Vesma pack, `vesma integration setup`).
-- **Memory hygiene / rollup / audit** → delegate to `vesma-curator` (worker) — curates, rolls up, or audits memory entries. Call when `vesma_stats` shows stale entries.
-- **Memory queue / backlog health** → delegate to `vesma-processor` (worker) — processes the raw/processing queue. Call when `vesma_stats` shows `queue_depth > 0`.
+- **Memory hygiene / rollup / audit and memory queue / backlog health** → vesma integration pack: the `vesma-curator` / `vesma-processor` agents (repo vesmaro/vesma, `integrations/agents/`; installed by `vesma integration setup` — GCW no longer ships its own copies). Invoke them directly when `vesma_stats` shows stale entries or `queue_depth > 0`.
 
 #### Hard rules
 

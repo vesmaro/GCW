@@ -12,6 +12,7 @@
   - [Getting Started - one-page quick start](getting-started.md)
   - [Agent Skills - quick reference](agent_skills.md)
   - [Custom Agents - reference](custom_agents.md)
+  - [Agent Organization - departments, divisions, groups](org-structure.md)
   - [MCP Servers - quick guide](mcp_servers.md)
   - [Claude Integration Notes](claude_integration.md)
 
@@ -65,7 +66,7 @@ python3 scripts/manage_customizations.py install-plugin gcw-docs --target global
 - `gcw-code-review` - multi-pass review workflow
 - `gcw-troubleshoot` - hypothesis-driven troubleshooting
 - `gcw-docs` - documentation workflows and sync helpers
-- `gcw-vesma` - memory curator agents (memory canon ships from the Vesma pack)
+- `gcw-vesma` - memory-working skills (compaction/compression); the curator/processor worker agents ship from the Vesma integration pack (`vesma integration setup`)
 - `gcw-session` - session lifecycle (bootstrap/checkpoint/handoff)
 
 ---

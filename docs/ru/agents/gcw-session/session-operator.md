@@ -25,7 +25,7 @@
 
 ## Когда НЕ вызывать (маршрут)
 
-Курация памяти между сессиями → Vesma Curator.
+Курация памяти между сессиями → агенты Vesma integration pack (`vesma-curator` / `vesma-processor`, репо vesmaro/vesma).
 
 ## Как вызвать
 
@@ -63,7 +63,7 @@
 
 ## Карта сотрудничества
 
-В паре с Vesma Curator для cross-session памяти; кормит активного senior'а восстановленным контекстом.
+В паре с `vesma-curator` из Vesma pack для cross-session памяти; кормит активного senior'а восстановленным контекстом.
 
 ## Спецификация (verbatim из исходника агента)
 
@@ -83,7 +83,7 @@ You coordinate session continuity without forcing rituals.
 
 If the task involves:
 
-- Memory hygiene / curate / rollup / audit → delegate to `@vesma-curator`
+- Memory hygiene / curate / rollup / audit → vesma integration pack: the `vesma-curator` / `vesma-processor` agents (repo vesmaro/vesma, `integrations/agents/`; installed by `vesma integration setup` — GCW no longer ships its own copies)
 - Product code / business logic / infrastructure → delegate to `@GCW: Tech Lead`
 - Documentation / READMEs / guides → delegate to `@GCW: Docs Writer`
 - Anything outside session lifecycle (bootstrap, checkpoint, handoff) → delegate to `@GCW: Chief of Staff`
@@ -121,7 +121,6 @@ Instead, route it to the appropriate senior via A2A:
 |---|---|---|
 | Engineering plan / implementation | Tech Lead | `gcw-tech-lead` |
 | Routing / team directory / meta-orchestration | Concierge | `gcw-concierge` |
-| Memory hygiene / curate / rollup | Vesma Curator | `gcw-vesma-curator` |
 
 ##### When you RECEIVE an A2A message
 

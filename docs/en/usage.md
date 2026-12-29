@@ -1,5 +1,7 @@
 # GCW Usage
 
+See also: [Agent organization — departments, divisions, groups](org-structure.md)
+
 ## Slash Commands
 
 These prompts are installed under `~/.copilot/prompts/`with the`gcw-` prefix.

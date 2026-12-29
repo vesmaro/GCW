@@ -131,7 +131,7 @@ cheat sheet, 2026-06). Использование неправильных им�
 | --------- | ------------- | ---------------- |
 | `worker-readonly` | read, search, todos, web | `cr-*` ревьюверы, `cr-critic`, `research-web-scout`, `research-fact-checker`, `research-analyzer`, `ts-hypothesis-generator`, `ts-observability-correlator` |
 | `worker-writer` | read, search, todos, web, edit | `research-summarizer`, `ts-handoff-reporter` |
-| `worker-implementer` | read, search, todos, execute, web, edit, agent | `cr-refactorer`, `vesma-curator` |
+| `worker-implementer` | read, search, todos, execute, web, edit, agent | `cr-refactorer` |
 | `worker-executor` | read, search, todos, execute, web, edit | `ts-hypothesis-verifier`, `ts-repro-tester` |
 | `worker-research` | search, web, read, todos | Специализированные research-воркеры |
 | `worker-browser` | read, search, todos, web, browser | Воркеры, которым нужен браузер |

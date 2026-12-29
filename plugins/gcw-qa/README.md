@@ -8,7 +8,7 @@ QA specialist of the GCW IT team.
 
 ## Skills
 
-Senior charter, test-strategy, test-automation, webapp-testing, clarifying questions, model routing, feedback report.
+Senior charter, test-strategy, test-automation, test-integrity, webapp-testing, clarifying questions, model routing, feedback report.
 
 ## MCP
 

@@ -75,3 +75,8 @@ integrations/tools/impeccable/.last-report.txt
 /wt/
 /scratch/
 /pytest-of-*/
+
+# pi bridge generated output — engine renders at install (Ф3 decommit d6b735a5; add -A trap guard, wave-1 finding MM-P1-2)
+/integrations/pi/agents/
+/integrations/pi/skills/
+/integrations/pi/manifest.json

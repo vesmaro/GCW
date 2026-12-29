@@ -20,6 +20,7 @@
     "specialist-feedback"
   ],
   "agents": [
+    "session-coordinator",
     "session-operator"
   ],
   "recommends": [

@@ -137,6 +137,13 @@ When you delegate via `runSubagent`:
 - Never accept a flaky test as "intermittent" — quarantine + ticket.
 - Never write `sleep`-based waits.
 - Never run e2e against production data.
+- Test integrity (CR-087): you are the ACCUSER — find power-reducing test
+  deltas and src verification-logic neutralisation in scope and bring the
+  charge with evidence to the TL; never a gateway. Procedure: skill
+  `test-integrity`.
+- QA-concur is mandatory in exactly three cases: category A correction;
+  deletion/skip of an acceptance-critical or negative-path test; relapse of
+  the same flag by the same specialist after an approved verdict.
 
 ### Canon compliance — response style and feedback reports (issue #63)
 

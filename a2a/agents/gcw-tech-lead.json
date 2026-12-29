@@ -40,9 +40,7 @@
       "gcw-sre-devops",
       "gcw-tech-writer",
       "gcw-troubleshooter",
-      "gcw-ui-ux-designer",
-      "gcw-vesma-curator",
-      "gcw-vesma-processor"
+      "gcw-ui-ux-designer"
     ],
     "routing_keywords": [
       "engineering",

@@ -2,7 +2,7 @@
 
 Справочные страницы для всех user-invocable senior-агентов GCW IT-Команды.
 
-См. также: [Протокол маршрутизации](../routing-protocol.md) · [Tool Profiles](../tool-profiles.md)
+См. также: [Протокол маршрутизации](../routing-protocol.md) · [Tool Profiles](../tool-profiles.md) · [Организация агентов](../org-structure.md)
 
 ## Маршрутизация
 
@@ -42,5 +42,4 @@
 ## Операции над самой системой
 
 - [GCW: Model Manager](gcw-model-ops/model-manager.md)
-- [GCW: Vesma Curator](gcw-vesma/vesma-curator.md)
 - [GCW: Session Operator](gcw-session/session-operator.md)

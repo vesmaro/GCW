@@ -10,7 +10,7 @@
 
 **English** | [Русский](README.ru.md)
 
-**Version:** `v0.56.1` (2026-12-17) — the channel-neutral canon patch (single fix): the 3d-artist body no longer names the zcode-only Blender MCP namespace literally — `mcp__plugin_*` is a dead name in every other channel and a hard build error under the hub's vscode-instance gate; the prose is channel-neutral, the exact tool names ride the per-channel frontmatter `tools:` grants, both canon copies are fixed (root `agents/` + the gcw-design plugin mirror), and the registry views + `gcw.lock` are re-rendered on this tree (healing the gcw.lock staleness the v0.56.0 tag carried).
+**Version:** `v0.58.2` (2026-12-29) — the golden-locator hotfix for the public-mirror gate: the `dev-self-check` skill-golden test now accepts the fence language tag introduced by the markdown-lint remediation, so the full suite passes in a clean single-branch mirror clone and the v0.58.x chain sync to the public mirror can proceed (v0.58.1 shipped on the private train; its docs section and registry-continuity fix stand unchanged).
 
 > **🎯 Reference baseline:** `v0.19.0` (2026-08-12) is the project's designated
 > **reference / rollback baseline**. If a future release breaks, roll back to
@@ -24,9 +24,9 @@
 
 | Feature | Description |
 |---|---|
-| 🧩 **Plugins & agents** | 51 agents in 22 plugins, each with its own specialization |
-| 📝 **Instructions** | 34 `*.instructions.md` files with rules for all agents |
-| 🛠️ **Skills** | 124 skills (canonical + plugin-local), mirrored into the plugins that declare them |
+| 🧩 **Plugins & agents** | 61 agents in 26 plugins, each with its own specialization |
+| 📝 **Instructions** | 38 `*.instructions.md` files with rules for all agents |
+| 🛠️ **Skills** | 129 skills (canonical + plugin-local), mirrored into the plugins that declare them |
 | 🔒 **Security** | §11/§11a/§11b/§11c honest reporting + anti-loop guard, terminal-safety T1–T6 gate, compromise disclosure |
 | 🔄 **Git workflow** | Trunk-based, SemVer, Conventional Commits, release-completion gate |
 | 🧠 **Memory (Vesma pack)** | Cross-session memory (recall / search / checkpoint) — ships from the [Vesma integration pack](https://github.com/vesmaro/vesma), not from GCW |
@@ -116,6 +116,18 @@ make install-zcode ZCODE_HOME=/path/to/<home>/.zcode   # installer engine; then 
 make verify-zcode  ZCODE_HOME=/path/to/<home>/.zcode   # deprecated legacy bridge (cleanup-only)
 ```
 
+A profile root holding foreign top-level directories (harness-native
+storage the native set does not know) refuses with `UNCLAIMED-ROOT`. An
+**install-claims manifest** documents that territory: a valid claim
+excludes the directory with zero operations, while an expired, corrupt or
+schema-invalid claim refuses fail-closed. Claims are operator-authored with
+an explicit confirm and live at `~/.config/gcw/install-claims.json`:
+
+```bash
+python3 -m installer claims add --path NAME --reason TEXT [--ttl-days N] [--yes]
+python3 -m installer claims remove --path NAME [--yes]
+```
+
 > The `~/.agents/skills` mirror surface is retired (2026-12-16,
 > per-channel isolation): no installer writes there; leftover
 > skills recorded in past manifests are cleaned up by the next install
@@ -180,6 +192,7 @@ Details: [docs/en/vscode_plugin_integration.md](docs/en/vscode_plugin_integratio
   - [Routing protocol (Concierge + seniors)](docs/en/routing-protocol.md)
   - [Tool-profile catalog](docs/en/tool-profiles.md)
   - [Agent index](docs/en/agents/README.md)
+  - [Agent organization — departments, divisions, groups](docs/en/org-structure.md)
   - Senior agents:
     - [Concierge](docs/en/agents/gcw-concierge/concierge.md)
     - [Product Architect](docs/en/agents/gcw-product/product-architect.md) · [Analytics Lead](docs/en/agents/gcw-product/analytics-lead.md) · [Data Analyst](docs/en/agents/gcw-product/data-analyst.md)
@@ -197,7 +210,6 @@ Details: [docs/en/vscode_plugin_integration.md](docs/en/vscode_plugin_integratio
     - [Docs Writer](docs/en/agents/gcw-docs/docs-writer.md)
     - [Executor](docs/en/agents/gcw-executor/executor.md)
     - [Model Manager](docs/en/agents/gcw-model-ops/model-manager.md)
-    - [Vesma Curator](docs/en/agents/gcw-vesma/vesma-curator.md)
     - [Session Operator](docs/en/agents/gcw-session/session-operator.md)
 - **Plugins** (installable bundles)
   - [`gcw-it-team`](plugins/gcw-it-team/) — umbrella bundle (all seniors + Concierge)
@@ -220,7 +232,7 @@ Details: [docs/en/vscode_plugin_integration.md](docs/en/vscode_plugin_integratio
   - [`gcw-agent-architect`](plugins/gcw-agent-architect/) — Agent Architect: agents, skills, instructions, prompts
   - [`gcw-executor`](plugins/gcw-executor/) — disciplined task executor + analyst
   - [`gcw-model-ops`](plugins/gcw-model-ops/) — Model Manager (models.yaml / tool-profiles.yaml)
-  - [`gcw-vesma`](plugins/gcw-vesma/) — memory curator agents (memory canon handed off to the Vesma pack)
+  - [`gcw-vesma`](plugins/gcw-vesma/) — memory-working skills (curator/processor agents handed off to the Vesma integration pack)
   - [`gcw-session`](plugins/gcw-session/) — session bootstrap / checkpoint / handoff
 - **Global instructions** ([`.github/instructions/`](.github/instructions/))
   - [`gcw-agent-behavior`](.github/instructions/gcw-agent-behavior.instructions.md) — autonomy, directness, scope discipline, §11/§11a/§11b output contract

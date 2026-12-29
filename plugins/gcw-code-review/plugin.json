@@ -20,7 +20,8 @@
     "refactor-triage",
     "model-routing",
     "competency-matrix",
-    "team-workflow-protocol"
+    "team-workflow-protocol",
+    "test-integrity"
   ],
   "agents": [
     "code-reviewer",

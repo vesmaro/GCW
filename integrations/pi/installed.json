@@ -474,6 +474,126 @@
       ]
     },
     {
+      "gcw_plugin": "gcw-engineering",
+      "gcw_agent_file": "go-developer.agent.md",
+      "gcw_name": "go-developer",
+      "pi_agent": "gcw-go-developer",
+      "pi_file": "integrations/pi/agents/gcw-go-developer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer-backend",
+      "skills": [
+        "dev-self-check",
+        "feedback-report",
+        "stack-profile",
+        "test-integrity"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-engineering",
+      "gcw_agent_file": "python-developer.agent.md",
+      "gcw_name": "python-developer",
+      "pi_agent": "gcw-python-developer",
+      "pi_file": "integrations/pi/agents/gcw-python-developer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer-backend",
+      "skills": [
+        "dev-self-check",
+        "feedback-report",
+        "stack-profile",
+        "test-integrity"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-engineering",
+      "gcw_agent_file": "rust-developer.agent.md",
+      "gcw_name": "rust-developer",
+      "pi_agent": "gcw-rust-developer",
+      "pi_file": "integrations/pi/agents/gcw-rust-developer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer-backend",
+      "skills": [
+        "dev-self-check",
+        "feedback-report",
+        "stack-profile",
+        "test-integrity"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-engineering",
+      "gcw_agent_file": "c-developer.agent.md",
+      "gcw_name": "c-developer",
+      "pi_agent": "gcw-c-developer",
+      "pi_file": "integrations/pi/agents/gcw-c-developer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer-backend",
+      "skills": [
+        "dev-self-check",
+        "feedback-report",
+        "stack-profile",
+        "test-integrity"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-engineering",
+      "gcw_agent_file": "cpp-developer.agent.md",
+      "gcw_name": "cpp-developer",
+      "pi_agent": "gcw-cpp-developer",
+      "pi_file": "integrations/pi/agents/gcw-cpp-developer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer-backend",
+      "skills": [
+        "dev-self-check",
+        "feedback-report",
+        "stack-profile",
+        "test-integrity"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-engineering",
+      "gcw_agent_file": "csharp-developer.agent.md",
+      "gcw_name": "csharp-developer",
+      "pi_agent": "gcw-csharp-developer",
+      "pi_file": "integrations/pi/agents/gcw-csharp-developer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer-backend",
+      "skills": [
+        "dev-self-check",
+        "feedback-report",
+        "stack-profile",
+        "test-integrity"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-engineering",
+      "gcw_agent_file": "java-developer.agent.md",
+      "gcw_name": "java-developer",
+      "pi_agent": "gcw-java-developer",
+      "pi_file": "integrations/pi/agents/gcw-java-developer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer-backend",
+      "skills": [
+        "dev-self-check",
+        "feedback-report",
+        "stack-profile",
+        "test-integrity"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-engineering",
+      "gcw_agent_file": "fullstack-integrator.agent.md",
+      "gcw_name": "fullstack-integrator",
+      "pi_agent": "gcw-fullstack-integrator",
+      "pi_file": "integrations/pi/agents/gcw-fullstack-integrator.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer-backend",
+      "skills": [
+        "dev-self-check",
+        "feedback-report",
+        "stack-profile",
+        "test-integrity"
+      ]
+    },
+    {
       "gcw_plugin": "gcw-executor",
       "gcw_agent_file": "executor.agent.md",
       "gcw_name": "GCW: Task Executor",
@@ -520,6 +640,52 @@
         "shadow-sync",
         "team-workflow-protocol",
         "webapp-testing"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-frontend",
+      "gcw_agent_file": "ts-developer.agent.md",
+      "gcw_name": "ts-developer",
+      "pi_agent": "gcw-ts-developer",
+      "pi_file": "integrations/pi/agents/gcw-ts-developer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer-backend",
+      "skills": [
+        "dev-self-check",
+        "feedback-report",
+        "stack-profile",
+        "test-integrity",
+        "webapp-testing"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-frontend",
+      "gcw_agent_file": "kotlin-developer.agent.md",
+      "gcw_name": "kotlin-developer",
+      "pi_agent": "gcw-kotlin-developer",
+      "pi_file": "integrations/pi/agents/gcw-kotlin-developer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer-backend",
+      "skills": [
+        "dev-self-check",
+        "feedback-report",
+        "stack-profile",
+        "test-integrity"
+      ]
+    },
+    {
+      "gcw_plugin": "gcw-frontend",
+      "gcw_agent_file": "swift-developer.agent.md",
+      "gcw_name": "swift-developer",
+      "pi_agent": "gcw-swift-developer",
+      "pi_file": "integrations/pi/agents/gcw-swift-developer.md",
+      "model_tier": "strong-coding",
+      "tool_profile": "implementer-backend",
+      "skills": [
+        "dev-self-check",
+        "feedback-report",
+        "stack-profile",
+        "test-integrity"
       ]
     },
     {
@@ -1163,32 +1329,6 @@
         "troubleshoot-core",
         "ts-handoff-format"
       ]
-    },
-    {
-      "gcw_plugin": "gcw-vesma",
-      "gcw_agent_file": "vesma-curator.agent.md",
-      "gcw_name": "vesma-curator",
-      "pi_agent": "gcw-vesma-curator",
-      "pi_file": "integrations/pi/agents/gcw-vesma-curator.md",
-      "model_tier": "fast",
-      "tool_profile": "implementer",
-      "skills": [
-        "compaction-resilience",
-        "context-compression"
-      ]
-    },
-    {
-      "gcw_plugin": "gcw-vesma",
-      "gcw_agent_file": "vesma-processor.agent.md",
-      "gcw_name": "vesma-processor",
-      "pi_agent": "gcw-vesma-processor",
-      "pi_file": "integrations/pi/agents/gcw-vesma-processor.md",
-      "model_tier": "fast",
-      "tool_profile": "reviewer",
-      "skills": [
-        "compaction-resilience",
-        "context-compression"
-      ]
     }
   ],
   "skills": [
@@ -1237,6 +1377,15 @@
         "gcw-session",
         "gcw-techwriter",
         "gcw-troubleshoot"
+      ]
+    },
+    {
+      "name": "dev-self-check",
+      "pi_dir": "integrations/pi/skills/dev-self-check/",
+      "source": "skills-canonical/dev-self-check.SKILL.md",
+      "consumers": [
+        "gcw-engineering",
+        "gcw-frontend"
       ]
     },
     {
@@ -1472,6 +1621,17 @@
       "source": "skills-canonical/terminal-safety-examples.SKILL.md",
       "consumers": [
         "gcw-concierge"
+      ]
+    },
+    {
+      "name": "test-integrity",
+      "pi_dir": "integrations/pi/skills/test-integrity/",
+      "source": "skills-canonical/test-integrity.SKILL.md",
+      "consumers": [
+        "gcw-code-review",
+        "gcw-engineering",
+        "gcw-frontend",
+        "gcw-qa"
       ]
     },
     {

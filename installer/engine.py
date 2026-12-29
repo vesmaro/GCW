@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
-from installer import atomic, lock
+from installer import atomic, claims as claims_mod, lock
 from installer.errors import (
     DIGEST_MISMATCH,
     SHELF_SOURCE,
@@ -154,6 +154,10 @@ class InstallOutcome:
     # D-MH1 G1: entries re-claimed by the named --adopt-root pass
     # (records only — files untouched, I5)
     adopted_root: list[str] = field(default_factory=list)
+    # install-claims (board card ffeabe0d): claimed foreign dirs excluded
+    # by pass (г) — "name @ dir" entries; EXCLUDE, zero operations on the
+    # claimed bytes
+    claims_applied: list[str] = field(default_factory=list)
     rolled_back: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     lock_path: Path | None = None
@@ -175,6 +179,8 @@ class InstallOutcome:
             parts.append(f"orphans={len(self.orphans)}")
         if self.adopted_root:
             parts.append(f"adopted-root={len(self.adopted_root)}")
+        if self.claims_applied:
+            parts.append(f"claims={len(self.claims_applied)}")
         if self.recovered:
             parts.append(f"recovered={len(self.recovered)}")
         if self.skipped_foreign:
@@ -319,6 +325,13 @@ class Engine:
             # check — all BEFORE _sweep_stages / Phase 0 / any mutation.
             # Fail-closed: a violation raises and nothing has been touched.
             finals = self._render_expected_finals(plan, ctx)
+            # install-claims (board card ffeabe0d): the engine loads the
+            # XDG manifest ONCE per run and passes it EXPLICITLY — the
+            # gate never reads the environment itself (the direct gate
+            # tests stay claims-free, contract §3.1). Fail-closed: a
+            # defective manifest raises HERE, still before _sweep_stages
+            # / Phase 0 / any mutation.
+            claims = claims_mod.load_claims_for_gate()
             gate = root_gate.run_preflight(
                 profile_name=self.profile.name,
                 targets=self.targets,
@@ -326,8 +339,11 @@ class Engine:
                 ownership=ownership,
                 finals=finals,
                 adopt_root=adopt_root,
+                claims=claims,
             )
             outcome.adopted_root.extend(gate.adopted)
+            outcome.claims_applied.extend(gate.claims_applied)
+            outcome.warnings.extend(gate.claims_warn)
             # TOCTOU (contract §3): the post-merge assert rides on the
             # commit-stage registry save — assert → abort-or-proceed →
             # write files → save. A mid-run foreign record adoption
@@ -474,6 +490,11 @@ class Engine:
                 # never saves), so the report says what the mutating run
                 # WOULD adopt.
                 finals = self._render_expected_finals(plan, ctx)
+                # install-claims: the same explicit load + pass-through as
+                # a mutating run — the dry run reports the identical
+                # would-apply claims set (contract §3.6); a defective
+                # manifest refuses the dry run too.
+                claims = claims_mod.load_claims_for_gate()
                 gate = root_gate.run_preflight(
                     profile_name=self.profile.name,
                     targets=self.targets,
@@ -481,8 +502,11 @@ class Engine:
                     ownership=ownership,
                     finals=finals,
                     adopt_root=adopt_root,
+                    claims=claims,
                 )
                 outcome.adopted_root.extend(gate.adopted)
+                outcome.claims_applied.extend(gate.claims_applied)
+                outcome.warnings.extend(gate.claims_warn)
                 # F2-tail: the orphan dry-run report below consumes the
                 # SAME render (keys view) — single render loop.
                 expected_finals = finals.keys()
@@ -821,6 +845,7 @@ class Engine:
             and rec.profile == self.profile.name
             and rec.digest == digest
             and not deployment.final.is_symlink()
+            and deployment.final.exists()
             and atomic.digest_of_path(deployment.final) == digest
         ):
             # Own record + own bytes already carry the planned digest:
@@ -828,6 +853,11 @@ class Engine:
             # refreshed in memory only (provenance may have changed) —
             # refresh() keeps the original installed_at stamp so a
             # no-change run leaves the registry bytes untouched (MUST-4).
+            # The exists() guard: a stale record over MISSING bytes (the
+            # bytes were cleaned outside the engine) is NOT no-churn —
+            # digest_of_path would crash the whole install with
+            # FileNotFoundError; the normal deploy below rewrites the
+            # file and the record converges.
             ownership.refresh(
                 deployment.final,
                 profile=self.profile.name,
@@ -923,10 +953,12 @@ class Engine:
             and rec.profile == self.profile.name
             and rec.digest == digest
             and not deployment.final.is_symlink()
+            and deployment.final.exists()
             and atomic.digest_of_path(deployment.final) == digest
         ):
-            # No-churn (see _deploy): stamp-preserving refresh, never a
-            # re-stamped adopt (MUST-4 no-op doctrine).
+            # No-churn (see _deploy; the exists() guard covers the stale
+            # record over MISSING bytes case): stamp-preserving refresh,
+            # never a re-stamped adopt (MUST-4 no-op doctrine).
             ownership.refresh(
                 deployment.final,
                 profile=self.profile.name,

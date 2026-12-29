@@ -36,6 +36,13 @@ OWNERSHIP_CONFLICT = "OWNERSHIP-CONFLICT"  # Г-1: foreign record + unequal byte
 # both stay machine-distinguishable).
 ROOT_COLLISION = "ROOT-COLLISION"  # G1: write-set of this profile hits another profile's root
 UNCLAIMED_ROOT = "UNCLAIMED-ROOT"  # G1 ladder (б')/(г): GCW artifacts without records, or foreign non-native content
+# Install-claims manifest (board card ffeabe0d): the operator-authored
+# EXCLUDE manifest for class (г) foreign top-level dirs. All its verdicts
+# are fail-closed: a defective manifest refuses the install (never
+# narrows the gate silently), an expired claim refuses, a vanished or
+# fingerprint-drifted claim warns. Deliberately NOT UNCLAIMED-ROOT: the
+# --adopt-root hint would be the wrong unlock for a manifest defect.
+INSTALL_CLAIMS = "INSTALL-CLAIMS"
 LOCK_HELD = "LOCK-HELD"  # §4.3: second writer on a busy profile
 RELEASE_CHANNEL = "RELEASE-CHANNEL"  # release-channel gate refusal (Ф3 wiring)
 # Ф3 (2026-11): the release contour codes (schemas/digest-manifest-v1.md §4).
@@ -113,6 +120,16 @@ G1_UNCLAIMED_HINT = (
     "resolution: re-claim explicitly with install --adopt-root (records "
     "only — files are never touched; I5), or fix the override if the "
     "content belongs to another harness or channel"
+)
+# Install-claims manifest (board card ffeabe0d): the one resolution hint
+# for every INSTALL-CLAIMS refusal — prune/refresh the manifest record, or
+# clean the foreign dir; the manifest documents territory, it never widens
+# the default.
+INSTALL_CLAIMS_HINT = (
+    "resolution: fix or prune the claims manifest ('installer claims "
+    "remove --path NAME', then re-add with a fresh fingerprint), or clean "
+    "up the foreign directory - the manifest documents foreign territory, "
+    "it never widens the default"
 )
 # ── [ORG-v2] install rules (S4, ADR 0040 / archcom contract §3.2) ───────────
 # R3: uninstalling a structurally depended-upon plugin while dependents

@@ -347,26 +347,8 @@ invented. When a frontmatter `agents:` list exists, it is reflected in
 
 - **Role:** Session lifecycle operator for context bootstrap, checkpointing, and handoff preparation.
 - **When to invoke:** Not user-invocable directly. Called by seniors for session bootstrap, mid-session checkpoints, and handoff preparation.
-- **Coordinates with:** Any senior that needs session continuity; pairs with Vesma Curator.
+- **Coordinates with:** Any senior that needs session continuity; memory-store work pairs with the Vesma integration pack agents `vesma-curator` / `vesma-processor` (repo vesmaro/vesma — retired from GCW 2026-12-23).
 - **Profile:** `writer` / `fast` / tier 2 / hidden worker.
-
----
-
-## Vesma
-
-### vesma-curator
-
-- **Role:** Memory hygiene curator — curate, rollup, audit. MCP mode or file fallback.
-- **When to invoke:** Not user-invocable directly. Called for memory curation, rollups, and audits when the memory store needs maintenance.
-- **Coordinates with:** Any senior writing to memory; pairs with Vesma Processor.
-- **Profile:** `implementer` / `fast` / tier 2 / hidden worker.
-
-### vesma-processor
-
-- **Role:** Queue monitor — status, process, backlog. Reports queue depth, vector search, and backlog.
-- **When to invoke:** Not user-invocable directly. Called to check or drain the raw/processing queue.
-- **Coordinates with:** Vesma Curator (parent), any senior waiting for pipeline-processed entries.
-- **Profile:** `reviewer` / `fast` / tier 2 / hidden worker.
 
 ---
 

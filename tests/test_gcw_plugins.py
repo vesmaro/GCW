@@ -46,11 +46,20 @@ WORKER_AGENTS = {
         "cascade-security",
     ],
     "gcw-engineering": [
+        "c-developer",
+        "cpp-developer",
+        "csharp-developer",
+        "fullstack-integrator",
+        "go-developer",
+        "java-developer",
+        "python-developer",
+        "rust-developer",
         "vision-analyst",
     ],
-    "gcw-vesma": [
-        "vesma-curator",
-        "vesma-processor",
+    "gcw-frontend": [
+        "kotlin-developer",
+        "swift-developer",
+        "ts-developer",
     ],
     "gcw-product": [
         "data-analyst",
@@ -203,6 +212,11 @@ TWINNED_SKILLS = {
         "plugins/gcw-design/skills/competency-matrix/SKILL.md",
         "plugins/gcw-ml/skills/competency-matrix/SKILL.md",
         "plugins/gcw-core/skills/competency-matrix/SKILL.md",
+    ],
+    "dev-self-check": [
+        "skills-canonical/dev-self-check.SKILL.md",
+        "plugins/gcw-engineering/skills/dev-self-check/SKILL.md",
+        "plugins/gcw-frontend/skills/dev-self-check/SKILL.md",
     ],
     "diagram-authoring": [
         "skills-canonical/diagram-authoring.SKILL.md",
@@ -422,6 +436,13 @@ TWINNED_SKILLS = {
         "plugins/gcw-design/skills/team-workflow-protocol/SKILL.md",
         "plugins/gcw-ml/skills/team-workflow-protocol/SKILL.md",
         "plugins/gcw-core/skills/team-workflow-protocol/SKILL.md",
+    ],
+    "test-integrity": [
+        "skills-canonical/test-integrity.SKILL.md",
+        "plugins/gcw-code-review/skills/test-integrity/SKILL.md",
+        "plugins/gcw-engineering/skills/test-integrity/SKILL.md",
+        "plugins/gcw-frontend/skills/test-integrity/SKILL.md",
+        "plugins/gcw-qa/skills/test-integrity/SKILL.md",
     ],
     "terminal-safety-examples": [
         "skills-canonical/terminal-safety-examples.SKILL.md",

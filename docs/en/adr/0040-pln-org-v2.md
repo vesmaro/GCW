@@ -428,6 +428,27 @@ origin/main `1d6f1abd` immediately before the branch write (highest landed
 record CR-071; the only CR-072 mention was this reservation). Documented in
 ADR-0041 (§Numbering) and the registry provenance of CR-072/073.
 
+**Fifth pass (2026-12-28, test-integrity canon wave, archcom ruling — the
+reservation-gap case).** The test-integrity canon (owner directive
+2026-12-28; archcom decision card `1b5e6eeb`, board card `408f78d9`) spends
+**CR-087** on base `eff3213f`: the number 085 is spent on the unmerged
+line-carrier lane (`feat/orchestrating-specialist-canon`, visible to the
+contiguity union through the local-ref scan), while 086 is RESERVED-UNSPENT
+for the vesma-candidates line (owner directive 2026-12-25) — reservations
+live in board memory only until the mechanical reservation ledger above
+lands, so no ref spends 086 and a reservation-honouring wave would leave an
+undocumented hole. Ruling: 086 enters `DOCUMENTED_GAPS`
+(`tests/test_report_forms_bundle.py`) as a **reservation gap** — not a
+released hole — until its lane lands; that wave defines its record and
+removes the gap entry in the same change, and the anti-rot guard
+(`test_documented_gaps_are_not_defined`) turns any forget into a mechanical
+fail, not a convention. The canon corpus (registry, instructions, plugin
+agent/skill bodies) carries no literal mention of unlanded numbers — the
+CR-087 provenance names its reservations by branch and card reference (the
+dangling-refs test is HEAD-only), and the CR-085/086/087 landing race keeps
+the CR-026 rule: whoever merges later recomputes `canon/manifest.json` and
+`gcw.lock`.
+
 ### A.7 The proposal pool (archcom 2026-12-11, CR-071)
 
 Owner directives 2026-12-10/11: ideas falling outside the charter's boundaries

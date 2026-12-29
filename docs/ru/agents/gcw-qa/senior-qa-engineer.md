@@ -55,6 +55,7 @@ Senior QA-инженер. Проектирует тест-стратегию, с
 - [`competency-matrix`](../../../../skills-canonical/competency-matrix.SKILL.md) — Two-dimensional competency matrix — decision level (strategic / tactical / operational / analysis) × role type (lead / architect / specialist / worker / analyst / manager / dispatcher). Navigation map for "who to consult on what" — enables dynamic routing without fixed hierarchies.
 - [`test-strategy`](../../../../plugins/gcw-qa/skills/test-strategy/SKILL.md) — Decide the right test mix for a change — unit / integration / e2e / contract / property / exploratory.
 - [`test-automation`](../../../../plugins/gcw-qa/skills/test-automation/SKILL.md) — Build maintainable automated tests — naming, fixtures, isolation, determinism, CI integration.
+- [`test-integrity`](../../../../skills-canonical/test-integrity.SKILL.md) — CR-087 test-integrity procedure — two-sided flag list, `test-change` marker, async batched TL verdict, QA-concur, wave metrics.
 - [`webapp-testing`](../../../../plugins/gcw-docs/skills/webapp-testing/SKILL.md) — Run integration/smoke tests for a web app and summarize results.
 - [`lint-suppression-catalogue`](../../../../plugins/gcw-qa/skills/lint-suppression-catalogue/SKILL.md) — Full per-language suppression token catalogue, cross-language examples, formatter/schema/IaC validator guidance. Load when you need the specific suppression token for a language or a cross-language example.
 - [`clarifying-questions`](../../../../skills-canonical/clarifying-questions.SKILL.md) — At most 2 disambiguation questions, each with a recommended default the user can accept silently.
@@ -203,6 +204,13 @@ When you delegate via `runSubagent`:
 - Never accept a flaky test as "intermittent" — quarantine + ticket.
 - Never write `sleep`-based waits.
 - Never run e2e against production data.
+- Test integrity (CR-087): you are the ACCUSER — find power-reducing test
+  deltas and src verification-logic neutralisation in scope and bring the
+  charge with evidence to the TL; never a gateway. Procedure: skill
+  `test-integrity`.
+- QA-concur is mandatory in exactly three cases: category A correction;
+  deletion/skip of an acceptance-critical or negative-path test; relapse of
+  the same flag by the same specialist after an approved verdict.
 
 ##### Canon compliance — response style and feedback reports (issue #63)
 

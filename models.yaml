@@ -64,7 +64,7 @@
 #   python scripts/manage_customizations.py install-all --overwrite
 # or invoke `GCW: Model Manager` and ask it to rewrite a tier.
 
-version: 5
+version: 6  # 6: dev-org wave 2026-12-28 (CR-088): language_developer role default + tier-identity note; chains unchanged. Addendum 2026-12-29 (P8): fullstack_integrator advisory row + strong-coding leaf list extended — chains still untouched.
 
 tiers:
 
@@ -93,6 +93,13 @@ tiers:
 
   # ---------------------------------------------------------------------
   # STRONG family — GLM 5.3 Flash (everyone else, owner verdict 2026-10-03)
+  #
+  # TIER-IDENTITY NOTE (dev-org wave 2026-12-28, CR-034): under this policy
+  # every non-flagship chain (strong / strong-coding / strong-writing / fast
+  # / cheap) resolves to the SAME model string list. The tiers are therefore
+  # SEMANTIC handles — role-class markers and the single place where a future
+  # price/capability split happens (model_manager swap/promote edits one tier
+  # chain here, never per-agent pins) — not live cost levers today.
   # ---------------------------------------------------------------------
 
   # Generalist daily-driver. Agents: Analytics Lead, Data Analyst, Product
@@ -105,7 +112,11 @@ tiers:
 
   # Code-focused. Agents: Dataset Engineer, Git Workflow Specialist,
   # ML Engineer, Senior DBA, Senior Frontend Developer, Senior QA Engineer,
-  # Senior System Engineer, SRE/DevOps, Tech Lead.
+  # Senior System Engineer, SRE/DevOps, Tech Lead; plus the language-
+  # developer leaves (dev-org wave 2026-12-28: Python/TS/Go/Rust; P8 roster
+  # wave 2026-12-29: C/C++/C#/Java/Kotlin/Swift) and the shared
+  # fullstack-integrator leaf — production-code authors, same class as their
+  # group leaders.
   strong-coding:
     primary: "GLM 5.3 Flash (ollama-cloud)"
     fallback:
@@ -123,9 +134,12 @@ tiers:
 
   # Bounded subagents — verifiers, reviewers, mid-size workers. Agents:
   # Concierge, cr-refactorer, cr-specialist-reviewer, executor, Model Manager,
-  # vesma-curator, vesma-processor, research-analyzer, research-fact-checker,
+  # research-analyzer, research-fact-checker,
   # research-web-scout, Session Operator, ts-hypothesis-verifier,
   # ts-observability-correlator, ts-repro-tester, vision-analyst.
+  # Same chain as strong-coding under policy v5+ (see the TIER-IDENTITY NOTE
+  # above): the generic executor lane stays `fast` semantically; language-
+  # developers do NOT sit here despite the identical price (CR-088).
   fast:
     primary: "GLM 5.3 Flash (ollama-cloud)"
     fallback:
@@ -177,3 +191,13 @@ role_defaults:
   session_operator: fast
   worker_default: fast
   bulk_worker: cheap
+  # Language-developer leaves (dev-org wave 2026-12-28, CR-088; roster
+  # extended by the P8 wave 2026-12-29): one role-kind entry covers the whole
+  # language roster (ten leaves); agents pin model_tier: strong-coding in
+  # their frontmatter. Advisory symmetry row — the installer resolves the
+  # per-agent frontmatter tier, not this map.
+  language_developer: strong-coding
+  # Fullstack-integrator (P8, ADR-0045 amendment): NOT a language leaf — its
+  # own role kind, same tier and leaf profile class; named row per the
+  # ML/Design registry-symmetry precedent.
+  fullstack_integrator: strong-coding

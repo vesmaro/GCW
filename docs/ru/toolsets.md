@@ -9,7 +9,7 @@ VS Code Chat автоматически подхватывает при откр
 
 ## Тулсеты
 
-| Тулсет | Плагин | Назначение | | ------------------------ | ------------------- | ----------------------------------------------------------- | | `gcw-executor-tools`|`gcw-executor`| исследование + правки + запуск + наблюдение | |`gcw-research-tools`|`gcw-research`| read-only исследование: workspace + web | |`gcw-code-review-tools`|`gcw-code-review`| статический и динамический ревью, diff и тесты | |`gcw-vesma-tools`|`gcw-vesma`| курация памяти: чтение контекста, запись memory-файлов | |`gcw-docs-tools`|`gcw-docs`| написание документации со ссылками во внешний мир | |`gcw-troubleshoot-tools`|`gcw-troubleshoot`| диагностика: гипотезы, воспроизведение, observability | |`gcw-session-tools`|`gcw-session` | непрерывность сессий: чекпоинты, handoff-контекст, восстановление состояния |
+| Тулсет | Плагин | Назначение | | ------------------------ | ------------------- | ----------------------------------------------------------- | | `gcw-executor-tools`|`gcw-executor`| исследование + правки + запуск + наблюдение | |`gcw-research-tools`|`gcw-research`| read-only исследование: workspace + web | |`gcw-code-review-tools`|`gcw-code-review`| статический и динамический ревью, diff и тесты | |`gcw-docs-tools`|`gcw-docs`| написание документации со ссылками во внешний мир | |`gcw-troubleshoot-tools`|`gcw-troubleshoot`| диагностика: гипотезы, воспроизведение, observability | |`gcw-session-tools`|`gcw-session` | непрерывность сессий: чекпоинты, handoff-контекст, восстановление состояния |
 
 ## Легаси-алиасы во frontmatter
 

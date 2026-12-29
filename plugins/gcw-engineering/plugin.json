@@ -1,7 +1,7 @@
 {
   "name": "gcw-engineering",
-  "displayName": "🛠 Engineering",
-  "description": "GCW · Engineering side of the IT team: Tech Lead (team orchestrator), Senior System Engineer (architecture), Senior DBA (databases), Task Manager (delivery senior: task cutting, assignment dispatch, backlog and kanban).",
+  "displayName": "\ud83d\udee0 Engineering",
+  "description": "GCW \u00b7 Engineering side of the IT team: Tech Lead (team orchestrator), Senior System Engineer (architecture), Senior DBA (databases), Task Manager (delivery senior: task cutting, assignment dispatch, backlog and kanban).",
   "version": "0.2.0",
   "author": "GCW",
   "type": "department",
@@ -27,14 +27,24 @@
     "shadow-sync",
     "self-verify-before-report",
     "a11y-audit",
-    "spec-mining"
+    "spec-mining",
+    "dev-self-check",
+    "test-integrity"
   ],
   "agents": [
     "tech-lead",
     "senior-system-engineer",
     "senior-dba",
     "task-manager",
-    "vision-analyst"
+    "vision-analyst",
+    "c-developer",
+    "cpp-developer",
+    "csharp-developer",
+    "fullstack-integrator",
+    "go-developer",
+    "java-developer",
+    "python-developer",
+    "rust-developer"
   ],
   "prompts": [
     "gcw-tasks"

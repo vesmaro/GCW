@@ -70,12 +70,16 @@ from __future__ import annotations
 import fnmatch
 import os
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from installer import atomic
 from installer.errors import (
     G1_ROOT_HINT,
     G1_UNCLAIMED_HINT,
+    INSTALL_CLAIMS,
+    INSTALL_CLAIMS_HINT,
     ROOT_COLLISION,
     UNCLAIMED_ROOT,
     InstallerError,
@@ -88,6 +92,9 @@ from installer.ownership import (
     resolve_key,
 )
 from installer.translations import MARKER_BEGIN
+
+if TYPE_CHECKING:  # pragma: no cover
+    from installer.claims import Claim, ClaimsDocument
 
 # ── design-time claims table (DATA — drafts/multi-harness-home-
 #    coexistence.md §4 geometry; NOT scattered logic) ──────────────────────
@@ -306,6 +313,12 @@ def _e_shelf_exempt(
 class GateReport:
     adopted: list[str] = field(default_factory=list)  # --adopt-root adoptions
     checks: list[str] = field(default_factory=list)   # human-readable pass lines
+    # install-claims (board card ffeabe0d): the applied EXCLUDE
+    # applications ("name @ dir") and the WARN lines (vanished claim,
+    # fingerprint drift). Defaults keep today's shape for every caller
+    # that passes no claims.
+    claims_applied: list[str] = field(default_factory=list)  # "name @ dir"
+    claims_warn: list[str] = field(default_factory=list)     # WARN lines
 
 
 def run_preflight(
@@ -316,12 +329,23 @@ def run_preflight(
     ownership: Ownership,
     finals: dict[str, str],
     adopt_root: bool = False,
+    claims: "ClaimsDocument | None" = None,
 ) -> GateReport:
     """The G1 two-stage preflight. Raises InstallerError (ROOT-COLLISION /
-    UNCLAIMED-ROOT) on any violation, BEFORE any mutation; returns the
-    report (with the adopted entries when ``adopt_root`` blessed an
-    UNCLAIMED root). Read-only on the filesystem — the only writes it can
-    cause are ownership RECORDS from the named adopt pass (I5)."""
+    UNCLAIMED-ROOT / INSTALL-CLAIMS) on any violation, BEFORE any
+    mutation; returns the report (with the adopted entries when
+    ``adopt_root`` blessed an UNCLAIMED root). Read-only on the
+    filesystem — the only writes it can cause are ownership RECORDS from
+    the named adopt pass (I5).
+
+    ``claims`` (board card ffeabe0d) is the engine-loaded install-claims
+    manifest, passed EXPLICITLY — the gate never reads the XDG path
+    itself, so every caller without claims awareness (the direct gate
+    tests) keeps the exact default behavior. The document is consulted
+    ONLY in pass (г) and ONLY for root-role dirs: a claimed name is
+    excluded from the unknown-content refusal with zero operations on its
+    bytes; an expired claim refuses (INSTALL-CLAIMS); a vanished claim or
+    a fingerprint drift warns."""
     report = GateReport()
     observed = _observed_dirs(profile_name, targets)
     markers = _marker_keys(targets)
@@ -336,7 +360,7 @@ def run_preflight(
             profile_name, observed, ownership, markers, adopt_root, report
         )
     )                                                                          # (б')
-    _pass_foreign_content(profile_name, observed, ownership, markers, report)  # (г)
+    _pass_foreign_content(profile_name, observed, ownership, markers, report, claims)  # (г)
     return report
 
 
@@ -545,16 +569,31 @@ def _pass_foreign_content(
     ownership: Ownership,
     markers: set[str],
     report: GateReport,
+    claims: "ClaimsDocument | None" = None,
 ) -> None:
     """(г) non-GCW non-native content in an observed dir of ours. Records
     (ours — foreign ones already refused in (а)), engine-internal entries,
     our marker files and this profile's GCW signatures are exempt; the
     harness-native sets are matrix DATA; anything else refuses (an empty
-    directory is a clean slate)."""
+    directory is a clean slate).
+
+    Install-claims (board card ffeabe0d): a CLAIMED bare name in a
+    ROOT-role dir is excluded from the refusal — EXCLUDE, zero operations
+    on its bytes (contract §3.3). The five existing exemptions keep their
+    order and meaning: native/recorded/signature/marker/engine-internal
+    entries never consume a claim, so a claim whose name is
+    engine-attributed in some dir stays INERT there. With ``claims=None``
+    the new conjunct compiles to ``entry.name not in {}`` — behavior and
+    filesystem reads identical to today. (б) still refuses BEFORE (г):
+    a claimed dir holding a foreign GCW marker block is GCW-writer
+    evidence, never whitelisted by a claim."""
     for d, role in observed:
         dclass = DIR_CLASSES.get((profile_name, role))
         if dclass is None or not d.is_dir():
             continue
+        claimed = (
+            claims.claims if (claims is not None and role in _ROOT_ROLES) else {}
+        )
         prefix = resolve_key(d)
         recorded: set[str] = set()
         for rec in _records_under(ownership, d):
@@ -569,6 +608,7 @@ def _pass_foreign_content(
             and entry.name not in dclass.native
             and entry.name not in recorded
             and not _entry_is_signature(dclass, entry)
+            and entry.name not in claimed  # the ONLY new conjunct (§3.3)
         ]
         if unknown:
             raise InstallerError(
@@ -577,7 +617,109 @@ def _pass_foreign_content(
                 f"non-GCW non-native content ({unknown}) — refusing to "
                 "deploy over unknown territory; " + G1_UNCLAIMED_HINT,
             )
+        # claimed-name sweeps (BEFORE the checks line below): expiry
+        # refuses (fail-closed), inert claims skip silently, vanished /
+        # fingerprint drift warn, valid applications land in
+        # claims_applied (§3.4 + addendum 2026-12-20).
+        if claimed:
+            _verify_claims_for_dir(
+                profile_name, d, dclass, claimed, markers, ownership, report
+            )
     report.checks.append("(г) native/foreign content: clean")
+    if report.claims_applied:
+        report.checks.append(
+            f"claims: excluded {len(report.claims_applied)} claimed dir(s) "
+            "(EXCLUDE, zero ops)"
+        )
+
+
+def _claim_is_inert(
+    d: Path,
+    name: str,
+    dclass: DirClass,
+    markers: set[str],
+    ownership: Ownership,
+) -> bool:
+    """True when the claimed name is engine-attributed in THIS dir
+    (§3.3 ordering property 1): native set, our marker path, this
+    profile's GCW signature, or a registry record at/under the path
+    (e.g. a D-MH1 migration recorded the claimed dir after the claim).
+    A marker file collision is structurally impossible at ADD time, but
+    the gate re-checks at run time — the manifest may predate the
+    attribution. Such a claim is INERT: it never consumes an
+    application slot and never warns (the registry holds the truth about
+    engine-attributed bytes)."""
+    entry = d / name
+    if name in dclass.native:
+        return True
+    if resolve_key(entry) in markers:
+        return True
+    if _entry_is_signature(dclass, entry):
+        return True
+    return next(_records_under(ownership, entry), None) is not None
+
+
+def _verify_claims_for_dir(
+    profile_name: str,
+    d: Path,
+    dclass: DirClass,
+    claimed: "dict[str, Claim]",
+    markers: set[str],
+    ownership: Ownership,
+    report: GateReport,
+) -> None:
+    """Claims sweeps for one observed root-role dir (contract §3.4 +
+    addendum 2026-12-20), deterministic sorted order per claimed name —
+    verdict order PINNED (TL ruling 2026-12-20):
+    1. vanished -> WARN (W1, prune hint) and continue — the install
+       proceeds, the stale claim is the operator's noise to prune;
+    2. TTL expired -> INSTALL_CLAIMS refusal (an expired claim is an
+       invalid document entry at run time, not a narrower default;
+       BEFORE the inert skip — attribution never legitimizes an expired
+       document entry, §3.3.4);
+    3. inert (engine-attributed in this dir) -> SILENT skip: not counted
+       in claims_applied, no W2 even when the listing drifted (the
+       registry holds the truth about engine-attributed bytes);
+    4. fingerprint drift -> WARN (W2, refresh hint); still excluded;
+    5. else -> applied, reported as "name @ dir"."""
+    from installer.claims import claim_expiry_date, listing_fingerprint  # lazy: claims imports this module at add time (import-cycle guard)
+
+    present = {entry.name for entry in d.iterdir()}
+    now = datetime.now(timezone.utc)
+    for name in sorted(claimed):
+        claim = claimed[name]
+        if name not in present:
+            report.claims_warn.append(
+                f"claims: claimed dir '{name}' vanished from {d} - the claim "
+                "is stale; prune it with 'installer claims remove --path "
+                f"{name}' (the manifest is the migration inventory - stale "
+                "claims are noise)"
+            )
+            continue
+        if datetime.fromisoformat(claim.claimed_at) + timedelta(
+            days=claim.ttl_days
+        ) < now:  # expired iff strictly before now (contract §3.3.4)
+            raise InstallerError(
+                INSTALL_CLAIMS,
+                f"[G1-CLAIMS] profile={profile_name} dir={d} claim '{name}' "
+                f"expired (claimed_at={claim.claimed_at}, "
+                f"ttl_days={claim.ttl_days}, expired "
+                f"{claim_expiry_date(claim)}) - refusing to deploy "
+                "(fail-closed); " + INSTALL_CLAIMS_HINT,
+            )
+        if _claim_is_inert(d, name, dclass, markers, ownership):
+            continue  # silent: no applied count, no W2 (addendum 2026-12-20)
+        observed_fp = listing_fingerprint(d / name)
+        if observed_fp != claim.fingerprint:
+            report.claims_warn.append(
+                f"claims: fingerprint drift for '{name}' in {d} "
+                f"(claimed {claim.fingerprint[:12]}..., "
+                f"observed {observed_fp[:12]}...) - excluded anyway; "
+                "refresh with 'installer claims remove --path "
+                f"{name}' + 'claims add'"
+            )
+            continue
+        report.claims_applied.append(f"{name} @ {d}")
 
 
 # ── TOCTOU post-merge assert (commit stage) ───────────────────────────────

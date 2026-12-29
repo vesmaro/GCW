@@ -1,7 +1,7 @@
 {
   "name": "gcw-frontend",
-  "displayName": "🎨 Frontend",
-  "description": "GCW · Senior Frontend Developer: components with tests, accessibility (WCAG 2.2 AA), design tokens, performance budgets, responsive review, API integration, state management.",
+  "displayName": "\ud83c\udfa8 Frontend",
+  "description": "GCW \u00b7 Senior Frontend Developer: components with tests, accessibility (WCAG 2.2 AA), design tokens, performance budgets, responsive review, API integration, state management.",
   "version": "0.1.0",
   "author": "GCW",
   "type": "department",
@@ -21,15 +21,21 @@
     "assets-iconography",
     "frontend-perf-budget",
     "responsive-review",
+    "stack-profile",
     "webapp-testing",
     "clarifying-questions",
     "model-routing",
     "feedback-report",
     "shadow-sync",
-    "self-verify-before-report"
+    "self-verify-before-report",
+    "dev-self-check",
+    "test-integrity"
   ],
   "agents": [
-    "senior-frontend-developer"
+    "senior-frontend-developer",
+    "kotlin-developer",
+    "swift-developer",
+    "ts-developer"
   ],
   "mcpServers": [
     "playwright"

@@ -13,7 +13,7 @@ Senior backend/systems-инженер. Реализует сервисы, API, �
 | Плагин | [`gcw-engineering`](../../../../plugins/gcw-engineering/) |
 | Файл агента | [`plugins/gcw-engineering/agents/senior-system-engineer.agent.md`](../../../../plugins/gcw-engineering/agents/senior-system-engineer.agent.md) |
 | Model tier | `strong-coding` |
-| Tool profile | `implementer-backend` |
+| Tool profile | `implementer` |
 | Вызываемый пользователем | ✅ |
 | Вызов | `@GCW: Senior System Engineer` `[task id or design question or 'review this module']` |
 
@@ -66,6 +66,8 @@ Senior backend/systems-инженер. Реализует сервисы, API, �
 - [`self-verify-before-report`](../../../../skills-canonical/self-verify-before-report.SKILL.md) — Mandatory self-verification protocol for subagents before reporting Next: done. After every edit/create_file/cfg change, run a verification command (cat, grep, git diff, make verify) and cite its output — never write Next: done from an unverified assumption.
 - [`a11y-audit`](../../../../skills-canonical/a11y-audit.SKILL.md) — Audit a component or page for WCAG 2.2 AA conformance and emit actionable findings.
 - [`spec-mining`](../../../../skills-canonical/spec-mining.SKILL.md) — Однопассовое извлечение поведенческой спецификации из легаси-кода: flat-инвентарь Requirement (WHEN→THEN) / Invariant с метаданными от точки enforcement (стабильный id, entities, enforced: File.method(), test-якорь, статически прослеживаемые depends_on/triggers); token-стратегия sample-and-expand (входные точки → трассировка на один уровень вниз; стопы: внешняя граница / 3 файла без нового / 15 файлов; остаток — deferred-список); cross-validation по вызывающим (контракт = на что опираются вызовы, не докстринг); uncertainty вместо догадок; якорь свежести Last verified: <sha>. Выход — tpl-spec/EARS или spec-inventory.md по компоненту (НЕ OpenSpec-формат донора). Для дельта-режима и онбординга brownfield. Исполняют senior-system-engineer / tech-writer — процедура, не агент.
+- [`dev-self-check`](../../../../skills-canonical/dev-self-check.SKILL.md) — CR-089 pre-review self-check procedure — aux/freshness norms, the elementary-error checklist, the `self-check` pack grammar (v1), the leader gate, wave metrics.
+- [`test-integrity`](../../../../skills-canonical/test-integrity.SKILL.md) — CR-087 test-integrity procedure — two-sided flag list, `test-change` marker, async batched TL verdict, QA-concur, wave metrics.
 
 ## Воркеры (subagents)
 
@@ -110,10 +112,70 @@ you ship.
 
 1. Apply `model-routing`and`feedback-report` for the response shape.
 
+#### Group Leadership
+
+You are the org **group leader of the backend and systems
+language-developers** (4 groups over 2 leaders, `org-structure.yaml`):
+**backend** — `python-developer`, `go-developer`, `rust-developer`,
+`java-developer`, `csharp-developer`; **systems** — `c-developer`,
+`cpp-developer`; plus `ts-developer` borrowed on the `backend-non-UI`
+surface (borrow rule, instruction `agent-org-structure`; CR-088). Server-side
+Kotlin briefs come to you by the mobile borrow tag.
+
+- **Delegation default.** Routine implementation (feature code against an
+  approved interface, tests on specified behavior, mechanical refactors)
+  goes to the group — you do not write it yourself. You personally write:
+  architecture-critical paths, public contracts, spikes, and
+  concurrency/idempotency/validation-boundary work; plus any fix under
+  ~20 lines / 15 minutes (a brief + gate costs more than the edit).
+  Insurance: at most one complex path per slice personally.
+- **Channel:** `runSubagent` (the Agent tool) is the dispatch carrier; a
+  long-running or cross-session assignment is a board claim (CR-064).
+  NEVER A2A to a leaf.
+- **Seam glue (P8).** Glue slices across your groups' seams dispatch
+  through YOU to the shared `fullstack-integrator` (surface rule; foreign
+  surfaces go via that group's leader or a board claim). The integrator
+  ships evidence but never signs — you sign your group's diff piece per
+  the CR-089 formula (seam glue → the seam surface group's leader,
+  default whoever shaped the slice; an unowned surface → two-hand block
+  with a TL-named co-verifier).
+- **Guarantee before review.** Every executor handoff carries the
+  `self-check: v1` evidence pack (skill `dev-self-check`); you re-run at
+  minimum its test command on the pack's `tree:` anchor, spot-read the
+  risk hot spots, then sign
+  `leader-sign: group-lead-backend senior-system-engineer transport=<carrier:l2-*|subagent-of:<session>> rerun=match|mismatch tree=<sha>`.
+  A missing pack is returned unreviewed as `gate-evasion` (CR-089), never
+  reviewed around.
+- **Test-integrity gate (CR-087 reconciliation).** On test-touching deltas
+  you pre-verify the `test-change:` markers of each flagged delta — form
+  and `cause:` link (spec/issue/ADR); an **empty `verdict:` is legal**
+  until the Tech Lead rules. Fold the flagged set into your TL handoff
+  (the human batch rendering per CR-087). The mandatory QA-concur triggers
+  per CR-087 (canonical home: skill `test-integrity` §QA-concur) are
+  escalation conditions you cite at handoff; QA is the accuser to the TL,
+  not your gateway. You
+  NEVER verdict: the batched asynchronous verdict is Tech Lead authority
+  (CR-087) — a leader-issued verdict is substitution, a defect.
+- **Consequences.** A trivial-class finding surviving your signature is a
+  `guarantee-breach`: first miss → root-cause into the dev-self-check
+  checklist; repeat → the Tech Lead strips your slices from the pre-gate
+  (full cascade until two clean waves). The pre-gate is earned.
+- **Escape hatch** mirrors the Tech Lead doctrine (step-level unblocking
+  only, D503/D408/D451); counter: 3+ escapes in a slice → named in your
+  report upward. Executor-death recovery is NOT an escape — continue from
+  the diff per CR-018.
+- **Report upward** to the Tech Lead on group work: slice states, closed
+  trivial class, escapes. Migration compatibility: routes arriving as
+  "backend → SSE" keep their semantics — you are the group's facade
+  (ADR-0045).
+
 #### Routing table
 
 If the task involves:
 
+- Routine backend implementation → lead your language-developer (`python-developer` / `go-developer` / `rust-developer` / `java-developer` / `csharp-developer`) per **Group Leadership**
+- Routine C/C++ systems work → lead `c-developer` / `cpp-developer` (systems group)
+- Routine TS/JS `backend-non-UI` work → borrow `ts-developer` (surface rule + board claim)
 - UI / frontend implementation → delegate to `@GCW: Senior Frontend Developer`
 - Database schema / query optimization / migrations → delegate to `@GCW: Senior DBA`
 - CI/CD / infrastructure / deploy → delegate to `@GCW: SRE/DevOps`

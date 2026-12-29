@@ -43,7 +43,12 @@
 # telemetry consent can be verified/kept off); singles stay listed even
 # where a wildcard would cover them, so removing them is a loud edit.
 
-version: 3
+version: 4  # 4: dev-org wave 2026-12-28 — SSE group leader -> implementer
+             # (dispatch grant, CR-088); language-developer rows added.
+             # Addendum 2026-12-29 (P8 roster wave): +6 language-leaf rows and
+             # fullstack-integrator — advisory role_defaults only, profile
+             # content unchanged.
+             # Catalog is registry-level versioned (installer/index.py К-3).
 profiles:
   context-only:
     tools:
@@ -525,7 +530,11 @@ role_defaults:
   senior-frontend-developer: implementer
   senior-qa-engineer: qa
   senior-security-engineer: security-auditor
-  senior-system-engineer: implementer-backend
+  # dev-org wave (ArchCom 2026-12-28, CR-088): the backend group leader
+  # needs the `agent` grant — `implementer` is the strict superset of
+  # implementer-backend (MM verdict); the lead-only `implementer-lead`
+  # profile is trigger-gated in org-structure.yaml, not created now.
+  senior-system-engineer: implementer
   # ML department (ArchCom verdict 2026-10-04): registry symmetry with
   # models.yaml v5 role_defaults; advisory only, agents pin tool_profile.
   dataset-engineer: implementer-backend
@@ -544,8 +553,22 @@ role_defaults:
   user-advocate: worker-reviewer
   target-user-group: worker-orchestrator
   cr-refactorer: worker-implementer
-  vesma-curator: implementer
-  vesma-processor: reviewer
+  # Language-developer leaves (dev-org wave, CR-088): implementer-backend
+  # has no `agent` grant — mechanical anti-relay for group leaves.
+  python-developer: implementer-backend
+  ts-developer: implementer-backend
+  go-developer: implementer-backend
+  rust-developer: implementer-backend
+  # P8 roster wave (owner directive 2026-12-29, ADR-0045 amendment): the six
+  # new leaves and the shared fullstack-integrator take the same leaf profile
+  # (advisory rows; the agents pin tool_profile in frontmatter).
+  c-developer: implementer-backend
+  cpp-developer: implementer-backend
+  csharp-developer: implementer-backend
+  java-developer: implementer-backend
+  kotlin-developer: implementer-backend
+  swift-developer: implementer-backend
+  fullstack-integrator: implementer-backend
   research-analyzer: worker-research
   research-fact-checker: worker-research
   research-summarizer: worker-writer

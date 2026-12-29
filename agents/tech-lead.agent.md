@@ -10,8 +10,6 @@ agents:
   - "GCW: Task Manager"
   - "GCW: Task Executor"
   - session-operator
-  - vesma-curator
-  - vesma-processor
   - "GCW: Senior System Engineer"
   - "GCW: Senior DBA"
   - "GCW: Senior Frontend Developer"
@@ -288,6 +286,7 @@ As orchestrator, you do NOT blindly trust a subagent's `done`. §11 Honest repor
 - **One re-verification is cheap; a false relayed `done` costs the owner's trust.** Re-running `make verify` costs ~2s; relaying a lie costs a broken release.
 - **Apply this ESPECIALLY when a subagent reports success on a task that a previous subagent failed on.** A sudden success without a verifiable artefact is suspect.
 - **Cross-check the subagent's `Trace:` against the goal.** If the trace shows a step "assumed" rather than executed, the `done` is suspect.
+- **Do not accept a slice with an unjustified test/src delta (CR-087):** a power-reducing test-delta or src verification-logic neutralisation needs a flagged `test-change` marker with a non-empty TL verdict (you verdict async, batched at handoff); request QA-concur on its three triggers — procedure: skill `test-integrity`.
 
 ### Anti-pattern
 
@@ -408,8 +407,7 @@ Procedure:
 ### Worker delegation hints
 
 - **Session closure / checkpoint** → delegate to `session-operator` (worker) — runs the G3 closure protocol (memory canon: the Vesma pack, `vesma integration setup`).
-- **Memory hygiene / rollup / audit** → delegate to `vesma-curator` (worker) — curates, rolls up, or audits memory entries. Call when `vesma_stats` shows stale entries.
-- **Memory queue / backlog health** → delegate to `vesma-processor` (worker) — processes the raw/processing queue. Call when `vesma_stats` shows `queue_depth > 0`.
+- **Memory hygiene / rollup / audit and memory queue / backlog health** → vesma integration pack: the `vesma-curator` / `vesma-processor` agents (repo vesmaro/vesma, `integrations/agents/`; installed by `vesma integration setup` — GCW no longer ships its own copies). Invoke them directly when `vesma_stats` shows stale entries or `queue_depth > 0`.
 
 ## Hard rules
 
