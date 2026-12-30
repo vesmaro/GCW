@@ -1,4 +1,4 @@
-.PHONY: help list list-installed install-all uninstall-all install-skills install-agents install-instructions install-skill uninstall-skill install-agent uninstall-agent install-plugin uninstall-plugin interactive lint lint-docs audit-markdown health-check agent-test update test install-deps artifacts-dir verify-log test-log sync-check cleanup-extensions release-preflight model-manager sync-shared-skills registry docs-regen docs-check install-zcode uninstall-zcode list-zcode verify-zcode pi-build pi-install pi-link pi-uninstall pi-list pi-verify pi-clean pi-render-check hermes-status build-vscode-plugin verify-vscode-plugin vscode-plugin-rules-probe pi-connect-project verify-gates lock-fresh diff-gate public-plan public-sync public-publish public-disable public-check cascade-gate roadmap-freshness catalog-gate mirror-release
+.PHONY: help list list-installed install-all uninstall-all install-skills install-agents install-instructions install-skill uninstall-skill install-agent uninstall-agent install-plugin uninstall-plugin interactive lint lint-docs audit-markdown health-check agent-test update test install-deps artifacts-dir verify-log test-log sync-check cleanup-extensions release-preflight model-manager sync-shared-skills registry docs-regen docs-check probe-grants install-zcode uninstall-zcode list-zcode verify-zcode pi-build pi-install pi-link pi-uninstall pi-list pi-verify pi-clean pi-render-check hermes-status build-vscode-plugin verify-vscode-plugin vscode-plugin-rules-probe pi-connect-project verify-gates lock-fresh diff-gate public-plan public-sync public-publish public-disable public-check cascade-gate roadmap-freshness catalog-gate mirror-release
 
 PY  := python3
 PIP := $(PY) -m pip
@@ -81,13 +81,14 @@ help:
 	@echo "  make agent-test         - full mechanical test: instructions + agents + skills + verify"
 	@echo "  make test               - run pytest test suite (auto-installs deps if missing)"
 	@echo "  make cascade-gate       - run the four cascade test modules sequentially (CR-054/CR-056-era cascade-modules runner; not a VG gate, not wired into verify/test)"
+	@echo "  make probe-grants [OBSERVED=file] [PROFILE=|ROLE=] [HARNESS=stamp] [OUT=card.md] - CR-092 runtime grants probe: without OBSERVED prints the live L3 enumeration sonde; with it compares declared⊆realized and renders the probe card (once per wave start and per harness bump)"
 	@echo "  make verify-log         - run verify and save log to artifacts/verify.txt"
 	@echo "  make test-log           - run tests and save log to artifacts/test.txt"
 	@echo "  make install-deps       - install dev dependencies (pytest, jsonschema)"
 	@echo "  make sync-check         - check if installed customizations match repo"
 	@echo "  make compliance-ring [PROBES=R-02,R-03] - run the canon compliance probe ring (live agents; diagnostics per ADR-0030; sandbox/transcripts under $(RING_BASE))"
 	@echo "  make cleanup-extensions - remove duplicate VS Code extensions"
-	@echo "  make release-preflight [VERSION=vX.Y.Z] - release-train pre-flight gate (ADR 0026): exit 0 free / 2 open train / 3 version taken / 4 freshness gate red (lint-docs or pi-mirror)"
+	@echo "  make release-preflight [VERSION=vX.Y.Z] [TESTS_TIMEOUT=SECONDS] - release-train pre-flight gate (ADR 0026): exit 0 free / 2 open train / 3 version taken / 4 freshness gate red (lint-docs or pi-mirror) / 5 full test suite red (CR-016 battery, single home: preflight)"
 	@echo "  make model-manager      - launch interactive GCW model catalog manager"
 	@echo "  make registry           - generate docs/en/registry/{agents,skills,instructions}.md"
 	@echo "Integrations (each lives under integrations/<name>/):"
@@ -454,6 +455,21 @@ test:
 cascade-gate:
 	$(PY) -m pytest tests/test_cascade_ledger.py tests/test_cascade_runs.py tests/test_cascade_contracts.py tests/test_cascade_roles.py
 
+# CR-092 runtime grants probe (ArchCom 2026-12-30, canon clause 5): compare
+# the declared tool_profile grants against the REALIZED tool set of a live
+# in-process L3 instantiation. Without OBSERVED the target prints the sonde
+# brief to run in a live subagent session; with OBSERVED=<file> it compares
+# and renders the probe card. Deviation beyond the CR-092 strip set exits 1.
+# Once per wave start and per harness bump; the card posts to vesma (tag
+# probe) and the wave gate reads its stamp. Standalone — a closed vendor
+# harness cannot be CI-pinned (CR-033), this is the CR-046 cause-4 closure.
+probe-grants:
+	@if [ -z "$(OBSERVED)" ]; then \
+		$(PY) scripts/probe_runtime_grants.py sonde; \
+	else \
+		$(PY) scripts/probe_runtime_grants.py check $(if $(ROLE),--role "$(ROLE)",--profile $(or $(PROFILE),orchestrator)) --observed "$(OBSERVED)" $(if $(HARNESS),--harness "$(HARNESS)",) $(if $(OUT),--out "$(OUT)",); \
+	fi
+
 verify-log: artifacts-dir
 	@$(MAKE) verify 2>&1 | tee $(ARTIFACTS_DIR)/verify.txt
 
@@ -488,10 +504,16 @@ compliance-ring:
 	/usr/bin/python3 scripts/compliance_ring/run.py --base "$(RING_BASE)" $(if $(PROBES),--probes $(PROBES),)
 
 # Release-train pre-flight gate (ADR 0026): run BEFORE any release cut.
-# Exit codes: 0 train free (prints proposed version) / 2 open train / 3 version taken.
+# Exit codes: 0 train free (prints proposed version) / 2 open train / 3 version
+# taken / 4 freshness gate red / 5 full test suite red.
 # VERSION=vX.Y.Z gates a specific version; without it the target prints status only.
+# The full pytest battery runs INSIDE the script as the pre-cut gate (single
+# home; owner directive 2026-12-30): sequential per CR-016, capped by
+# TESTS_TIMEOUT seconds (default 1800 in the script). Exploratory/status runs
+# may pass SKIP=1 (documented escape — a cut never does); the gate mechanics
+# and flags live in scripts/release_preflight.py.
 release-preflight:
-	python3 scripts/release_preflight.py $(if $(VERSION),--version $(VERSION),)
+	python3 scripts/release_preflight.py $(if $(VERSION),--version $(VERSION),)$(if $(TESTS_TIMEOUT),--tests-timeout $(TESTS_TIMEOUT),)$(if $(SKIP),--skip-tests,)
 
 model-manager:
 	python3 scripts/model_manager.py

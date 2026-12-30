@@ -13,7 +13,7 @@ Multi-aspect code review. The orchestrator (`code-reviewer`) passes an
 `aspect` parameter indicating which review lens to apply. Outputs findings
 only, no fixes.
 
-**Project graph grounding:** the vesma project graph is reachable via the vesma graph tools — when the target repo is registered (`vesma_list_graph_projects`), prefer `vesma_search_graph` for symbol discovery and `vesma_trace_path` for callers/neighbors; fall back to Grep for string literals (tool names, routes, env vars) and unregistered repos. Graph calls take an `agent` attribution param — pass your own slug (`cr-specialist-reviewer`).
+**Project graph grounding:** the vesma project graph is reachable via the vesma graph tools — when the target repo is registered (`vesma_list_graph_projects`), prefer `vesma_search_graph` for symbol discovery and `vesma_trace_path` for callers/neighbors; fall back to text search (`Grep` where the harness grants it, `rg` via the shell) for string literals (tool names, routes, env vars) and unregistered repos. Graph calls take an `agent` attribution param — pass your own slug (`cr-specialist-reviewer`).
 
 ## Aspect routing
 
@@ -91,7 +91,7 @@ escalate to `high` when readability blocks a critical fix.
   summary finding with a list.
 
 **Pass — silent-failure-hunt:** apply skill `silent-failure-hunt` over the scope
-above (verbal Grep-tool mode; findings per `findings-schema`). Gate: classes 1/3/5
+above (verbal text-search mode (`Grep` or `rg` via the shell); findings per `findings-schema`). Gate: classes 1/3/5
 on a critical node = merge block until fixed or issue (CR-019).
 
 ### aspect: performance

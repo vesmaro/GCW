@@ -10,7 +10,7 @@
 
 **English** | [Русский](README.ru.md)
 
-**Version:** `v0.59.1` (2026-12-29) — carrier patch for the v0.59.0 delivery chain: the mirror pods now carry an explicit git identity, so the snapshot leg runs in clean cluster pods (the defect that refused the first live plan); the reconcile CronJob manifest decodes under the strict API decoder and the poller's retro-scan reaches the real lag instead of stopping at the first historical artifact; argv shield v3 closes the distrobox/podman cmdline credential class via a private env-file, and `secrets_boundary` harvests per-file credential sources (CR-090, ADR-0046).
+**Version:** `v0.60.0` (2026-12-30) — the consolidated train release: group delegation gains an executable runtime shape — CR-092 gives leaders a legal carrier-session dispatch (the `carrier:l2-*`/`subagent-of:*`/`relay:tl` transport dictionary) and a live `make probe-grants` probe, so "tools declared" now matches "tools realized"; the release preflight runs the FULL pytest battery before the cut (ADR-0026 amendment, exit 5), so a red tree can no longer reach even a draft tag; and the mirror-delivery chain converged in battle — one release object per tag (draft-visible resolver with the id threaded through write/check/flip), epoch-pinned digest manifests for reproducible builds, job-condition runner waits, reruns converging over already-written refs, and delivery tools pinned to the carrier ref — the shape with which v0.59.0 and v0.59.1 first shipped fully automatically end to end (CR-090, ADR-0046/0048).
 
 > **🎯 Reference baseline:** `v0.19.0` (2026-08-12) is the project's designated
 > **reference / rollback baseline**. If a future release breaks, roll back to

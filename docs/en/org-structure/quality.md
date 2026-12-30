@@ -73,8 +73,12 @@ leader-sign: group-lead-backend senior-system-engineer transport=carrier:l2-4f2a
 The default instantiation is the carrier leader (`transport=carrier:l2-*`).
 A subagent instantiation is verification-only and must say so
 (`transport=subagent-of:<session>`) — otherwise "the leader delegated" is
-indistinguishable from "the leader was handed a stamp". `rerun=mismatch` is
-honest grammar but blocks acceptance: fix and re-pack first.
+indistinguishable from "the leader was handed a stamp". Below the CR-092
+threshold a single non-iterative slice may ride the TL carrier verbatim as
+a labeled relay (`transport=relay:tl rel=<link>`); a fan-out of ≥2 leaves
+or an iteratively refined brief mandates the leader's carrier session.
+`rerun=mismatch` is honest grammar but blocks acceptance: fix and re-pack
+first.
 
 ## Test integrity inside the group (CR-087)
 

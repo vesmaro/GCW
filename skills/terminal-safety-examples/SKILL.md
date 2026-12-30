@@ -133,6 +133,38 @@ gh auth status >/dev/null 2>&1 && echo "authenticated" || echo "not authenticate
 
 ```
 
+### Kubernetes secret enumeration
+
+**❌ Wrong (2026-12-29 incidents `406c4cfe` / `047d2d6a` — any `.data` printer bypasses masks):**
+
+```bash
+kubectl get secret gh-token -n ci-test -o jsonpath='{.data}'
+
+# Output: {"token":"<base64-encoded PAT>"}
+#   → the sed mask waiting for `token:` never matches the quoted jsonpath shape
+
+kubectl get secrets -n ci-test -o custom-columns=NAME:.metadata.name,TOKEN:.data.token --no-headers
+
+# Output: gh-token   <base64-encoded PAT>
+#   → custom-columns prints the .data value verbatim too
+```
+
+**✅ Right (fingerprint + length only, one-way pipe; keys by name):**
+
+```bash
+kubectl get secret gh-token -n ci-test -o jsonpath='{.data.token}' | base64 -d | sha256sum | cut -c1-16
+
+# Output: 0a1b2c3d4e5f6a7b   (≤16 hex chars of the sha256 — never the value)
+
+# Key names without values:
+
+kubectl get secrets -n ci-test -o custom-columns=NAME:.metadata.name --no-headers
+```
+
+All token-shaped strings above are documented dummies; comparing two secrets
+means comparing sha256 fingerprint prefixes from the one-way pipeline — never
+the values (CR-055).
+
 ### Distrobox cmdline
 
 **❌ Wrong (inside distrobox, targeting a distrobox-spawned browser):**
@@ -215,6 +247,8 @@ sops -d secrets.yaml | grep -E '^(vault_awg_private_key_de|vault_awg_psk_nl|vaul
 | 2026-07-21 | `cat ~/.bashrc \| grep GITHUB` (grep does not redact) | `cat ~/.bashrc \| grep GITHUB` | GitHub PAT | `f2fbb550` |
 | 2026-07-30 | `pgrep -af "yandex-browser"` (distrobox `--env` injection) | `pgrep -af` | 15 tokens (GITLAB_ACCESS_TOKEN, GH_TOKEN, GH_CLASSIC_TOKEN, VAULT_TOKEN, TELEGRAM_BOT_TOKEN, TAVILY_API_KEY, HF_TOKEN, OLLAMA_API_KEY, GROQ_API_KEY, BB_TOKEN, CONSUL_HTTP_TOKEN, JIRA_PAT, TESTRAIL_API_KEY, NEXUS_CRED, GPG_PASSPHRASE) | `a38ce252` |
 | 2026-08-03 | `pgrep -af "yandex-browser"` **REPEAT** — rule existed in vesma 3 days, agent skipped G4 | `pgrep -af` | ~20 tokens (same set + more) | `2badd0b4` |
+| 2026-12-29 | `kubectl get secret -o jsonpath='{.data}'` — sed mask waited for `token:`, jsonpath prints `"token":"<base64>"` | `kubectl ... -o jsonpath='{.data}'` | 3 PAT (fp `754baf…` read, `784bab…` write/hub); closed by owner rotation `00f2a457` | `406c4cfe` |
+| 2026-12-29 | `kubectl get secrets -o custom-columns=...:.data` **REPEAT same root** — 6 h later, different printer; this hardening PR is the fix (printer-class ban, not a mask) | `kubectl ... -o custom-columns` | 2 post-rotation PAT (fp `f200f598…`, `7f558ca4…`) | `047d2d6a` / `5d803b72` |
 
 The 2026-08-03 repeat is the immediate trigger for the instruction file.
 A rule that lives only in vesma (deliberate recall) does not fire when

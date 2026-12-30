@@ -97,7 +97,7 @@ them (§5 unpack guards).
 |---|---|---|
 | `format` | `"gcw.digest-manifest/1"` | format tag; the installer parses the MAJOR (`1`) and refuses an unknown major (fail-closed), never best-effort parses. |
 | `tag` | string | the release tag; exact-match against the requested tag. |
-| `created_at` | ISO-8601 UTC | creation stamp (informational). |
+| `created_at` | ISO-8601 UTC | release epoch (commit date), pinned for reproducibility — same doctrine as the zip epoch (§2/§5 VG-13 line); informational for the installer, load-bearing for the frozen-manifest gate. Field format is unchanged, so contract v1 stays MAJOR-compatible. |
 | `repo_commit` | 40-hex | the source commit the zip was cut from; the release-channel lock records it as `repo_sha`. |
 | `digest_algorithm` | `"sha256-tree-v1"` | names the §2 formula. |
 | `generator` | `{name, version}` | the producing tool. |

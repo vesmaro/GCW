@@ -106,12 +106,16 @@ python3 -I "${LIB_DIR}/build_release_zip.py" \
   --commit "$COMMIT" \
   "${EPOCH_ARGS[@]}"
 
+# the epoch override rides to the manifest too (defect #8): created_at is
+# pinned to the SAME epoch as the zip's fixed mtime — one payload+commit
+# rebuilds both artifacts byte-identically, retry attaches read SKIP.
 python3 -I "${LIB_DIR}/generate_digest_manifest.py" \
   --payload "$PAYLOAD" \
   --zip "${OUT}/${TAG}.zip" \
   --out-dir "$OUT" \
   --tag "$TAG" \
   --commit "$COMMIT" \
+  "${EPOCH_ARGS[@]}" \
   "${CHAIN_ARGS[@]}"
 
 for f in "${OUT}/${TAG}.zip" "${OUT}/${TAG}.zip.sha256" "${OUT}/${TAG}.digest-manifest.json"; do

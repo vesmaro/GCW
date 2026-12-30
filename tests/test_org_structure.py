@@ -105,6 +105,41 @@ def test_leader_bodies_carry_agent_grant():
         assert "agent" in PROFILES[fm["tool_profile"]], role["id"]
 
 
+def _carrier_errors(org: dict) -> list[str]:
+    """CR-092 executability half: a role carrying the `dispatch` duty must
+    declare the transport on which that duty is legal — the leader's L2
+    carrier instantiation. While a harness withholds `agent` from in-process
+    L3 runs (observed: zcode-adapter), dispatch on a subagent-only role is
+    a duty without a legal runtime instantiation (CR-046 cause 3)."""
+    errs: list[str] = []
+    for role in org.get("roles") or []:
+        if "dispatch" not in (role.get("duties") or []):
+            continue
+        rid = role["id"]
+        if "carrier-session" not in (role.get("runtime_kind") or []):
+            errs.append(f"{rid}: dispatch duty without carrier-session runtime_kind")
+        if "L2" not in (role.get("session_levels") or []):
+            errs.append(f"{rid}: dispatch duty without L2 session level")
+    return errs
+
+
+def test_dispatch_roles_declare_carrier():
+    # CR-092 (ArchCom 2026-12-30): group-as-carrier — dispatch roles declare
+    # their carrier transport in the CR-084 columns of the machine source.
+    assert _carrier_errors(ORG) == []
+
+
+def test_carrier_pin_fails_on_mutation():
+    # CR-087 discipline: the pin must go red when the carrier declaration
+    # disappears (mutation evidence for the wave, never a vacuous green).
+    bad = deepcopy(ORG)
+    for r in bad["roles"]:
+        if r["id"] == "group-lead-backend":
+            r["runtime_kind"] = ["in-process-subagent"]
+    errs = _carrier_errors(bad)
+    assert any("group-lead-backend" in e for e in errs), errs
+
+
 def test_managed_block_fresh_in_instruction_and_mirror():
     block = render_block(ORG)
     assert len(INSTRUCTION_TARGETS) == 2, "generator must cover source + hub mirror"

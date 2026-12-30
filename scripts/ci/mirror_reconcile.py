@@ -186,7 +186,11 @@ def job_manifest(tag: str, chain_prev: str) -> dict:
     chain_args = " --no-chain" if not chain_prev else f" --chain-previous-tag {_q(chain_prev)}"
     build_script = (
         "set -e; apt-get update -qq >/dev/null 2>&1; "
-        "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git make >/dev/null; "
+        # curl is not optional: do_build runs gate 4 (secret_scan.sh →
+        # bootstrap_gitleaks, lib_release.sh) which fetches the pinned gitleaks
+        # binary — the slim pod image ships without curl (wave-4 defect:
+        # "curl: command not found" → scan rc≠0 → correct ABORT).
+        "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git make curl >/dev/null; "
         "ln -sf /usr/local/bin/python3 /usr/bin/python3 || true; "
         "export GCW_RELEASE_TOKEN=$(cat /run/secrets/read/token); "
         "printf '#!/bin/sh\\ncase \"$1\" in\\n *[Uu]sername*) printf Korrnals\\\\n;;\\n"
@@ -208,16 +212,28 @@ def job_manifest(tag: str, chain_prev: str) -> dict:
     )
     publish_script = (
         "set -e; apt-get update -qq >/dev/null 2>&1; "
-        "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git >/dev/null; "
+        # curl: do_publish runs the notes half of gate 4 (scan_notes →
+        # secret_scan.sh → bootstrap_gitleaks) before any push/POST — same
+        # bootstrap dependency as the build container (wave-4 defect).
+        "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl >/dev/null; "
         "ln -sf /usr/local/bin/python3 /usr/bin/python3 || true; "
         "export GCW_RELEASE_TOKEN=$(cat /run/secrets/write/token); "
         "export GCW_PUBLIC_PUSH_TOKEN_FILE=/run/secrets/write/token; "
         "export GCW_HUB_TOKEN_FILE=/run/secrets/hub/token; "
         "export LC_ALL=C LANG=C; "
         "mkdir -p /publish; cd /publish; git init -q .; "
+        # Carrier-tools contract (defect #11, L1 2026-12-30): the delivery
+        # scripts run from refs/heads/tools/main — the private carrier ref
+        # do_build pinned into the bundle and state.json (same oid as the
+        # build container's clone) — NEVER from the snapshot branch: a tag cut
+        # before a fix wave would execute pre-fix tools and the object legs
+        # could never go green (the v0.59.0 genesis deadlock). The snapshot
+        # refs below are push SUBJECTS, not the tools checkout; the published
+        # content remains the snapshot tree.
         f"git fetch -q --no-tags /work/pub-refs.bundle +refs/heads/public/main:refs/heads/public/main "
+        f"+refs/heads/tools/main:refs/heads/tools/main "
         f"+refs/public-tags/{_q(tag)}:refs/public-tags/{_q(tag)}; "
-        "git checkout -q refs/heads/public/main; "
+        "git checkout -q refs/heads/tools/main; "
         f"git remote add public https://github.com/{REPO_PUBLIC}.git; "
         f"python3 scripts/release/mirror_release.py --tag {_q(tag)} --mode publish "
         f"--repo-private {REPO_PRIVATE} --repo-public {REPO_PUBLIC} "

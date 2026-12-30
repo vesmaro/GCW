@@ -104,7 +104,7 @@ Both `plan` and `sync` run all four. `plan --fast` skips only (c).
 | --- | --- | --- |
 | (a) strict blocklist scan | `scripts/public_readiness_gate.py --root <export> --strict`: identity- and machine-revealing patterns — paths, internal names, addresses, credential shapes, record ids. Only the reviewed allowlist of the gate's own (private) repository applies — never one carried by the scanned tree. Because the allowlist file itself is on the public surface, the copy inside the export is additionally scanned for class-(a) machine paths with no exemptions: an entry that quotes an identity needle publishes that needle (CR-090 wave). | A hit in a published file that no reviewed allowlist entry covers. Fix the content in the private repository, keep it under an excluded path, or (deliberate mention only) add an exact reviewed entry to `.ci/public-readiness-allowlist.txt`. |
 | (b) structure | No symlink leaving the published tree, no gitlink/submodule, no empty directory, no file over 5 MiB, executable bits exactly as in the source. | A file the public tree cannot carry as is. |
-| (c) self-sufficiency | A clone of the snapshot commit, taken the way a public user takes it: `make verify` and the full pytest suite both green there. The clone runs **sandboxed**: its own `HOME` — the XDG paths and `TMPDIR` point into the gate's sandbox directory, so nothing the clone runs can write into the operator's real home — and its own test virtualenv, installed from the snapshot's `requirements-dev.txt` (older snapshots without the file get the pinned dev triple: pytest, jsonschema, pyyaml). | The public tree depends on something that is not published — or the box cannot provision the sandbox virtualenv (no pip network, no venv/ensurepip): an honest refusal, the gate never falls back to whatever the host happens to have installed. |
+| (c) self-sufficiency | A clone of the snapshot commit, taken the way a public user takes it: `make verify` and the full pytest suite both green there. The clone runs **sandboxed**: its own `HOME` — the XDG paths and `TMPDIR` point into the gate's sandbox directory, so nothing the clone runs can write into the operator's real home — and its own test virtualenv, installed from the snapshot's `requirements-dev.txt` (older snapshots without the file get the pinned dev triple: pytest, jsonschema, pyyaml). Both steps run **unprivileged**: under uid 0 the gate drops to the first available unprivileged account (uid 1000, `tester`, `nobody`) and hands the sandbox tree over to it — the suite simulates failures through chmod-denials, which root silently bypasses (`eb1f20ae`). | The public tree depends on something that is not published — or the box cannot provision the sandbox virtualenv (no pip network, no venv/ensurepip): an honest refusal, the gate never falls back to whatever the host happens to have installed; a root run with no unprivileged account to drop to is likewise a named refusal, never a false red on the tree. |
 | (d) link integrity | Every mention of an excluded path in published text. A *link* to an unpublished path blocks; a prose mention is listed for review. | A link that would be broken in the public repository. |
 
 The list of prose mentions under (d) is a review list, not a verdict: a
@@ -205,6 +205,78 @@ Facts that matter to operators:
   gate refuses every write act — push, attach, flip, dispatch. Until the plan
   entry rides the pipeline's own flip, its place in the cut sequence is the
   GWS procedure (declared precondition), not an automatic machine gate.
+- **The secret scan runs inside the leg too (card 66e46208, CR-035).** The
+  private contour's step 4 applies to the bytes the mirror publishes: the
+  build phase scans the payload with the shared pinned-gitleaks scanner
+  (`scripts/release/secret_scan.sh`, gate `mirror/assets`) BEFORE the zip and
+  leaves the `.release-scan-done` marker the builder demands and strips
+  before zipping; the publish phase first scans the release notes (gate
+  `mirror/notes` — the CHANGELOG section is not part of the payload) and does
+  it BEFORE any write act — no push on a red note. A leak or a scanner error
+  is the named `VERDICT[secret-scan:…]: ABORT`, rc≠0: the job goes red and
+  the status ConfigMap records it. Skipping the call delivers nothing either —
+  the marker guard in the builder stays the second belt.
+- **One release object per tag (v0.59.0 fix wave).** Every actor of the
+  publish leg — draft creation, asset attach, the pre-flip and close-proof
+  verdicts, the flip — converges on ONE release object. Resolution runs
+  through a single draft-visible resolver
+  (`scripts/release/release_assets.py::resolve_release_by_tag`): GitHub's
+  `/releases/tags/{tag}` endpoint never serves a draft (404 even to the
+  owner), which made the old direct read (a) unpassable for `--pre-flip` on
+  the live mirror and (b) blind in `ensure_release_draft`, which POSTed a
+  fresh draft on every retry — the v0.59.0 mirror carried three orphan
+  drafts while attach wrote one object, its post-upload check read another
+  and the flip targeted a third. Now: an existing draft is REUSED, a
+  published-only object is the resume signal, more than one object for the
+  tag is a named refusal listing the ids — *sanitize before rerun*, never
+  list order. The id `ensure` resolved is threaded as `--release-id` into
+  `attach_release_assets.py` and `post_tag_verdicts.py`. The manifest's
+  `created_at` pins the release epoch (the commit date, the same fixed time
+  the zip is built with), so a retry of one payload+commit rebuilds a
+  byte-identical digest manifest — SKIP, not "digest differs" — and the
+  frozen-manifest gate becomes reproducible.
+- **Convergence over already-written refs (v0.59.0, L1 amendment
+  2026-12-30).** The genesis run wrote the mirror's git side — the snapshot
+  commit and its annotated tag — before the release-object leg died, so a
+  re-run from an empty state would render a second snapshot no push can
+  deliver (tags are never moved, CR-078). The build leg now probes
+  `refs/tags/{tag}` on the mirror first: when it exists, the tag is fetched
+  by an explicit refspec into a scratch ref (the `--no-tags` doctrine — no
+  auto-following writes), and validated: annotated type, its source-commit
+  trailer naming this release commit, and the labeled commit's tree
+  byte-equal to the freshly gated snapshot tree — a green past build is not
+  transitive, so gates (a)–(d) and both secret scans are re-paid locally on
+  every rerun. A valid tag is ADOPTED: the publish leg then writes no git
+  refs at all (equal oids skip) and runs only the object legs. A tag over
+  foreign content is the named `REFUSED: mirror tag … labels foreign
+  content` — sanitize or re-cut under a new version, never force.
+- **Delivery tooling runs from the carrier ref pinned in the bundle (defect
+  #11, L1 2026-12-30).** Both containers of the delivery job run the delivery
+  scripts (`mirror_release.py`, `public_mirror.py`, `post_tag_verdicts.py`,
+  the attach tool) from ONE pinned private carrier ref — never from the
+  snapshot tree. `do_build` aliases the build clone's HEAD as
+  `refs/heads/tools/main`, ships it inside `pub-refs.bundle` and pins its oid
+  into `state.json`; the publish container checks that ref out and runs from
+  it, and `--mode publish` refuses (`carrier tools … pinned`, exit 2) if the
+  working tree is not that oid — before any write. The genesis rerun of
+  v0.59.0 died precisely on the missing half of this contract: its publish
+  leg checked out the snapshot branch and executed pre-fix scripts from the
+  tag's own tree, so a green object leg was unreachable no matter how many
+  times main was fixed — a contour deadlock. The published content remains
+  the snapshot tree: the carrier ref moves the TOOLS only, the bundle carries
+  private history into the publish container as inert git objects while the
+  read secret still never enters it (K5 unchanged). The pre-cut plan pod runs
+  its tools from the same clone (the carrier), so all three entrances share
+  one tools source.
+- **The runner waits on job conditions, not on one captured pod (v0.59.0).**
+  `scripts/ci/run_mirror_cluster.sh` polls the batch Job's conditions
+  (`.status.conditions` Complete/Failed) and re-resolves the pod by label
+  whenever it reads logs: the v0.59.0 runner bound its wait to one pod
+  captured at apply time — a Terminating pod of the deleted same-name job —
+  and the error-swallowing poll reported Pending for >50 minutes after the
+  real pods had Failed. Five consecutive kubectl errors now abort by name
+  (`cluster unreachable`), and a same-name job still being deleted is
+  waited for before apply — or REFUSED with the explicit delete word.
 - **The hub is the last mile (owner scope 2026-12-29).** «The release reached
   the user» means mirror synced+verified AND the hub shows the version: after
   the flip the leg dispatches the hub repository to re-resolve

@@ -143,8 +143,16 @@ Rules:
   required on leader → TL submissions, at most one line, absent on
   executor → leader packs. When present, all five subfields (role, slug,
   transport, rerun, tree) are non-empty; `transport` is a closed domain
-  (`carrier:l2-…` or `subagent-of:…`); role ids and agent slugs join
-  against `org-structure.yaml` (the slug must be the agent of that role).
+  (`carrier:l2-…`, `subagent-of:…` or `relay:tl`, CR-092). A `relay:tl`
+  line additionally carries `rel=<link>` between `transport=` and
+  `rerun=` — the carrier session, board claim or artifact that moved the
+  brief; a missing link is FAIL, and `rel=` on any other transport is
+  FAIL (one measurable leg carries one channel value). A `subagent-of:`
+  line cannot attach dispatch evidence: no extra subfield is legal on
+  `leader-sign:` beyond the listed five plus the conditional `rel=`,
+  because an L3 instantiation never dispatches (structural, CR-092);
+  role ids and agent slugs join against `org-structure.yaml` (the slug
+  must be the agent of that role).
   `tree:`/`tree=` carry the short-sha form `[0-9a-f]{7,40}`. Grammar
   checks form and join only: the author↔signer binding is NOT
   machine-verified at grammar level — documented residual, the same
@@ -173,11 +181,21 @@ Rules:
   session carrier) dispatches the group, reads the pack whole, **re-runs at
   minimum the test command** on the pack's `tree:` anchor, spot-reads the
   risk hot spots (its own Default standards + the `stack-profile` cards),
-  then appends `leader-sign:` with `transport=carrier:l2-*`.
+  then appends `leader-sign:` with `transport=carrier:l2-*`. Carrier is
+  MANDATORY when the leg fans out to ≥2 leaves or the brief is expected to
+  be refined while the leg runs (CR-092 threshold).
 - **A subagent instantiation is verification-only**: legal to sign with
   `transport=subagent-of:<session>`, and that string must say so —
   otherwise "the leader delegated" is indistinguishable from "the leader
-  was handed a stamp" (CR-088 executability).
+  was handed a stamp" (CR-088 executability). While the harness withholds
+  the dispatch grant from L3 (CR-092 clause 1), a subagent leader NEVER
+  dispatches: it stops per CR-001 or signs below through a labeled relay.
+- **Labeled relay (`transport=relay:tl rel=<link>`)** — the below-threshold
+  fallback: a single NON-ITERATIVE slice whose brief rode the TL carrier
+  verbatim. The `rel=` link names the carrier session, board claim or
+  artifact; the leg is marked in pack coverage and the wave metrics so the
+  chain stays comparable. Iterative clarification on a relay is a defect —
+  switch the leg to a carrier (CR-092).
 - Missing, unparseable or count-inconsistent pack → **return unreviewed**,
   class `gate-evasion` (CR-089); never review around a pack.
 - **Test-delta pass** (packs with `tests-touched: flagged(N>0)` or
@@ -221,7 +239,9 @@ Rules:
 - Test-delta procedure and the marker vocabulary: skill `test-integrity`
   (CR-087) — referenced, never mirrored.
 - Org axis, role ids, duties and grants: `org-structure.yaml`,
-  instruction `agent-org-structure` (CR-088).
+  instruction `agent-org-structure` (CR-088); the dispatch-execution forms
+  (carrier / labeled relay / threshold) and the runtime grants probe:
+  CR-092, `make probe-grants`.
 - Review hooks: `code-review-core` §Gate, `cascade-review` §The wave cycle.
 - Report carrier: skill `feedback-report`; handoff reports and slice cards
   per CR-010/CR-068 conventions.

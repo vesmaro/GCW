@@ -511,13 +511,16 @@ def _run_preflight_hermetic(tmp_path, clone, *args):
     with untracked drafts or sibling worktrees lints red and would flip
     every EXIT_OK expectation into exit 4). The lint stub runs green by
     EXPLICIT env (deterministic even if some ambient GCW_TEST_LINT_RC
-    leaked into the pytest process), and the pi gate uses its documented
-    exploratory skip. Gate behavior itself is covered by the dedicated
-    gate tests below.
+    leaked into the pytest process), the pi gate uses its documented
+    exploratory skip, and the full-suite battery (exit 5, owner directive
+    2026-12-30) is skipped too — the twin checkout carries no suite, and
+    a train-mechanics test must never spawn the live one. Gate behavior
+    itself is covered by the dedicated gate tests below.
     """
     twin = _make_lint_stub_repo(tmp_path)
     return _run_preflight_from(
-        twin, clone, "--skip-pi-mirror", *args, env_extra={"GCW_TEST_LINT_RC": "0"}
+        twin, clone, "--skip-pi-mirror", "--skip-tests", *args,
+        env_extra={"GCW_TEST_LINT_RC": "0"},
     )
 
 
@@ -546,7 +549,7 @@ def test_preflight_green_lint_gate_passes_free_train(tmp_path, monkeypatch):
     twin = _make_lint_stub_repo(tmp_path)
     monkeypatch.setenv("GCW_TEST_LINT_RC", "0")
 
-    result = _run_preflight_from(twin, clone, "--skip-pi-mirror")
+    result = _run_preflight_from(twin, clone, "--skip-pi-mirror", "--skip-tests")
 
     assert result.returncode == rp.EXIT_OK, result.stderr
     assert "lint-docs gate: PASS" in result.stdout
@@ -562,7 +565,8 @@ def test_preflight_skip_lint_docs_flag_bypasses_red_gate(tmp_path, monkeypatch):
     twin = _make_lint_stub_repo(tmp_path)
     monkeypatch.setenv("GCW_TEST_LINT_RC", "1")
 
-    result = _run_preflight_from(twin, clone, "--skip-lint-docs", "--skip-pi-mirror")
+    result = _run_preflight_from(twin, clone, "--skip-lint-docs", "--skip-pi-mirror",
+                                 "--skip-tests")
 
     assert result.returncode == rp.EXIT_OK, result.stderr
     assert "lint-docs gate" not in result.stdout
@@ -630,7 +634,7 @@ def test_preflight_lint_gate_ignores_untracked_desk_noise(tmp_path):
     sibling.mkdir(parents=True)
     (sibling / "sibling.md").write_text(_MD_VIOLATION, encoding="utf-8")
 
-    result = _run_preflight_from(twin, clone, "--skip-pi-mirror")
+    result = _run_preflight_from(twin, clone, "--skip-pi-mirror", "--skip-tests")
 
     assert result.returncode == rp.EXIT_OK, result.stdout
     assert "lint-docs gate: PASS" in result.stdout
@@ -709,3 +713,138 @@ def test_pi_mirror_gate_fails_closed_without_builder(tmp_path):
     rc, output = rp.pi_mirror_gate(tmp_path)
     assert rc != 0
     assert "fail closed" in output
+
+
+# ── Unit: full-suite battery (owner directive 2026-12-30, CR-016) ───────────
+
+
+def test_suite_gate_invokes_the_full_sequential_suite(tmp_path, monkeypatch):
+    """The battery is the WHOLE suite (`pytest tests/ -q`), sequential — no
+    xdist/-n/-x, no -k selection (one green branch is never evidence for
+    the tree) — pinned to the checkout's root with a wall-clock timeout,
+    PYTEST_CURRENT_TEST scrubbed from the child env."""
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen["cmd"] = list(cmd)
+        seen["kw"] = kw
+        return subprocess.CompletedProcess(cmd, 0, "2603 passed in 5.02s\n", "")
+
+    monkeypatch.setattr(rp.subprocess, "run", fake_run)
+    monkeypatch.setenv("PYTEST_CURRENT_TEST", "outer::node (call)")
+    rc, output = rp.test_suite_gate(tmp_path, timeout_s=77)
+    assert rc == 0
+    assert "2603 passed" in output
+    assert seen["cmd"][-2:] == ["tests/", "-q"]
+    assert "-m" in seen["cmd"] and "pytest" in seen["cmd"]
+    for parallel in ("-n", "-x", "--exitfirst"):
+        assert parallel not in seen["cmd"]
+        assert not any(a.startswith(f"{parallel}=") for a in seen["cmd"])
+    assert not any(a.startswith("-k") for a in seen["cmd"])
+    assert seen["kw"]["cwd"] == str(tmp_path)
+    assert seen["kw"]["timeout"] == 77
+    assert "PYTEST_CURRENT_TEST" not in seen["kw"]["env"]
+
+
+def test_suite_gate_timeout_is_red(tmp_path, monkeypatch):
+    def hang(cmd, **kw):
+        raise subprocess.TimeoutExpired(cmd, kw.get("timeout", 0))
+
+    monkeypatch.setattr(rp.subprocess, "run", hang)
+    rc, output = rp.test_suite_gate(tmp_path, timeout_s=5)
+    assert rc != 0
+    assert "TIMEOUT" in output
+
+
+def test_suite_gate_missing_runner_fails_closed(tmp_path, monkeypatch):
+    def boom(cmd, **kw):
+        raise OSError("no interpreter")
+
+    monkeypatch.setattr(rp.subprocess, "run", boom)
+    rc, output = rp.test_suite_gate(tmp_path, timeout_s=60)
+    assert rc != 0
+    assert "fail closed" in output
+
+
+def test_suite_gate_propagates_red_and_no_tests(tmp_path, monkeypatch):
+    # A red suite propagates; pytest's "no tests ran" (rc 5) is RED too —
+    # absence of a checker is never evidence of green (issue #95 doctrine).
+    for rc_want, out in ((1, "1 failed in 2.01s"), (5, "no tests ran in 0.01s")):
+        monkeypatch.setattr(
+            rp.subprocess, "run",
+            lambda cmd, **kw: subprocess.CompletedProcess(cmd, rc_want, out + "\n", ""))
+        rc, output = rp.test_suite_gate(tmp_path)
+        assert rc == rc_want
+        assert out in output
+
+
+# ── Functional: the battery blocks / passes / is escapable ──────────────────
+
+
+def _make_battery_twin(tmp_path, ok: bool) -> Path:
+    twin = _make_lint_stub_repo(tmp_path)
+    tests = twin / "tests"
+    tests.mkdir()
+    body = "def test_ok():\n    assert True\n" if ok else "def test_bad():\n    assert False\n"
+    (tests / "test_battery.py").write_text(body, encoding="utf-8")
+    return twin
+
+
+def test_preflight_red_battery_blocks_free_train(tmp_path):
+    _, clone = _make_clone(tmp_path)
+    _tag_and_push(clone, "v0.28.0")
+    _commit(clone, "fix(core): patch")
+    _git("push", "origin", "main", cwd=clone)
+    twin = _make_battery_twin(tmp_path, ok=False)
+
+    result = _run_preflight_from(twin, clone, "--skip-pi-mirror", "--tests-timeout", "120",
+                                 env_extra={"GCW_TEST_LINT_RC": "0"})
+
+    assert result.returncode == rp.EXIT_TESTS_RED, result.stdout
+    assert "test-suite gate: FAIL" in result.stdout
+    assert "STOP" in result.stdout and "CR-016" in result.stdout
+    # a red battery never coexists with a claim recommendation
+    assert "claim it NOW" not in result.stdout
+
+
+def test_preflight_green_battery_passes_free_train(tmp_path):
+    _, clone = _make_clone(tmp_path)
+    _tag_and_push(clone, "v0.28.0")
+    _commit(clone, "fix(core): patch")
+    _git("push", "origin", "main", cwd=clone)
+    twin = _make_battery_twin(tmp_path, ok=True)
+
+    result = _run_preflight_from(twin, clone, "--skip-pi-mirror", "--tests-timeout", "120",
+                                 env_extra={"GCW_TEST_LINT_RC": "0"})
+
+    assert result.returncode == rp.EXIT_OK, result.stdout
+    assert "test-suite gate: PASS (full pytest battery, sequential:" in result.stdout
+
+
+def test_preflight_skip_tests_flag_bypasses_battery(tmp_path):
+    # Documented exploratory escape: the gate line never prints at all.
+    _, clone = _make_clone(tmp_path)
+    _tag_and_push(clone, "v0.28.0")
+    _git("push", "origin", "main", cwd=clone)
+    twin = _make_battery_twin(tmp_path, ok=False)
+
+    result = _run_preflight_from(twin, clone, "--skip-pi-mirror", "--skip-tests",
+                                 env_extra={"GCW_TEST_LINT_RC": "0"})
+
+    assert result.returncode == rp.EXIT_OK, result.stdout
+    assert "test-suite gate" not in result.stdout
+
+
+def test_preflight_battery_runs_last_cheapest_refutation_first(tmp_path):
+    # CR-079 ordering: a red lint gate short-circuits BEFORE the battery is
+    # spent, and the battery red (exit 5) only appears past the cheap gates.
+    _, clone = _make_clone(tmp_path)
+    _tag_and_push(clone, "v0.28.0")
+    _git("push", "origin", "main", cwd=clone)
+    twin = _make_battery_twin(tmp_path, ok=False)
+
+    result = _run_preflight_from(twin, clone, "--skip-pi-mirror",
+                                 env_extra={"GCW_TEST_LINT_RC": "1"})
+
+    assert result.returncode == rp.EXIT_RED_GATE, result.stdout
+    assert "test-suite gate" not in result.stdout

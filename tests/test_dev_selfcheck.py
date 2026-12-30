@@ -4,7 +4,9 @@ Machine bearer of the CR-089 class line: the `self-check: v1` pack grammar
 (closed field vocabulary, fixed order, checklist-key invariance, marker
 count invariant) — grammar below; plus the slice's structural wiring:
 canonical/hub/leg byte-identity, and pointer-resolution of the doctrine
-references from skill `dev-self-check`.
+references from skill `dev-self-check`. The `leader-sign:` transport value
+domain — {carrier:l2-*, subagent-of:*, relay:tl} with the rel-link
+conditional — is pinned here per CR-092 (ArchCom 2026-12-30).
 
 Sequencing (ArchCom 2026-12-28, S5): the pointer to skill `test-integrity`
 (line A) resolves only after line A lands — on a base without it the test
@@ -36,6 +38,16 @@ LEADER_AGENTS: dict[str, str] = {
 SHA_RE = re.compile(r"[0-9a-f]{7,40}")
 SKILL_TEXT = (REPO / "skills-canonical" / "dev-self-check.SKILL.md").read_text(
     encoding="utf-8"
+)
+
+# The closed `leader-sign:` transport domain (CR-092, ArchCom 2026-12-30):
+# single-source consistency with the skill text is pinned below; the value
+# domain extension `relay:tl` (+ conditional `rel=`) is a committee-decided
+# amendment — see test_grammar_fields_frozen.
+TRANSPORT_DOMAIN = ("carrier:l2-", "subagent-of:", "relay:tl")
+LEADER_SIGN_RE = re.compile(
+    r"(\S+) (\S+) transport=(carrier:l2-[0-9A-Za-z_.-]+|subagent-of:[0-9A-Za-z_.-]+"
+    r"|relay:tl)( rel=\S+)? rerun=(match|mismatch) tree=([0-9a-f]{7,40})"
 )
 
 # The closed checklist vocabulary — the single source is the skill's
@@ -154,18 +166,21 @@ def validate_pack(text: str) -> list[str]:
         if not fields.get("mutation"):
             errs.append("mutation: line required for new-only / flagged(N>0)")
 
-    # leader-sign: five subfields, closed transport domain, org join — or
-    # absent (executor-stage pack). Author↔signer binding is NOT checked
-    # here: documented residual (skill §Evidence pack; GCW/P8 R-11 scoring).
+    # leader-sign: five subfields (plus the conditional rel= on relay:tl),
+    # closed transport domain {carrier:l2-*, subagent-of:*, relay:tl} with
+    # the CR-092 channel rules, org join — or absent (executor-stage pack).
+    # Author↔signer binding is NOT checked here: documented residual (skill
+    # §Evidence pack; GCW/P8 R-11 scoring).
     for sig in fields.get("leader-sign", []):
-        m = re.fullmatch(
-            r"(\S+) (\S+) transport=(carrier:l2-\S+|subagent-of:\S+) "
-            r"rerun=(match|mismatch) tree=([0-9a-f]{7,40})",
-            sig,
-        )
+        m = LEADER_SIGN_RE.fullmatch(sig)
         if not m:
             errs.append(f"leader-sign incomplete: {sig[:60]!r}")
             continue
+        transport, rel = m.group(3), m.group(4)
+        if transport == "relay:tl" and not rel:
+            errs.append("leader-sign relay:tl without rel=<link> (CR-092)")
+        if transport != "relay:tl" and rel:
+            errs.append("leader-sign rel= only with transport=relay:tl (CR-092 one-channel)")
         role, slug = m.group(1), m.group(2)
         if role not in LEADER_AGENTS:
             errs.append(f"leader-sign role '{role}' is not a group-leader in org-structure.yaml")
@@ -194,7 +209,7 @@ def validate_pack(text: str) -> list[str]:
     # co-verify bullet: NEVER the same role+slug as the leader-sign signer)
     if fields.get("co-verify") and fields.get("leader-sign"):
         m_ls = re.fullmatch(
-            r"(\S+) (\S+) transport=\S+ rerun=\S+ tree=\S+",
+            r"(\S+) (\S+) transport=\S+( rel=\S+)? rerun=\S+ tree=\S+",
             fields["leader-sign"][0],
         )
         m_cv = re.fullmatch(r"(\S+) (\S+)", fields["co-verify"][0])
@@ -227,6 +242,15 @@ cmd: markdownlint docs/ → rc=0 "Summary: 0 issues"
 tests-touched: none"""
 
 GOLDEN_TWO_HAND = GOLDEN_CODE + "\nco-verify: group-lead-frontend senior-frontend-developer"
+
+# CR-092 transport forms (ArchCom 2026-12-30): the verification-only
+# subagent signature, and the labeled relay below the carrier threshold.
+GOLDEN_SUBAGENT = GOLDEN_CODE.replace(
+    "transport=carrier:l2-4f2a", "transport=subagent-of:sess-77aa"
+)
+GOLDEN_RELAY = GOLDEN_CODE.replace(
+    "transport=carrier:l2-4f2a", "transport=relay:tl rel=board:claim-R16"
+)
 
 
 def test_golden_code_pack_valid():
@@ -302,6 +326,13 @@ def test_check_keys_match_skill_text():
             "leader-sign: at most one",
         ),
         (GOLDEN_CODE.replace("transport=carrier:l2-4f2a", "transport=leader-me"), "leader-sign incomplete"),
+        # CR-092 channel rules: relay needs its link; rel= belongs to relay
+        # only; two channels joined into one value fail the closed form;
+        # a dispatch trace cannot attach to a verification-only signature.
+        (GOLDEN_RELAY.replace(" rel=board:claim-R16", ""), "relay:tl without rel"),
+        (GOLDEN_CODE.replace("transport=carrier:l2-4f2a", "transport=carrier:l2-4f2a rel=board:x"), "rel= only with transport=relay:tl"),
+        (GOLDEN_CODE.replace("transport=carrier:l2-4f2a", "transport=carrier:l2-4f2a,relay:tl"), "leader-sign incomplete"),
+        (GOLDEN_SUBAGENT.replace(" rerun=match", " dispatches=2 rerun=match"), "leader-sign incomplete"),
         (GOLDEN_CODE.replace("group-lead-backend", "division-lead-ml"), "not a group-leader"),
         (
             GOLDEN_CODE.replace("group-lead-backend senior-system-engineer", "group-lead-backend senior-frontend-developer"),
@@ -322,17 +353,50 @@ def test_two_hand_golden_valid():
     assert validate_pack(GOLDEN_TWO_HAND) == []
 
 
+def test_subagent_and_relay_goldens_valid():
+    """CR-092 positives: the verification-only subagent signature and the
+    labeled relay below the carrier threshold (relay with its rel link)
+    parse clean; relay also composes with co-verify (two-hand relay leg)."""
+    assert validate_pack(GOLDEN_SUBAGENT) == []
+    assert validate_pack(GOLDEN_RELAY) == []
+    assert validate_pack(
+        GOLDEN_RELAY + "\nco-verify: group-lead-frontend senior-frontend-developer"
+    ) == []
+
+
 def test_grammar_fields_frozen():
     """Field dictionary freeze pin. Base grammar (ArchCom 2026-12-28, the
-    wave-2 verified diff=0 against 4d8c9581) had ten fields; the ONLY approved
-    amendment since is `co-verify` after `leader-sign`, added by the committee
-    FIX Sec-P3-4 (P8 C5 two-hand ruling, 2026-12-29) — a recorded decision,
-    not drift. Any further change must amend this pin together with a
-    committee decision, never silently."""
+    wave-2 verified diff=0 against 4d8c9581) had ten fields; the approved
+    amendments since are both committee decisions, not drift: `co-verify`
+    after `leader-sign` (FIX Sec-P3-4, P8 C5 two-hand ruling, 2026-12-29,
+    commit c672679b) and the `transport` value-domain extension with the
+    conditional `rel=` subfield (ArchCom 2026-12-30, protocol
+    2026-12-30-group-delegation-executability.md, canon CR-092) — the field
+    count stays eleven: the second amendment changed the value domain of an
+    existing field, it added no field. The freeze base moves to the
+    group-delegation wave merge sha (recorded at the merge). Any further
+    change must amend this pin together with a committee decision, never
+    silently."""
     assert list(ORDER) == [
         "self-check", "scope", "tree", "check", "cmd", "freshness",
         "tests-touched", "test-change", "mutation", "leader-sign", "co-verify",
     ]
+
+
+def test_transport_domain_single_source():
+    """CR-092 static consistency (the CR-091 doctrine: one dictionary, one
+    home, mirrors pinned): every value of the closed transport domain is
+    named in the skill text, compiled into the validator regex, and stated
+    in the registry record — a drift on any leg fails the wave."""
+    norm = lambda s: re.sub(r"\s+", " ", s)  # noqa: E731 — line-wrap tolerant
+    skill = norm(SKILL_TEXT)
+    registry = (REPO / "canon" / "registry.md").read_text(encoding="utf-8")
+    assert "### CR-092" in registry, "CR-092 record missing from the registry"
+    cr92 = registry.split("### CR-092", 1)[1].split("\n### ", 1)[0]
+    for token in TRANSPORT_DOMAIN:
+        assert token in skill, f"skill omits transport value {token!r}"
+        assert token in LEADER_SIGN_RE.pattern, f"validator omits {token!r}"
+        assert token in cr92, f"CR-092 record omits transport value {token!r}"
 
 
 @pytest.mark.parametrize(

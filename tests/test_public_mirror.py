@@ -464,6 +464,193 @@ def test_gate_c_writes_home_only_inside_the_sandbox(tmp_path, monkeypatch):
     forget_kept_logs(proc)
 
 
+# ── gate c rootless execution (eb1f20ae): uid 0 never validates the denials ────
+
+from types import SimpleNamespace
+
+
+class _StubRepo:
+    """Just enough of the tool's Repo for the gate (c) clone prelude: every
+    git call succeeds, `rev-parse` answers with the snapshot commit and
+    `status --porcelain` comes back empty — the clone check passes without
+    touching the filesystem or a real git binary."""
+
+    def __init__(self, commit: str) -> None:
+        self._commit = commit
+        self.objects = Path("/nonexistent/objects")  # named in the push env only
+
+    def git(self, *args: str, **_kwargs) -> subprocess.CompletedProcess:
+        stdout = (self._commit + "\n").encode() if "rev-parse" in args else b""
+        return subprocess.CompletedProcess(args, 0, stdout=stdout, stderr=b"")
+
+
+def _stub_snapshot(tmp_path: Path, commit: str) -> SimpleNamespace:
+    """A snapshot stand-in: gate (c) only reads .workdir and .commit before
+    the steps, and the heavy part of the run is stubbed per test."""
+    workdir = tmp_path / "gate-work"
+    workdir.mkdir(parents=True, exist_ok=True)
+    return SimpleNamespace(workdir=workdir, commit=commit, objdir=workdir / "objects")
+
+
+def _account(pw_name: str, pw_uid: int, pw_gid: int) -> SimpleNamespace:
+    return SimpleNamespace(pw_name=pw_name, pw_uid=pw_uid, pw_gid=pw_gid)
+
+
+def _pwd_db(by_uid: dict | None = None, by_name: dict | None = None):
+    """A stand-in for the pwd module over a fixed account table (the pod
+    images differ; the decision logic must not depend on which box runs it)."""
+    by_uid, by_name = by_uid or {}, by_name or {}
+
+    class _Db:
+        def getpwuid(self, uid: int):
+            if uid in by_uid:
+                return by_uid[uid]
+            raise KeyError(uid)
+
+        def getpwnam(self, name: str):
+            if name in by_name:
+                return by_name[name]
+            raise KeyError(name)
+
+    return _Db()
+
+
+def _stub_gate_run(tool, monkeypatch) -> tuple[list, list]:
+    """Replace the heavy half of the gate — the venv provisioning and the two
+    logged step runs — with recorders. Returns (runs, provisioned): each run is
+    (cmd, popen_kwargs, env); each provisioning call records the venv dir."""
+    runs: list[tuple[list[str], dict, dict]] = []
+    provisioned: list[Path] = []
+
+    def fake_provision(gate, sandbox, venv_dir):
+        provisioned.append(venv_dir)
+        return venv_dir / "bin" / "python"
+
+    def fake_run(cmd, cwd, log, timeout, env=None, **popen_kwargs):
+        runs.append((cmd, dict(popen_kwargs), dict(env or {})))
+        Path(log).write_text("stub green\n")  # the real _run_logged creates the log
+        return 0
+
+    monkeypatch.setattr(tool, "_provision_test_venv", fake_provision)
+    monkeypatch.setattr(tool, "_run_logged", fake_run)
+    return runs, provisioned
+
+
+def test_gate_c_named_refusal_as_root_without_account(tmp_path, monkeypatch):
+    """uid 0 with no unprivileged account in the environment: the gate refuses
+    BY NAME (exit 2 through main), it does not run the sandbox and it does not
+    mark the tree red — the false red of eb1f20ae must never return as a tree
+    verdict."""
+    tool = load_tool()
+    monkeypatch.setattr(tool.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(tool, "pwd", _pwd_db())  # no account exists at all
+    runs, provisioned = _stub_gate_run(tool, monkeypatch)
+    snapshot = _stub_snapshot(tmp_path, "b" * 40)
+
+    with pytest.raises(tool.Refused) as excinfo:
+        tool.gate_selftest(_StubRepo(snapshot.commit), snapshot)
+
+    assert "gate (c) cannot validate denial tests as root" in str(excinfo.value)
+    assert runs == [] and provisioned == []  # fail-fast: no tree was ever red-den
+
+
+def test_gate_c_drops_steps_to_unprivileged_account_when_root(tmp_path, monkeypatch):
+    """uid 0 with an account available: both sandboxed steps run dropped to it
+    (subprocess user=/group= — the in-process equivalent of the historical
+    setpriv), the tree is handed over to it, HOME stays the sandboxed tmp
+    area, and the gate reports the drop instead of a red."""
+    tool = load_tool()
+    monkeypatch.setattr(tool.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(tool, "_unprivileged_identity", lambda: _account("tester", 1000, 100))
+    handed: list[tuple] = []
+    monkeypatch.setattr(tool, "_hand_over_tree",
+                        lambda root, uid, gid: handed.append((Path(root), uid, gid)))
+    runs, provisioned = _stub_gate_run(tool, monkeypatch)
+    snapshot = _stub_snapshot(tmp_path, "a" * 40)
+
+    gate = tool.gate_selftest(_StubRepo(snapshot.commit), snapshot)
+
+    assert gate.ok, gate.lines
+    assert len(provisioned) == 1  # provisioning is the gate's own (root) job
+    assert handed == [(snapshot.workdir, 1000, 100)]  # the whole gate workdir
+    assert len(runs) == 2, runs  # make verify + pytest, in order
+    for _cmd, popen_kwargs, env in runs:
+        assert popen_kwargs == {"user": 1000, "group": 100}
+        assert env["HOME"] == str(snapshot.workdir / "home")  # HOME=tmp area, handed over
+    assert any("drop to 'tester'" in line for line in gate.lines)
+
+
+def test_gate_c_normal_path_unchanged_when_unprivileged(tmp_path, monkeypatch):
+    """geteuid→1000: the pre-fix path byte-for-byte — no account lookup, no
+    tree handover, no drop kwargs on the steps, no extra gate lines."""
+    tool = load_tool()
+    monkeypatch.setattr(tool.os, "geteuid", lambda: 1000)
+
+    def _never():
+        raise AssertionError("the unprivileged path must not look up accounts")
+
+    monkeypatch.setattr(tool, "_unprivileged_identity", _never)
+    monkeypatch.setattr(tool, "_hand_over_tree",
+                        lambda *a: pytest.fail("the unprivileged path must not hand over"))
+    runs, provisioned = _stub_gate_run(tool, monkeypatch)
+    snapshot = _stub_snapshot(tmp_path, "d" * 40)
+
+    gate = tool.gate_selftest(_StubRepo(snapshot.commit), snapshot)
+
+    assert gate.ok, gate.lines
+    assert len(runs) == 2
+    for _cmd, popen_kwargs, _env in runs:
+        assert popen_kwargs == {}  # steps run exactly as before
+    assert not any("drop to" in line for line in gate.lines)
+
+
+def test_gate_c_account_preference_order(monkeypatch):
+    """uid 1000 (the box semantics the suite was authored on) wins, then
+    `tester` (the run_test_cluster.sh precedent), then `nobody` (universal);
+    a record whose uid is 0 is never an executor."""
+    tool = load_tool()
+
+    monkeypatch.setattr(tool, "pwd", _pwd_db(
+        by_name={"tester": _account("tester", 1001, 1001), "nobody": _account("nobody", 65534, 65534)}))
+    assert tool._unprivileged_identity().pw_name == "tester"
+
+    monkeypatch.setattr(tool, "pwd", _pwd_db(
+        by_uid={1000: _account("operator", 1000, 1000)},
+        by_name={"nobody": _account("nobody", 65534, 65534)}))
+    assert tool._unprivileged_identity().pw_name == "operator"
+
+    monkeypatch.setattr(tool, "pwd", _pwd_db(
+        by_name={"nobody": _account("nobody", 65534, 65534)}))
+    assert tool._unprivileged_identity().pw_name == "nobody"
+
+    monkeypatch.setattr(tool, "pwd", _pwd_db(  # degenerate: nobody mapped to root
+        by_name={"nobody": _account("nobody", 0, 0)}))
+    assert tool._unprivileged_identity() is None
+
+
+def test_run_logged_passes_drop_kwargs_to_popen(tmp_path):
+    """The drop reaches the real child process, not just the recorder: run
+    with user=/group= (the in-process equivalent of setpriv), the child reports
+    the dropped ids. Only uid 0 can setuid a child — a non-root test runner
+    skips; a silent no-drop fallback is not a thing here (Popen raises when the
+    call cannot setuid), which is why _rootless_executor refuses by name
+    instead of trusting one."""
+    import pwd as _pwd
+    tool = load_tool()
+    if tool.os.geteuid() != 0:
+        pytest.skip("only uid 0 can setuid a child")
+    try:
+        nobody = _pwd.getpwnam("nobody")
+    except KeyError:
+        pytest.skip("this box has no `nobody` account")
+    log = tmp_path / "id.log"
+    code = tool._run_logged(["/bin/sh", "-c", "id -u && id -g"], tmp_path, log, 60,
+                            user=nobody.pw_uid, group=nobody.pw_gid)
+    assert code == 0
+    uid, gid = log.read_text().split()
+    assert (int(uid), int(gid)) == (nobody.pw_uid, nobody.pw_gid)
+
+
 # ── gates on the published content ─────────────────────────────────────────────
 
 

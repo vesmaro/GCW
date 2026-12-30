@@ -90,8 +90,12 @@ def main() -> int:
 
         index_mod, lock_mod = ra.load_payload_engine(payload, fallback_repo=ra.REPO_ROOT)
         index = index_mod.build_index(payload)
+        # created_at rides the SAME fixed epoch as the zip (defect #8): one
+        # payload+commit rebuilds a byte-identical manifest, as the contour
+        # rehearsal itself is a reproducibility instrument.
         manifest = ra.build_manifest(tag=args.tag, commit=args.commit, payload=payload,
-                                     zip_path=zip_path, index=index, lock_mod=lock_mod)
+                                     zip_path=zip_path, index=index, lock_mod=lock_mod,
+                                     created_at=ra.created_at_from_epoch(epoch))
         manifest_path = work / manifest_name
         sha_path = work / sha_name
         manifest_path.write_bytes(ra.manifest_bytes(manifest))

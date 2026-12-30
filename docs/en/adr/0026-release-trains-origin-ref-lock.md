@@ -126,6 +126,25 @@ auto-cleanup** — deleting a remote branch is a destructive op
   if long-lived maintenance lines (`release/vX.Y.x` backporting per
   `git-workflow-detailed`) are ever adopted, the open-train rule needs a
   line-branch exception.
+- **Operational (amendment 2026-12-30, owner directive).** Two blocking
+  gates joined the pre-flight since the original text, ordered cheapest
+  refutation first (CR-079): freshness (lint-docs + pi-mirror, exit 4 —
+  issue #95 lineage) and the FULL pytest battery (exit 5). The battery's
+  single home is the pre-flight leg itself: `scripts/release_preflight.py`
+  runs `pytest tests/ -q` sequentially (CR-016 — no xdist, no `-k`
+  selection) under a wall-clock cap (`--tests-timeout`, default 1800 s);
+  a timeout, an unrunnable runner or "no tests ran" is RED, never a skip.
+  Before this amendment the tree was gated pre-cut only by the light
+  slice checks — the full suite ran exclusively in the cluster job's
+  step 3, i.e. AFTER a draft object already existed. `--skip-tests` is
+  the exploratory/status escape only, exactly like the freshness skips —
+  a release cut must never pass it. Inside the cluster job the battery
+  executes in the job container, so CR-036 (full suites never on the dev
+  box by default) is honoured for the job path; the manual
+  `make release-preflight` before a cut runs it against this checkout —
+  measured 2026-12-30: ~2600 tests, ~8 min, hermetic and offline, under
+  the ~10-minute synchronous band of CR-036; the growing edge moves the
+  leg to `scripts/ci/run_test_cluster.sh`, not the cap upward.
 
 ## References
 

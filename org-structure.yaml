@@ -30,6 +30,16 @@ version: 1
 duties:
   dispatch:
     - agent
+    # CR-092 (ArchCom 2026-12-30): dispatch is EXECUTED only on a carrier
+    # instantiation. While the harness withholds `agent` from in-process L3
+    # instantiations (observed: zcode-adapter), a leader running as an L3
+    # subagent is verification-only; fan-out legs run the leader as an L2
+    # carrier session (transport=carrier:l2-*) or ride the labeled TL relay
+    # (transport=relay:tl + rel-link — skill dev-self-check). A role carrying
+    # `dispatch` MUST list carrier-session in runtime_kind and L2 in
+    # session_levels — pinned by tests/test_org_structure.py. The grant
+    # itself stays in the profile: the strip is harness-side, not
+    # catalog-side (probe: make probe-grants).
   verify:
     - execute
     - read

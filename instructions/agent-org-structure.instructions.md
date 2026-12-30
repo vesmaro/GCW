@@ -6,9 +6,10 @@ description: Agent org structure — department/division/group backbone, the CR-
 # Agent Org Structure Policy
 
 Applies to all agents / Применяется ко всем агентам. Canon: **CR-088**
-(org structure & group accountability) and **CR-089** (pre-review
-self-check gate); decision record: ArchCom 2026-12-28 (issue #134),
-ADR-0045. Machine source: `org-structure.yaml` (root). This instruction
+(org structure & group accountability), **CR-089** (pre-review self-check
+gate) and **CR-092** (group-as-carrier dispatch executability); decision
+records: ArchCom 2026-12-28 (issue #134) and ArchCom 2026-12-30, ADR-0045,
+ADR-0048. Machine source: `org-structure.yaml` (root). This instruction
 is the contract text; the mapping table below is GENERATED — never
 hand-edit the marker-bounded block, change `org-structure.yaml` and run
 `python3 scripts/gen_org_mapping.py`.
@@ -25,7 +26,12 @@ the same signature whether it runs as an L3 in-process subagent or an L2
 carrier session. Invariant (CR-046 cause 3): **no duty without a legal
 runtime instantiation** — an org duty is only real when the mapping
 table's tool_profile carries the grants behind every duty;
-`tests/test_org_structure.py` enforces exactly this.
+`tests/test_org_structure.py` enforces exactly this. Executability is
+harness-checked, not only catalog-checked: the `dispatch` duty is EXECUTED
+on the leader's carrier instantiation (§Dispatch executability, CR-092) —
+while a runtime withholds the `agent` grant from in-process subagents, a
+fan-out leg signed on any other form without the CR-092 threshold
+justification is a `guarantee-breach` on the leg's signer.
 
 Zones of responsibility (table ratified by ArchCom 2026-12-28):
 **department** — policy, acceptance, arbitration; writes no code;
@@ -33,15 +39,49 @@ Zones of responsibility (table ratified by ArchCom 2026-12-28):
 **group** — the clean-code guarantee: the leader signs the evidence pack,
 owns the escape rate; **executor leaf** — self-check, green-by-fix,
 pack completeness, the right to refuse a brief without acceptance
-criteria. Dispatch channel leader→leaf: `runSubagent` (or the board
-claim when the leaf runs as its own session) — NEVER A2A; A2A is for
-peer seniors. On test-deltas the CR-087 chain runs through the group:
+criteria. Dispatch channel leader→leaf: `runSubagent` executed on the
+leader's carrier instantiation (CR-092), or the board claim when the leaf
+runs as its own session — NEVER A2A; A2A is for peer seniors. On
+test-deltas the CR-087 chain runs through the group:
 executor flags a power-reducing delta and keeps working (no pre-edit
 lock); the leader pre-verifies marker completeness (empty `verdict:` is
 legal until the Tech Lead rules), folds the flagged set into the TL
 handoff, and NEVER verdicts;
 the batched asynchronous verdict is TL authority (CR-087). Leaves never delegate (their profile has no `agent` grant —
 mechanical anti-relay).
+
+## Dispatch executability (CR-092)
+
+The RIGHT to dispatch belongs to the group leader in every instantiation;
+its EXECUTION belongs to a carrier. While a runtime withholds the `agent`
+grant from in-process subagents (observed on the zcode-adapter: the L3 tool
+set is cut by a fixed strip set — the strip is harness-side, never a
+catalog defect), the legal shapes of a group fan-out are:
+
+- **Carrier leg (mandatory at threshold).** The leader runs as its own L2
+  carrier session (CR-084 transport; a CR-072 session card registered by
+  the main session before dispatch; a CR-064 board claim; one carrier per
+  group per wave); the leaves are its `runSubagent` instantiations. The
+  signature duty is unchanged — `leader-sign: transport=carrier:l2-*`
+  (skill `dev-self-check`).
+- **Threshold.** The carrier is mandatory when the leg fans out to ≥2
+  leaves OR the brief is expected to be refined while the leg runs.
+- **Labeled relay (below threshold).** A single non-iterative slice may
+  ride the TL carrier verbatim: the leader verifies and signs
+  `transport=relay:tl rel=<link>` — first-class and metric-visible, never
+  silent. Iterative clarification on a relay is a defect — switch the leg
+  to a carrier.
+- **Board channel.** Long-running or cross-session assignments stay board
+  claims (CR-064) — unchanged.
+
+A leader-as-L3 instantiation is verification-only: it stops per CR-001 or
+signs through a labeled relay, never fakes a dispatch. The runtime grants
+probe (`make probe-grants`, CR-092) enumerates the realized L3 tool set
+once per wave start and per harness bump; the wave gate accepts
+carrier-labeled legs only against a probe card of the running harness
+version. Leaves still never dispatch (CR-088 anti-relay); the carrier is a
+transport, not an authority tier — the 4th org level trigger stands
+unchanged below.
 
 ## Role ↔ runtime mapping (generated)
 

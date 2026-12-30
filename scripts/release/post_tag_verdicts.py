@@ -37,8 +37,12 @@ import os
 import re
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+import release_assets as ra  # noqa: E402  (single resolver: resolve_release_by_tag)
 
 TOKEN_VARS = ("GCW_RELEASE_TOKEN", "GH_TOKEN", "GITHUB_TOKEN")
 
@@ -58,26 +62,6 @@ def _token() -> str:
     raise SystemExit(1)
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """Bearer rides the API host only — a 3xx is returned un-followed (same rule
-    as release_assets.github_get/github_request; CR-007 hygiene)."""
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D102
-        return None
-
-
-_OPENER = urllib.request.build_opener(_NoRedirect)
-
-
-def _api(url: str) -> dict:
-    req = urllib.request.Request(
-        url,
-        headers={"Authorization": f"Bearer {_token()}", "Accept": "application/vnd.github+json"},
-    )
-    with _OPENER.open(req, timeout=60) as resp:
-        return json.load(resp)
-
-
 def verdict_tag(repo: str, tag: str, commit: str, remote: str = "origin") -> None:
     out = subprocess.run(
         ["git", "ls-remote", remote, f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}"],
@@ -92,9 +76,30 @@ def verdict_tag(repo: str, tag: str, commit: str, remote: str = "origin") -> Non
 
 
 def verdict_publication(repo: str, tag: str) -> None:
-    release = _api(f"{api_base()}/repos/{repo}/releases/tags/{tag}")
+    """VERDICT[publication] — the release object exists and is published.
+
+    Defect #6 tail (triage card 43137780; the probe-form fix sketched as
+    342c1530 never merged): this leg used to read ``/releases/tags/{tag}``
+    directly, and GitHub answers 404 there while only a DRAFT exists — so
+    the draft case died with an HTTPError traceback instead of the named
+    FAIL below, which could never speak. The leg now resolves through the
+    single draft-visible resolver (release_assets.resolve_release_by_tag):
+    draft / absent / duplicate are each a named, stubbable verdict line
+    (CR-076); a hit from the tags endpoint would be published truth anyway,
+    the list endpoint adds the draft question.
+    """
+    try:
+        release = ra.resolve_release_by_tag(repo, tag, _token(), want_draft=True)
+    except ra.ReleaseResolutionError as exc:
+        print(f"VERDICT[publication]: FAIL — {exc}", file=sys.stderr)
+        raise SystemExit(1) from None
+    if release is None:
+        print(f"VERDICT[publication]: FAIL — {repo} carries no release object for {tag} "
+              "(never created, or the token cannot see it)", file=sys.stderr)
+        raise SystemExit(1)
     if release.get("draft") is not False or release.get("tag_name") != tag:
-        print(f"VERDICT[publication]: FAIL — object for {tag} is a draft or mismatched", file=sys.stderr)
+        print(f"VERDICT[publication]: FAIL — object for {tag} is a draft or mismatched "
+              "(flip has not run?)", file=sys.stderr)
         raise SystemExit(1)
     print("VERDICT[publication]: PASS")
 
@@ -202,38 +207,67 @@ def verdict_mirror_tag(mirror_remote: str, tag: str, commit: str, cwd: str = "")
           f"{snapshot[:12]} of release {commit[:12]}, tree verified, ancestor of main")
 
 
-def verdict_public_object(mirror_repo: str, tag: str, pre_flip: bool = False) -> None:
+def _fail_public_object(reason: str) -> None:
+    print(f"VERDICT[public-object]: FAIL — {reason}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def verdict_public_object(mirror_repo: str, tag: str, pre_flip: bool = False,
+                          release_id: int | None = None) -> None:
     """The public release object exists on the mirror repository, published,
     with the three asset names the release contract freezes. The byte contour
     of the attached zip is proven by `attach_release_assets.py --repo
-    {mirror_repo} --tag {tag} --verify-only` — its own gate, as for private."""
-    release = _api(f"{api_base()}/repos/{mirror_repo}/releases/tags/{tag}")
+    {mirror_repo} --tag {tag} --verify-only` — its own gate, as for private.
+
+    Resolution (v0.59.0 convergence, defect #6): the tag endpoint answers
+    404 for a draft-only release even to the owner, so the old direct
+    `/releases/tags/{tag}` read made --pre-flip unpassable on the live
+    mirror. The leg now resolves through release_assets.resolve_release_by_tag
+    (draft-visible, fail-closed on duplicate objects) or, when the publish
+    leg threads the id it wrote to, directly BY ID — the check then reads the
+    same object attach wrote and flip will flip."""
+    if release_id is not None:
+        status, body, _ = ra.github_get(
+            f"{api_base()}/repos/{mirror_repo}/releases/{release_id}", ra.api_headers(_token()))
+        if status != 200:
+            _fail_public_object(f"release {release_id} on {mirror_repo} not resolvable "
+                                f"(HTTP {status}) — the object the leg wrote to is gone?")
+        try:
+            release = json.loads(body)
+        except ValueError:
+            _fail_public_object(f"release {release_id} on {mirror_repo} returned non-JSON")
+        if release.get("tag_name") != tag:
+            _fail_public_object(f"--release-id {release_id} names tag "
+                                f"{release.get('tag_name')!r}, not {tag} — the publish leg "
+                                "must act on ONE object; refusing to verdict a foreign one")
+    else:
+        try:
+            release = ra.resolve_release_by_tag(mirror_repo, tag, _token(), want_draft=pre_flip)
+        except ra.ReleaseResolutionError as exc:
+            _fail_public_object(str(exc))
+        if release is None:
+            _fail_public_object(f"{mirror_repo} has no release object for {tag} "
+                                f"({'draft or published' if pre_flip else 'published'})")
     if release.get("tag_name") != tag:
-        print(f"VERDICT[public-object]: FAIL — object tag_name mismatch for {tag}",
-              file=sys.stderr)
-        raise SystemExit(1)
+        _fail_public_object(f"object tag_name mismatch for {tag}")
     if pre_flip:
         # flip is the last WRITE act; before it the honest blocking check is the
         # DRAFT shape with its assets — the published verdict belongs to the
         # close-proof tail after flip (chair order, contract §3)
         if release.get("draft") is not True:
-            print(f"VERDICT[public-object]: FAIL — pre-flip leg expects a draft for {tag}, "
-                  "found published (double flip? external write?) — rerun the plain "
-                  "--legs mirror after flip instead", file=sys.stderr)
-            raise SystemExit(1)
+            _fail_public_object(f"pre-flip leg expects a draft for {tag}, found published "
+                                "(double flip? external write?) — rerun the plain "
+                                "--legs mirror after flip instead")
     elif release.get("draft") is not False:
-        print(f"VERDICT[public-object]: FAIL — {mirror_repo} object for {tag} is still "
-              "a draft", file=sys.stderr)
-        raise SystemExit(1)
+        _fail_public_object(f"{mirror_repo} object for {tag} is still a draft")
     names = {a.get("name") for a in release.get("assets", [])}
     expected = {f"{tag}.zip", f"{tag}.zip.sha256", f"{tag}.digest-manifest.json"}
     if not expected <= names:
-        print(f"VERDICT[public-object]: FAIL — {mirror_repo} release {tag} lacks assets "
-              f"{sorted(expected - names)}", file=sys.stderr)
-        raise SystemExit(1)
+        _fail_public_object(f"{mirror_repo} release {tag} lacks assets {sorted(expected - names)}")
     print(f"VERDICT[public-object]: PASS — {mirror_repo} carries {tag} "
           f"({'draft shape' if pre_flip else 'published'}) with "
-          f"{', '.join(sorted(expected))}")
+          f"{', '.join(sorted(expected))}"
+          + (f" (object {release_id}, resolved by id)" if release_id is not None else ""))
 
 
 def main() -> int:
@@ -257,6 +291,12 @@ def main() -> int:
                         help="run the mirror legs BEFORE the flip: VERDICT[public-object] "
                              "then requires the draft shape with assets, not publication "
                              "(the published verdict belongs to the close-proof tail)")
+    parser.add_argument("--release-id", type=int, default=None,
+                        help="verdict THIS release object (resolved by id, the endpoint "
+                             "serves drafts here) instead of resolving by tag — the publish "
+                             "leg threads the id it wrote to so check and flip read ONE "
+                             "object (v0.59.0 fix); a tag_name mismatch on the object is a "
+                             "FAIL, never a silent pick")
     parser.add_argument("--legs", choices=("all", "release", "mirror"), default="",
                         help="which verdict family to run; default: all (with the mirror "
                              "legs when --mirror-remote/--mirror-repo are given, release "
@@ -284,7 +324,8 @@ def main() -> int:
         verdict_bytes(args.assets_dir, args.tag)
     if legs in ("all", "mirror"):
         verdict_mirror_tag(args.mirror_remote, args.tag, args.commit, args.git_cwd)
-        verdict_public_object(args.mirror_repo, args.tag, pre_flip=args.pre_flip)
+        verdict_public_object(args.mirror_repo, args.tag, pre_flip=args.pre_flip,
+                              release_id=args.release_id)
     total = {"all": 5, "release": 3, "mirror": 2}[legs]
     print(f"post-tag-verdicts: all {total} verdicts PASS ({legs} legs"
           f"{' , pre-flip shape' if args.pre_flip else ''})")

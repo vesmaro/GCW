@@ -61,6 +61,46 @@ fi
 
 kc() { KUBECONFIG="$KC" "$KB" --context "$CTX" -n "$NS" "$@"; }
 
+# ── runner wait contract (v0.59.0 wave, defect #9) ────────────────────────────
+# The runner used to capture ONE pod after apply and poll that pod's phase.
+# A pod of a DELETED same-name job can still be Terminating at capture time
+# (the v0.59.0 live case: pods Failed at 20:33Z, the runner hung >50 min on a
+# dead capture, the ConfigMap stayed stale from 20:19Z), and
+# `kc get pod … || echo Pending` swallowed every kubectl error forever. The
+# wait now polls the JOB CONDITIONS (.status.conditions type=Complete/
+# Failed — the terminal truth of a batch/v1 Job, independent of which pod is
+# alive), re-resolves the pod by label for logs on every use, and aborts
+# after 5 consecutive kubectl errors with a named FATAL — never an endless
+# Pending.
+resolve_pod() {  # $1 = job name → newest pod of that job (stdout; empty = none/error)
+  kc get pods -l "job-name=$1" --sort-by=.metadata.creationTimestamp \
+    -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null | tail -1 || true
+}
+
+job_condition() {  # $1 = job name, $2 = condition type → status string; rc≠0 = kubectl error
+  kc get job "$1" -o "jsonpath={.status.conditions[?(@.type==\"$2\")].status}"
+}
+
+WAIT_RESULT="Timeout"
+wait_job() {  # $1 = job name — sets WAIT_RESULT: Pass | Fail | Timeout | Unreachable
+  local job="$1" errs=0 comp fail _i
+  WAIT_RESULT=Timeout
+  for _i in $(seq 1 150); do   # the window must exceed the job's activeDeadlineSeconds
+                                # (5400): 150x40s ≈ 6000s, so a deadline kill is
+                                # observed as Failed, never raced as Timeout
+    if ! comp=$(job_condition "$job" Complete 2>/dev/null) \
+       || ! fail=$(job_condition "$job" Failed 2>/dev/null); then
+      errs=$((errs + 1))
+      if [ "$errs" -ge 5 ]; then WAIT_RESULT=Unreachable; return; fi
+      sleep 40; continue
+    fi
+    errs=0
+    [ "$comp" = "True" ] && { WAIT_RESULT=Pass; return; }
+    [ "$fail" = "True" ] && { WAIT_RESULT=Fail; return; }
+    sleep 40
+  done
+}
+
 echo "== preflight: cluster reachable, secrets present =="
 kc get sa default >/dev/null 2>&1 || { echo "FATAL: cluster unreachable (ctx $CTX)" >&2; exit 1; }
 if [ "${MODE:-}" = "plan" ]; then SECS="read"; else SECS="read write hub"; fi
@@ -96,7 +136,10 @@ metadata:
     app: gcw-mirror-plan
     gcw-commit: $SHORT
 spec:
-  backoffLimit: 1
+  # backoffLimit 0: the plan verdict is deterministic — a red gate or a named
+  # refusal retries to the same answer on the same tree, so a retry only
+  # doubles the cost of the run. One attempt, one verdict (v0.59.0 wave).
+  backoffLimit: 0
   activeDeadlineSeconds: 5400
   ttlSecondsAfterFinished: 1209600
   template:
@@ -134,7 +177,11 @@ spec:
             - |
               set -e
               apt-get update -qq >/dev/null 2>&1
-              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git make >/dev/null
+              # curl: plan runs no scan today (public_mirror.py never bootstraps
+              # gitleaks), but it is installed for parity with the delivery pod
+              # (mirror_reconcile.job_manifest) — harmless, and one dependency
+              # contract for every mirror pod (wave-4 consistency).
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git make curl >/dev/null
               ln -sf /usr/local/bin/python3 /usr/bin/python3 || true
               export GCW_RELEASE_TOKEN=\$(cat /run/secrets/read/token)
               printf '#!/bin/sh\ncase "\$1" in\n *[Uu]sername*) printf Korrnals\\n;;\n *[Pp]assword*) cat /run/secrets/read/token;;\n *) exit 1;;\nesac\n' > /tmp/askpass.sh
@@ -144,6 +191,10 @@ spec:
               cd /gcw
               git remote add public "https://github.com/${MIRROR_REPO_PUBLIC:-vesmaro/GCW}.git"
               git fetch -q --no-tags public +refs/heads/main:refs/heads/public/main || true
+              # carrier-tools parity (defect #11): the plan runs the tools of
+              # THIS private clone (the carrier), exactly as both containers of
+              # the delivery job do — the snapshot is the subject, never the
+              # tool source
               python3 scripts/public_mirror.py plan --ref $COMMIT
           volumeMounts:
             - name: read-token
@@ -163,21 +214,20 @@ PLAN
     fi
   fi
   rm -f "$PLAN_ERR"
-  POD=""
+  # pod sighting is informational only (defect #9): the verdict comes from the
+  # job condition; the pod is RE-RESOLVED by label whenever its logs are read
   for _ in $(seq 1 60); do
-    POD=$(kc get pods -l "job-name=$PJOB" -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
-    [ -n "$POD" ] && break
+    [ -n "$(resolve_pod "$PJOB")" ] && break
     sleep 5
   done
-  [ -n "$POD" ] || { echo "FATAL: plan pod never appeared" >&2; exit 1; }
-  RESULT=Timeout
-  for _ in $(seq 1 150); do
-    PHASE=$(kc get pod "$POD" -o jsonpath='{.status.phase}' 2>/dev/null || echo Pending)
-    [ "$PHASE" = Succeeded ] && { RESULT=Pass; break; }
-    [ "$PHASE" = Failed ] && { RESULT=Fail; break; }
-    sleep 40
-  done
-  kc logs "$POD" 2>/dev/null | grep -E "^gate|^VERDICT" | tail -6 || true
+  wait_job "$PJOB"
+  RESULT="$WAIT_RESULT"
+  if [ "$RESULT" = Unreachable ]; then
+    echo "FATAL: cluster unreachable — 5 consecutive kubectl errors waiting for $PJOB" >&2
+    exit 1
+  fi
+  POD=$(resolve_pod "$PJOB")
+  if [ -n "$POD" ]; then kc logs "$POD" 2>/dev/null | grep -E "^gate|^VERDICT" | tail -6 || true; fi
   if [ "$RESULT" = Pass ]; then
     echo "== PRE-CUT PLAN: GREEN — gate (c) green in the clean single-branch clone; the release cut may proceed =="
     kc delete job "$PJOB" --wait=false >/dev/null 2>&1
@@ -192,6 +242,26 @@ JOB="gcw-mirror-${TAG}"
 CHAIN_ARGS=(--chain-prev "$CHAIN")
 [ "$NOCHAIN" = 1 ] && CHAIN_ARGS=(--chain-prev "")
 
+# Delete-race guard (defect #9): a same-name job deleted moments ago can still
+# be Terminating — its cascade pods share the job-name label and poisoned the
+# old one-shot pod capture. Wait for the object to clear before re-arming the
+# name lock; a stuck deletion is REFUSED with the explicit delete word, never
+# silently queued behind.
+if OLD_DEL=$(kc get job "$JOB" -o jsonpath='{.metadata.deletionTimestamp}' 2>/dev/null) \
+   && [ -n "$OLD_DEL" ]; then
+  echo "== job $JOB is terminating (a previous run is being deleted) — waiting for it to clear =="
+  CLEARED=0
+  for _ in $(seq 1 24); do
+    kc get job "$JOB" >/dev/null 2>&1 || { CLEARED=1; break; }
+    sleep 5
+  done
+  if [ "$CLEARED" != 1 ]; then
+    echo "REFUSED: job $JOB is still terminating after 120s — the name lock cannot re-arm" >&2
+    echo "hint: finish the delete explicitly: kubectl --context $CTX -n $NS delete job $JOB --wait=true" >&2
+    exit 2
+  fi
+fi
+
 echo "== job: $JOB rendered by the generator (two-phase, ns $NS) =="
 APPLY_ERR=$(mktemp)
 if ! python3 "$(dirname "$0")/mirror_reconcile.py" --print-manifest --tag "$TAG" \
@@ -205,27 +275,36 @@ if ! python3 "$(dirname "$0")/mirror_reconcile.py" --print-manifest --tag "$TAG"
 fi
 rm -f "$APPLY_ERR"
 
+# Pod sighting is informational only (defect #9): a pod captured once here is
+# exactly what hung the v0.59.0 runner — a Terminating pod of the deleted
+# same-name job. The verdict comes from the JOB CONDITIONS below, and the pod
+# is re-resolved by label whenever its logs are actually needed.
 POD=""
 for _ in $(seq 1 60); do
-  POD=$(kc get pods -l "job-name=$JOB" -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+  POD=$(resolve_pod "$JOB")
   [ -n "$POD" ] && break
   sleep 5
 done
-[ -n "$POD" ] || { echo "FATAL: job pod never appeared: $JOB" >&2; exit 1; }
+[ -n "$POD" ] || echo "note: no live pod for $JOB sighted yet (the wait continues on the job condition)" >&2
 
-# the wait window must exceed the job's activeDeadlineSeconds (5400): 150x40s
-# ≈ 6000s, so a deadline kill is observed as Failed, never raced as Timeout
-echo "== wait: build (full suite on the snapshot) then publish =="
-RESULT=Timeout
-for _ in $(seq 1 150); do
-  PHASE=$(kc get pod "$POD" -o jsonpath='{.status.phase}' 2>/dev/null || echo Pending)
-  if [ "$PHASE" = Succeeded ]; then RESULT=Pass; break; fi
-  if [ "$PHASE" = Failed ]; then RESULT=Fail; break; fi
-  sleep 40
-done
+echo "== wait: build (full suite on the snapshot) then publish — job conditions, not one pod =="
+wait_job "$JOB"
+RESULT="$WAIT_RESULT"
+if [ "$RESULT" = Unreachable ]; then
+  echo "FATAL: cluster unreachable — 5 consecutive kubectl errors waiting for $JOB" >&2
+  echo "note: job $JOB state unknown; probe the cluster before re-running (the name lock holds)" >&2
+  exit 1
+fi
 
-echo "== pod phase: $RESULT =="
-TAIL=$(kc logs "$POD" --all-containers=true --tail=40 2>/dev/null | tail -40 || echo "(no logs)")
+echo "== job condition: $RESULT =="
+# re-resolve the pod for logs — the newest pod under the label belongs to THIS
+# run; if none survives (GC, deletion), say so instead of blaming a stale one
+POD=$(resolve_pod "$JOB")
+if [ -n "$POD" ]; then
+  TAIL=$(kc logs "$POD" --all-containers=true --tail=40 2>/dev/null | tail -40 || echo "(no logs)")
+else
+  TAIL="(no pod found for $JOB — describe the job instead: kubectl -n $NS describe job $JOB)"
+fi
 echo "$TAIL"
 
 # Status is written here, not in the pod (the pod holds no cluster credentials).
@@ -248,7 +327,7 @@ kc create configmap mirror-sync-status \
   --dry-run=client -o yaml | kc apply -f - >/dev/null 2>&1 || echo "WARN: status configmap write failed"
 
 if [ "$RESULT" = Pass ]; then echo "== VERDICT: GREEN — mirror delivered $TAG (hub probe: $HUB_PROBE) =="; else
-  echo "== VERDICT: RED — release stays open (CR-090); triage: kubectl -n $NS logs $POD --all-containers =="
+  echo "== VERDICT: RED — release stays open (CR-090); triage: kubectl -n $NS logs -l job-name=$JOB --all-containers --prefix (or describe job $JOB if the pods are gone) =="
 fi
 
 # Forensics policy (K6): PASS deletes unless --keep; FAIL and Timeout KEEP the

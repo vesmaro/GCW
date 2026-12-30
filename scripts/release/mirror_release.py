@@ -13,18 +13,35 @@ guards, and the named mirror verdicts.
   build    private predicate (K2: the release object is PUBLISHED, its author
            is allowlisted, the annotated tag peels to a commit on main), then
            gates + snapshot + public tag (local, via public_mirror.py sync,
-           never --push), release-content ⊆ snapshot, payload + assets cut
-           from the SNAPSHOT commit, release legs verified, and the refs
-           handed over as a bundle + state.json (emptyDir handoff)
-  publish  the credential-bearing phase: push (public_mirror.py push — the
-           same policy, gates not re-paid), ensure the public release object
-           (GET → absent → POST draft), attach, the two mirror verdicts + the
+           never --push), release-content ⊆ snapshot, payload cut + gate-4
+           secret-scan (mirror/assets, shared secret_scan.sh, marker left for
+           the builder) + assets cut from the SNAPSHOT commit, release legs
+           verified, and the refs handed over as a bundle + state.json
+           (emptyDir handoff); the bundle ALSO carries the pinned private
+           carrier tools ref (refs/heads/tools/main, defect #11) and
+           state.json its oid — both job containers run the delivery scripts
+           from that one ref, the published content stays the snapshot tree.
+           Convergence over already-written refs (R5,
+           defect #10): when the mirror already carries the release tag and
+           it validates against the freshly gated tree, the build ADOPTS the
+           remote refs — the publish leg then writes no git refs at all
+  publish  the credential-bearing phase: notes scanned first (mirror/notes,
+           same shared scanner — a red scan refuses before any write), then
+           push (public_mirror.py push — the
+           same policy, gates not re-paid; on an R5-adopted build the refs
+           are already equal and nothing is written), ensure the public
+           release object (draft-visible resolution → reuse the existing
+           draft / resume a published one / POST once — never a duplicate),
+           attach, the two mirror verdicts + the
            attached digest contour, flip draft:false — flip is the act that
            makes the release visible — then the hub last mile (owner scope via
            L1 2026-12-29): VERDICT[hub-notify] dispatches the hub repo to
            re-resolve, VERDICT[hub-train] proves the shared marketplace entry
            carries the tag («release reached the user» = mirror synced+verified
-           AND hub shows the version)
+           AND hub shows the version).
+           One object for every actor: the id ensure resolved is threaded as
+           --release-id into ATTACH and VERDICTS (write, check and flip
+           converge, v0.59.0 fix)
   full     build + publish in one process (manual entry from a checkout that
            has the private tag; the cluster runs build/publish split)
   verify   no writes: mirror verdicts + attach --verify-only for a public
@@ -69,11 +86,23 @@ MIRROR_TOOL = REPO_ROOT / "scripts" / "public_mirror.py"
 GATE_SCRIPT = REPO_ROOT / "scripts" / "public_readiness_gate.py"
 VERDICTS = SCRIPT_DIR / "post_tag_verdicts.py"
 PREPARE = SCRIPT_DIR / "prepare_payload.sh"
+SECRET_SCAN = SCRIPT_DIR / "secret_scan.sh"
 BUILD_ASSETS = SCRIPT_DIR / "build_release_assets.sh"
 ATTACH = SCRIPT_DIR / "attach_release_assets.py"
 RELEASE_CONTENT = SCRIPT_DIR / "release-content.txt"
 AUTHORS_FILE = REPO_ROOT / ".ci" / "mirror-release-authors.txt"
+# Ordering marker of gate 4, byte-identical to the private contour: written by
+# the orchestrator AFTER a clean scan (release_job.sh:141/181), demanded by
+# build_release_assets.sh and stripped by it before the zip — the marker never
+# enters an artifact (card 66e46208).
+SCAN_MARKER = ".release-scan-done"
 PUBLIC_REMOTE = "public"  # the remote name public_mirror.py's push policy is written for
+# Delivery tools of BOTH job containers run from this pinned private carrier
+# ref (defect #11, L1 2026-12-30): do_build creates it from the build clone's
+# HEAD, ships it inside pub-refs.bundle, and pins its oid into state.json;
+# the publish leg checks it out and runs the scripts from it. The published
+# CONTENT remains the snapshot tree — only the tools are carrier-pinned.
+TOOLS_REF = "refs/heads/tools/main"
 CHANGELOG_REL = "CHANGELOG.md"
 # Hub last mile (owner scope via L1, 2026-12-29): «release reached the user» =
 # mirror synced+verified AND the hub shows the version. The train (marketplace
@@ -224,7 +253,120 @@ def release_body_from(snapshot: str, tag: str, source: str) -> str:
     return body
 
 
+# ── gate 4: secret-scan over the public channel (CR-035, card 66e46208) ───────
+
+
+def secret_scan(path: Path | str, *, gate_id: str) -> None:
+    """The private contour's step 4 applied to the mirror leg: the SAME shared
+    scanner (scripts/release/secret_scan.sh — pinned gitleaks from pins.env,
+    always --redact'ed findings, one bootstrap) run over the exact bytes about
+    to enter the public channel. No scanner logic is duplicated here — this is
+    the single-source call.
+
+    A leak OR a scanner error is a NAMED ABORT (exit 2, a refusal — not a
+    transient retry: the same bytes reproduce the same verdict; the source
+    release must be fixed, CR-078). Nothing is built and nothing uploads on a
+    red scan; and skipping the call delivers nothing either, because the
+    builder demands the marker a clean scan leaves behind (e5bf01e2-era E2E
+    proved the guard alive: FATAL ordering violation → job RED)."""
+    if not SECRET_SCAN.is_file():
+        raise Refused(f"shared scanner missing: {SECRET_SCAN} — the mirror leg "
+                      "refuses to run an upload without the secret gate (CR-035)")
+    proc = run(["bash", str(SECRET_SCAN), "--path", str(path), "--gate-id", gate_id],
+               check=False)
+    if proc.returncode != 0:
+        raise Refused(
+            f"VERDICT[secret-scan:{gate_id}]: ABORT — pinned gitleaks returned "
+            f"rc={proc.returncode} over {path}; the redacted finding list (rule / "
+            "file:line) is in the log above. The public channel never carries "
+            "unscanned bytes (CR-035) — fix the private source, re-cut, never "
+            "retry this leg hoping for a different verdict on the same bytes")
+
+
+def scan_notes(body: str, tag: str) -> None:
+    """The notes half of gate 4: the release body is published text the payload
+    scan never covers at all — CHANGELOG.md is not in release-content.txt, and
+    the header line is minted here (card 66e46208). Staged into a temp dir and
+    run through the same shared scanner before any write act of the publish
+    phase."""
+    with tempfile.TemporaryDirectory(prefix="mirror-notes-scan-") as td:
+        (Path(td) / f"{tag}.release-notes.md").write_text(body, encoding="utf-8")
+        secret_scan(Path(td), gate_id="mirror/notes")
+
+
 # ── build ─────────────────────────────────────────────────────────────────────
+
+
+def adopt_remote_snapshot(tag: str, source: str, local_tip: str) -> dict | None:
+    """R5 convergence over already-written refs (L1 amendment 2026-12-30,
+    defect #10 — the v0.59.0 genesis run wrote the mirror's git side BEFORE
+    the object leg died): when the mirror already carries refs/tags/{tag},
+    the build ADOPTS that tag instead of rendering a snapshot whose push
+    would die non-ff / tag-clash (public tags are never moved, CR-078 —
+    force is not a fix). Returns None when the remote has no such tag (the
+    normal first run).
+
+    The remote is never trusted on its word: the tag is fetched by an
+    EXPLICIT refspec into a scratch ref — --no-tags doctrine (FORENSIC V2:
+    only the named ref, no auto-following can write refs into this
+    repository) — then validated against the freshly built tree: annotated
+    type, the source-commit trailer equals THIS release commit, and the
+    labeled commit's tree is byte-equal to the tree the gates just went
+    green on (a fresh local digest, not a remembered one — a green past
+    build is not transitive). Valid → refs/public-tags/{tag} is re-pointed
+    to the remote tag object, so public_mirror.py push sees equal oids and
+    skips both ref legs (zero ref writes); invalid → a named Refused. This
+    function only READS the remote: nothing here can move or add anything."""
+    proc = subprocess.run(["git", "ls-remote", PUBLIC_REMOTE, f"refs/tags/{tag}"],
+                          cwd=str(REPO_ROOT), capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise Failed(f"mirror ls-remote {PUBLIC_REMOTE} unreachable: "
+                     f"{proc.stderr.strip()[:120] or type(proc).__name__}")
+    line = proc.stdout.strip()
+    if not line:
+        return None
+    remote_tag_oid = line.split("\t", 1)[0].strip()
+    scratch = f"refs/adopt/{tag}"
+    fetch = subprocess.run(["git", "fetch", "--no-tags", "--quiet", PUBLIC_REMOTE,
+                            f"refs/tags/{tag}:{scratch}"],
+                           cwd=str(REPO_ROOT), capture_output=True, text=True)
+    remote_snapshot, why = "", None
+    try:
+        if fetch.returncode != 0:
+            # the tag vanished mid-run (a parallel sanitize?) — the normal
+            # build path stays correct; the push leg is loud on its own
+            return None
+        if git("cat-file", "-t", scratch, check=False) != "tag":
+            why = "it is not an annotated tag object (lightweight tag? foreign write?)"
+        else:
+            body = git("cat-file", "tag", scratch, check=False)
+            m_obj = re.search(r"^object ([0-9a-f]{40})$", body, re.MULTILINE)
+            m_src = re.search(r"^source-commit: ([0-9a-f]{40})$", body, re.MULTILINE)
+            if not m_obj or not m_src:
+                why = "its annotation lacks the object/source-commit lines of a snapshot tag"
+            elif m_src.group(1) != source:
+                remote_snapshot = m_obj.group(1)
+                why = (f"it names source-commit {m_src.group(1)[:12]}, not this release "
+                       f"commit {source[:12]}")
+            else:
+                remote_snapshot = m_obj.group(1)
+                tree_remote = git("rev-parse", f"{remote_snapshot}^{{tree}}", check=False)
+                tree_local = git("rev-parse", f"{local_tip}^{{tree}}", check=False)
+                if not tree_remote or not tree_local or tree_remote != tree_local:
+                    why = (f"it labels tree {(tree_remote or 'unreadable')[:12]} while the "
+                           f"freshly gated snapshot tree is {(tree_local or 'unreadable')[:12]}")
+    finally:
+        git("update-ref", "-d", scratch, check=False)
+    if why:
+        raise Refused(f"mirror tag {tag} labels foreign content — {why}; public tags are "
+                      "never moved (CR-078): sanitize the mirror tag or re-cut under a new "
+                      "version; nothing was written to the remote")
+    git("update-ref", "-m", "mirror_release: adopt the validated remote snapshot tag",
+        f"refs/public-tags/{tag}", remote_tag_oid)
+    print(f"adopt: mirror already carries {tag} (tag {remote_tag_oid[:12]}, snapshot "
+          f"{remote_snapshot[:12]}, tree matches the fresh build) — the publish leg writes "
+          "no git refs")
+    return {"snapshot": remote_snapshot, "tag_oid": remote_tag_oid}
 
 
 def do_build(a: argparse.Namespace, source: str) -> dict:
@@ -251,13 +393,20 @@ def do_build(a: argparse.Namespace, source: str) -> dict:
         if not built or built["source_commit"] != source:
             raise Failed("sync wrote no matching local snapshot tag — investigate, "
                          "do not retry blind")
-        state["snapshot"] = built["snapshot"]
+        # R5 (defect #10): the gates were just re-paid on the freshly built
+        # tree above; if the mirror already carries this tag with the same
+        # tree, converge onto the remote refs instead of writing a duplicate
+        # snapshot no push can deliver (never-move, CR-078).
+        adopted = adopt_remote_snapshot(a.tag, source, built["snapshot"])
+        state["snapshot"] = adopted["snapshot"] if adopted else built["snapshot"]
         # gate (c) truth record (GWS diagnosis via L1): public_mirror's sync runs the
         # full suite inside a clone of the snapshot pushed to a fresh single-ref
         # simulacrum — the shape a public user gets; ref-reading checks must pass
         # there, not in this working clone with its extra refs
-        state["gate_selftest"] = "simulacrum-single-branch"
-        print(f"build: snapshot {built['snapshot'][:12]} + refs/public-tags/{a.tag} local")
+        state["gate_selftest"] = ("simulacrum-single-branch(remote-ref-adopted)" if adopted
+                                  else "simulacrum-single-branch")
+        print(f"build: snapshot {state['snapshot'][:12]} + refs/public-tags/{a.tag} local"
+              + (" (remote refs adopted, R5)" if adopted else ""))
     if a.dry_run:
         return state
 
@@ -266,6 +415,11 @@ def do_build(a: argparse.Namespace, source: str) -> dict:
     work.mkdir(parents=True, exist_ok=True)
     payload, assets = work / "payload", work / "assets"
     run(["bash", str(PREPARE), "--commit", state["snapshot"], "--out", str(payload)])
+    # gate 4 BEFORE the zip (card 66e46208 — the delivery leg must run the same
+    # secret gate as the private contour, release_job.sh steps 4→6): scan the
+    # payload, then leave the marker the builder demands and strips pre-zip.
+    secret_scan(payload, gate_id="mirror/assets")
+    (payload / SCAN_MARKER).touch()
     cmd = ["bash", str(BUILD_ASSETS), "--payload", str(payload), "--out", str(assets),
            "--tag", a.tag, "--commit", state["snapshot"]]
     if a.chain_previous_tag:
@@ -281,11 +435,28 @@ def do_build(a: argparse.Namespace, source: str) -> dict:
          "--commit", source, "--assets-dir", str(assets), "--remote", a.private_remote,
          "--legs", "release"])
     bundle = work / "pub-refs.bundle"
-    run(["git", "bundle", "create", str(bundle),
-         "refs/heads/public/main", f"refs/public-tags/{a.tag}"])
-    state.update({"assets_dir": str(assets), "bundle": str(bundle), "work": str(work)})
+    # Carrier tools (defect #11, L1 decision 2026-12-30): the PUBLISH container
+    # must run the delivery tools from the SAME pinned private carrier ref as
+    # this build container (the clone it is executing in), not from the
+    # snapshot tree. The v0.59.0 genesis rerun died exactly here: the job's
+    # publish leg checked out refs/heads/public/main and executed
+    # scripts/release/* FROM THE SNAPSHOT — pre-fix code for a tag cut before
+    # the fix wave — so a green object leg was unreachable by construction
+    # (traceback in a post_tag_verdicts call that no longer exists on main).
+    # The bundle is the transport: the publish container holds no read secret
+    # (K5 phase split), so the carrier ref rides with the public refs. The
+    # PUBLISHED content stays the snapshot tree everywhere — only the tools
+    # move to the carrier. The ref is pinned into state.json so the publish
+    # leg can prove which tools it is running.
+    run(["git", "update-ref", TOOLS_REF, "HEAD"])
+    run(["git", "bundle", "create", str(bundle), "refs/heads/public/main",
+         f"refs/public-tags/{a.tag}", TOOLS_REF])
+    tools_oid = run(["git", "rev-parse", TOOLS_REF]).stdout.strip()
+    state.update({"assets_dir": str(assets), "bundle": str(bundle), "work": str(work),
+                  "tools_ref": TOOLS_REF, "tools_oid": tools_oid})
     (work / "state.json").write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
-    print(f"build done: assets in {assets}, refs bundle {bundle}, state {work / 'state.json'}")
+    print(f"build done: assets in {assets}, refs bundle {bundle} (carrier tools "
+          f"{tools_oid[:12] or '?'} pinned as {TOOLS_REF}), state {work / 'state.json'}")
     return state
 
 
@@ -293,24 +464,37 @@ def do_build(a: argparse.Namespace, source: str) -> dict:
 
 
 def ensure_release_draft(mirror_repo: str, tag: str, body: str) -> dict:
+    """Exactly one release object for the tag — resolve first, POST only when
+    genuinely absent (defect #7, v0.59.0 wave: the old blind
+    GET /releases/tags/{tag} 404s for a draft-only tag even to the owner, so
+    every retry POSTed a NEW draft — three orphans on the mirror — while
+    attach/verdicts/flip each resolved a different one through list order).
+    Resolution now goes through the single resolver
+    (release_assets.resolve_release_by_tag): an existing draft is REUSED, a
+    published-only object is the resume signal, more than one object refuses
+    by id (never re-pollutes a dirty state after sanitization)."""
     headers = ra.api_headers(ra.github_token())
     api = ra.api_base()
-    status, raw, _ = ra.github_get(f"{api}/repos/{mirror_repo}/releases/tags/{tag}", headers)
-    if status == 200:
-        release = json.loads(raw)
-        if release.get("draft") is False:
+    try:
+        release = ra.resolve_release_by_tag(mirror_repo, tag, ra.github_token(),
+                                            want_draft=True)
+    except ra.AmbiguousReleaseError as exc:
+        raise Refused(f"{exc}; {mirror_repo} carries duplicate release objects for {tag} — "
+                      "sanitize them first (delete the orphans, keep the one the leg "
+                      "converges on), then rerun; this leg never adds another")
+    except ra.ReleaseLookupError as exc:
+        raise Failed(str(exc))
+    if release is not None:
+        if release.get("already_published"):
             # already flipped by a previous (possibly interrupted) run: the leg
             # RESUMES into the verdict/notify tail instead of dying — delivery
             # converges idempotently (CR-090); re-ATTACH stays refused without
             # --rerun (that part remains an operator decision)
-            release["already_published"] = True
             print(f"ensure-release: {mirror_repo} already publishes {tag} — "
                   "skipping writes, verifying the tail")
             return release
-        print(f"ensure-release: draft exists (id {release['id']}) — reusing")
+        print(f"ensure-release: draft exists (id {release['id']}) — reusing, not duplicating")
         return release
-    if status != 404:
-        raise Failed(f"release lookup {mirror_repo}/{tag} answered HTTP {status}")
     status, raw = ra.github_request(
         f"{api}/repos/{mirror_repo}/releases", method="POST",
         body=json.dumps({"tag_name": tag, "name": f"GCW {tag}", "draft": True,
@@ -446,6 +630,21 @@ def do_publish(a: argparse.Namespace, source: str, state: dict) -> None:
         print("publish (dry): would push branch+tag, ensure draft, attach, mirror verdicts, "
               "contour, flip, notify-hub, hub-train verdict")
         return
+    # carrier-tools proof (defect #11): when the build state pinned delivery
+    # tools to a private carrier ref, this process must be RUNNING from that
+    # oid — checkout of the snapshot tree (refs/heads/public/main) instead of
+    # the tools ref would silently resurrect pre-fix scripts and dead-lock
+    # the leg (the v0.59.0 genesis rerun: a traceback in a tags-endpoint call
+    # that no longer exists on main). Fail before any write.
+    tools_oid = str(state.get("tools_oid", "") or "")
+    if tools_oid:
+        here = git("rev-parse", "HEAD", check=False)
+        if here != tools_oid:
+            raise Refused(
+                f"publish leg runs tools at {(here[:12] or 'unknown')}, but the build state "
+                f"pinned carrier tools {TOOLS_REF} = {tools_oid[:12]} — fetch the bundle and "
+                "`git checkout -q " + TOOLS_REF + "` before --mode publish (carrier tools "
+                "contract, defect #11); nothing was written")
     # fail-fast BEFORE any write (CR-079): the gate (c) clone-truth record (GWS
     # diagnosis via L1) — no push/attach/dispatch on an ungated build
     if not state.get("gate_selftest"):
@@ -465,20 +664,29 @@ def do_publish(a: argparse.Namespace, source: str, state: dict) -> None:
         raise Refused("local refs/public-tags/" + a.tag + " is absent or does not match the "
                       "build state — fetch the refs bundle (the job does) or re-run build; "
                       "publish must not proceed without the annotated snapshot tag")
+    # gate 4, notes half (card 66e46208): the body is built first and scanned
+    # through the shared scanner BEFORE any write act — a red notes scan refuses
+    # the whole publish (no push, no POST), same semantics as the private step 4.
+    body = release_body_from(snapshot, a.tag, source)
+    scan_notes(body, a.tag)
     run([sys.executable, str(MIRROR_TOOL), "push"])
     # remote truth BEFORE the object: the public tag landed (push skips when equal)
     if not git("ls-remote", PUBLIC_REMOTE, f"refs/tags/{a.tag}", check=False):
         raise Failed(f"{PUBLIC_REMOTE} has no refs/tags/{a.tag} after push — refusing to "
                      "create the release object (GitHub would invent a lightweight tag)")
-    release = ensure_release_draft(a.repo_public, a.tag,
-                                   release_body_from(snapshot, a.tag, source))
+    release = ensure_release_draft(a.repo_public, a.tag, body)
+    # ONE object for every actor of the publish leg (defect #7, v0.59.0: with
+    # duplicate drafts, attach wrote one, the post-upload check read another,
+    # the flip targeted a third): the id ensure resolved is threaded into
+    # ATTACH and VERDICTS, and flip already goes by it.
+    release_id_args = ["--release-id", str(release["id"])]
     verdict_base = [sys.executable, str(VERDICTS), "--repo", a.repo_public, "--tag", a.tag,
                     "--commit", source, "--assets-dir", state["assets_dir"],
                     "--mirror-remote", PUBLIC_REMOTE, "--mirror-repo", a.repo_public,
-                    "--git-cwd", str(REPO_ROOT)]
+                    "--git-cwd", str(REPO_ROOT)] + release_id_args
     if not release.get("already_published"):
         run([sys.executable, str(ATTACH), "--repo", a.repo_public, "--tag", a.tag,
-             "--assets-dir", state["assets_dir"]])
+             "--assets-dir", state["assets_dir"]] + release_id_args)
         # pre-flip mirror truth: VERDICT[mirror-tag] (git) + the DRAFT-shape object
         # with its three assets; the published verdict cannot exist before flip and
         # is NOT faked here — the close-proof tail runs after flip (chair order):
@@ -489,13 +697,13 @@ def do_publish(a: argparse.Namespace, source: str, state: dict) -> None:
         # the delete+upload guard; nothing here is implicit) — the close-proof
         # tail below then re-verifies the published state
         run([sys.executable, str(ATTACH), "--repo", a.repo_public, "--tag", a.tag,
-             "--assets-dir", state["assets_dir"], "--rerun"])
+             "--assets-dir", state["assets_dir"], "--rerun"] + release_id_args)
     # close-proof tail on EVERY path, all write acts done (fresh, resume, rerun):
     # the digest contour is write-free and the only bytes proof — a resume past
     # a published object must never close over unverified bytes (cascade F-16);
     # then published public-object + mirror tag, then the hub last mile (L1):
     run([sys.executable, str(ATTACH), "--repo", a.repo_public, "--tag", a.tag,
-         "--assets-dir", state["assets_dir"], "--verify-only"])
+         "--assets-dir", state["assets_dir"], "--verify-only"] + release_id_args)
     run(verdict_base + ["--legs", "mirror"])
     notify_hub(a.hub_repo, a.tag, source, release["id"], a.skip_hub)
     hub_train_check(a.hub_repo, a.tag)

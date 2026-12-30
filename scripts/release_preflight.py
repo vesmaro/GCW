@@ -19,6 +19,7 @@ Exit codes:
     2 — open train on origin; prints which — STOP, cut the next version
     3 — requested --version is already taken by a branch or a tag
     4 — freshness gate RED (lint-docs or pi-mirror) — STOP, remediate
+    5 — full test suite RED (the CR-016 battery) — STOP, fix the tree
 
 Freshness gates (issue #95): before the train is declared free, the
 preflight re-runs the repo markdown lint (scripts/lint-markdown.py —
@@ -35,15 +36,42 @@ failing renderer is RED, never a skip. The gates run on every
 invocation; --skip-lint-docs / --skip-pi-mirror exist for
 exploratory/status runs only — a release cut must never pass them.
 
-The script is thin on purpose: git commands for state, pure functions
+Test battery (owner directive 2026-12-30, closing the pre-cut tail): the
+full pytest suite runs HERE, as a blocking preflight gate, in this single
+home — before the cut the tree only saw the light slice gates (targeted
+selections, `make verify`), while the full suite lived only in the cluster
+job's step 3, i.e. AFTER a draft already existed. The battery is the whole
+suite (`pytest tests/ -q`), run sequentially per CR-016 (no xdist, no -n,
+no -x — one selection branch is never evidence for the tree) under a
+wall-clock timeout (--tests-timeout, default DEFAULT_TESTS_TIMEOUT); a
+timeout or an unrunnable runner is RED, never a skip. A red battery names
+the CR-016 follow-up (re-run each failed node alone before triage).
+--skip-tests is the same exploratory-only escape as the freshness skips —
+a release cut must never pass it. CR-036 reconciliation: measured ~8 min
+for this tree's suite (2026-12-30, under the ~10-minute synchronous band),
+hermetic and offline; the cluster job runs the same gate inside its own
+container at step 1 and `make test` as the contract-mapped step 3, so the
+authoritative train path stays on the cluster — heavier or growing
+batteries belong to `scripts/ci/run_test_cluster.sh`, never the dev box,
+and a manual dev-box preflight is the one sanctioned exception this
+directive establishes (the pre-cut check must be runnable without a
+cluster round-trip; TL/GWS may re-arbitrate the mode split later).
+
+Ordering per CR-079 (cheap gates first): the battery runs AFTER the ref
+short-circuits and the two freshness gates — a doomed train must die at
+its cheapest refutation, and the suite is the most expensive leg here.
+
+The script stays thin on purpose: git commands for state, pure functions
 for classification and version proposal (unit-tested offline). No
 network is touched beyond the single `git fetch` of the configured
-remote; point --remote at a local path for fully offline runs.
+remote (the test battery itself is an offline subprocess); point --remote
+at a local path for fully offline runs.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -54,6 +82,14 @@ EXIT_ERROR = 1
 EXIT_OPEN_TRAIN = 2
 EXIT_VERSION_TAKEN = 3
 EXIT_RED_GATE = 4
+EXIT_TESTS_RED = 5
+
+# Wall-clock cap for the full-suite battery (seconds). Measured 2026-12-30:
+# the suite runs ~2600 tests in ~8 min on a warm desk — the cap is the hang
+# net with ~4x margin; a timeout is a RED gate, never a pass. Runs that grow
+# past ~10 min move to the cluster (CR-036: scripts/ci/run_test_cluster.sh,
+# detached + watcher).
+DEFAULT_TESTS_TIMEOUT = 1800
 
 # Repo whose docs tree the freshness gate lints — the checkout the cut
 # would be executed from (the script lives in <repo>/scripts).
@@ -256,6 +292,43 @@ def pi_mirror_gate(repo_root: Path) -> tuple[int, str]:
         return 1, f"pi render parity gate crashed: {type(exc).__name__}: {exc}"
 
 
+def test_suite_gate(repo_root: Path,
+                    timeout_s: int = DEFAULT_TESTS_TIMEOUT) -> tuple[int, str]:
+    """Full pytest battery — the pre-cut test gate (owner directive 2026-12-30).
+
+    The WHOLE suite, not a `-k` selection: one green branch is never
+    evidence for the tree (the handoff tail this closes is exactly a
+    single-branch battery reaching the cut). Sequential per CR-016 — plain
+    `pytest tests/ -q` with no xdist/-n/-x flags (the tree ships no
+    addopts ini; passing no parallelism keeps that true even if one ever
+    appears: a green parallel run is not a CR-016 run). The suite runs
+    with `cwd` pinned to the checkout the cut would be executed from,
+    PYTEST_CURRENT_TEST scrubbed so a nested pytest never inherits the
+    outer harness marker. A timeout is RED (the cap is a hang net, not a
+    budget); an unimportable runner or "no tests ran" (rc 5) is RED —
+    absence of a checker is never evidence of green (issue #95 doctrine).
+    Returns (returncode, combined stdout+stderr).
+    """
+    cmd = [sys.executable, "-m", "pytest", "tests/", "-q"]
+    env = {k: v for k, v in os.environ.items() if k != "PYTEST_CURRENT_TEST"}
+    try:
+        proc = subprocess.run(  # noqa: S603
+            cmd,
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=timeout_s,
+            env=env,
+        )
+    except subprocess.TimeoutExpired:
+        return 1, (f"test-suite gate: TIMEOUT after {timeout_s}s — a hung suite "
+                   "is RED; runs this long belong to the cluster (CR-036)")
+    except OSError as exc:  # interpreter/runner missing — fail closed
+        return 1, f"test-suite gate: runner not executable ({exc}) — fail closed"
+    return proc.returncode, proc.stdout + proc.stderr
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -285,6 +358,22 @@ def main(argv: list[str] | None = None) -> int:
             "skip the pi render-parity gate (exploratory/status runs "
             "only — a release cut must NOT skip it; issue #95 lineage)"
         ),
+    )
+    parser.add_argument(
+        "--skip-tests",
+        action="store_true",
+        help=(
+            "skip the full pytest battery (exploratory/status runs "
+            "only — a release cut must NOT skip it; owner directive "
+            "2026-12-30)"
+        ),
+    )
+    parser.add_argument(
+        "--tests-timeout",
+        type=int,
+        default=DEFAULT_TESTS_TIMEOUT,
+        metavar="SECONDS",
+        help=f"wall-clock cap for the test battery; a timeout is RED (default {DEFAULT_TESTS_TIMEOUT})",
     )
     args = parser.parse_args(argv)
 
@@ -377,6 +466,31 @@ def main(argv: list[str] | None = None) -> int:
             print("preflight: BLOCKED (exit 4)")
             return EXIT_RED_GATE
         print("pi-mirror gate: PASS (bridge and engine renders byte-identical)")
+
+    # Full-suite battery (owner directive 2026-12-30): the pre-cut check
+    # runs the WHOLE pytest suite in this single home — the light slice
+    # gates and the cluster-job step 3 never guaranteed a green tree AT
+    # the cut decision. Last in the chain per CR-079 (the most expensive
+    # refutation dies after the cheap ones).
+    if not args.skip_tests:
+        rc, output = test_suite_gate(REPO_ROOT, args.tests_timeout)
+        if rc != 0:
+            print(f"test-suite gate: FAIL (full pytest battery, "
+                  f"sequential, rc {rc}, timeout {args.tests_timeout}s)")
+            tail = "\n".join(output.strip().splitlines()[-20:])
+            if tail:
+                print(tail)
+            print(
+                "STOP: the full test suite is red at preflight time — "
+                "re-run each failed node alone before triage (CR-016); "
+                "this preflight cannot hand a red tree to the release "
+                "train."
+            )
+            print("preflight: BLOCKED (exit 5)")
+            return EXIT_TESTS_RED
+        summary = next((ln for ln in reversed(output.strip().splitlines())
+                        if " passed" in ln or "failed" in ln), f"rc {rc}")
+        print(f"test-suite gate: PASS (full pytest battery, sequential: {summary})")
 
     try:
         messages = commit_messages(latest, f"{args.remote}/{args.branch}")

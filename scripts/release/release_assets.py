@@ -223,14 +223,26 @@ def canon_block(payload: Path, index) -> dict[str, Any]:
 
 
 def build_manifest(*, tag: str, commit: str, payload: Path, zip_path: Path,
-                   index, lock_mod) -> dict[str, Any]:
-    """Assemble the full gcw.digest-manifest/1 document (chain = nulls)."""
+                   index, lock_mod, created_at: str | None = None) -> dict[str, Any]:
+    """Assemble the full gcw.digest-manifest/1 document (chain = nulls).
+
+    ``created_at`` pins the manifest stamp (defect #8, v0.59.0 mirror wave):
+    with the wall-clock default the manifest of an otherwise byte-identical
+    build differs on every retry, so the attach digest gate read REPLACE
+    where it should read SKIP and the GATE 6 "frozen digest manifest" was
+    unrepeatable. Callers pass :func:`created_at_from_epoch` of the SAME
+    epoch the zip was built with (commit date, or the explicit
+    ``--source-date-epoch`` override); the default stays now() for callers
+    that carry no epoch (back-compatible, format unchanged — contract v1
+    is MAJOR-stable).
+    """
     zip_bytes = zip_path.read_bytes()
     entries = component_entries(index)
     manifest: dict[str, Any] = {
         "format": MANIFEST_FORMAT,
         "tag": tag,
-        "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "created_at": created_at if created_at is not None
+        else time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "repo_commit": commit,
         "digest_algorithm": DIGEST_ALGORITHM,
         "generator": generator_stamp(lock_mod),
@@ -328,6 +340,126 @@ def github_get(url: str, headers: dict[str, str], timeout: int = 60) -> tuple[in
     except (urllib.error.URLError, OSError) as e:
         raise SystemExit(f"FATAL — GitHub API unreachable at {_safe_url(url)}: "
                          f"{getattr(e, 'reason', e)}") from None
+
+
+# ── release-object resolution (single source for every publish-leg actor) ────
+#
+# Doctrine, proven twice: first attaching v0.49.0 (2026-12-05, recorded in
+# attach_release_assets.fetch_release) and then on the live v0.59.0 mirror
+# wave. GitHub's ``GET /repos/{repo}/releases/tags/{tag}`` endpoint NEVER
+# serves a DRAFT — even to an owner with push it answers 404 while only a
+# draft exists. Consequences that the three independent resolvers each hit
+# differently: the mirror ``--pre-flip`` verdict leg died on HTTP 404 right
+# after VERDICT[mirror-tag] PASS (pre-flip could never pass on the live
+# mirror), and ``ensure_release_draft`` treated that 404 as "absent" and
+# POSTed a NEW draft on every retry — three orphan drafts on vesmaro/GCW —
+# while attach resolved ``matches[0]`` from the list (order not guaranteed),
+# so write / check / flip acted on three DIFFERENT objects. One resolver,
+# draft-visible, fail-closed on multiplicity; the publish-leg actors
+# (attach_release_assets.fetch_release, mirror_release.ensure_release_draft,
+# post_tag_verdicts.verdict_publication, post_tag_verdicts.verdict_public_object)
+# all go through it. The direct ``/releases/tags/`` reads that remain in the
+# tree are published-ONLY predicates by contract and must stay that way — the
+# leg never asks the draft question, so a 404 there is the correct refusal:
+# mirror_release.private_precheck (K2: only a published private release
+# triggers the mirror), fetch_previous_manifest_bytes (the chain hop reads the
+# previous, necessarily published release) and the CI poller's anonymous
+# public-repo scan. Any leg that must SEE a draft comes here.
+
+
+class ReleaseResolutionError(Exception):
+    """The tag does not resolve to exactly one release object."""
+
+
+class AmbiguousReleaseError(ReleaseResolutionError):
+    """More than one release object carries the tag — a dirty state (draft
+    duplicates survive an interrupted/buggy run); sanitize first, never
+    resolve by list order."""
+
+
+class ReleaseLookupError(ReleaseResolutionError):
+    """An API answer that is neither a verdict nor an absence (5xx, 403,
+    non-JSON) — a transient or a scope problem, retryable by the caller."""
+
+
+def resolve_release_by_tag(repo: str, tag: str, token: str, *, want_draft: bool = False,
+                           http_get=None) -> dict | None:
+    """Resolve THE release object for ``tag``: one object, or a named failure.
+
+    Rules (all fail-closed):
+      - ``GET /releases/tags/{tag}``: 200 = a PUBLISHED object (drafts are
+        never served here — a hit is published truth); 404 = no published
+        object, the draft question moves to the list endpoint; any other
+        status raises :class:`ReleaseLookupError`.
+      - ``GET /releases?per_page=100`` filtered by ``tag_name``: sees
+        DRAFTS. 404 here means "nothing visible" (fresh repo / scope edge),
+        not an error.
+      - candidates are deduplicated by ``id``; MORE THAN ONE object for the
+        tag raises :class:`AmbiguousReleaseError` listing the ids —
+        ``sanitize before rerun``, never ``matches[0]``.
+      - ``want_draft``: a single PUBLISHED candidate comes back with
+        ``already_published: True`` — the resume signal (the flip already
+        ran; the caller skips its write legs instead of inventing a draft).
+
+    Returns the release JSON dict (``id``/``draft``/``tag_name``/``assets``…)
+    or ``None`` when no object exists. ``http_get(url, headers) ->
+    (status, body, location)`` is the transport seam: defaults to
+    :func:`github_get`; attach_release_assets injects its own retry policy.
+    The Bearer token rides the API host only (CR-007 transport as everywhere
+    in this module).
+    """
+    get = http_get or github_get
+    headers = api_headers(token)
+    api = api_base()
+    candidates: dict[int, dict] = {}
+
+    status, body, _ = get(f"{api}/repos/{repo}/releases/tags/{tag}", headers)
+    if status == 200:
+        try:
+            obj = json.loads(body)
+        except ValueError:
+            raise ReleaseLookupError(f"release tag lookup {repo}/{tag} returned a non-JSON body") from None
+        if isinstance(obj, dict) and obj.get("tag_name") == tag and obj.get("id") is not None:
+            candidates[obj["id"]] = obj
+    elif status != 404:
+        raise ReleaseLookupError(f"release tag lookup {repo}/{tag} answered HTTP {status}")
+
+    status, body, _ = get(f"{api}/repos/{repo}/releases?per_page=100", headers)
+    if status == 200:
+        try:
+            docs = json.loads(body)
+        except ValueError:
+            raise ReleaseLookupError(f"release list for {repo} returned a non-JSON body") from None
+        if not isinstance(docs, list):
+            raise ReleaseLookupError(f"release list for {repo} returned a non-list body")
+        for obj in docs:
+            if isinstance(obj, dict) and obj.get("tag_name") == tag and obj.get("id") is not None:
+                candidates.setdefault(obj["id"], obj)
+    elif status != 404:
+        raise ReleaseLookupError(f"release list for {repo} answered HTTP {status}")
+
+    if len(candidates) > 1:
+        ids = ", ".join(str(i) for i in sorted(candidates))
+        raise AmbiguousReleaseError(
+            f"multiple release objects for {tag} in {repo} (ids: {ids}) — "
+            "sanitize before rerun: the publish leg converges on ONE object, "
+            "never on list order")
+    if not candidates:
+        return None
+    release = next(iter(candidates.values()))
+    if want_draft and not release.get("draft"):
+        release = {**release, "already_published": True}
+    return release
+
+
+def created_at_from_epoch(epoch: int) -> str:
+    """The manifest ``created_at`` for a fixed epoch — same gmtime rendering
+    as the zip's fixed mtime, so neither the machine TZ nor the wall clock
+    can move it (reproducibility, defect #8)."""
+    if epoch < MIN_ZIP_EPOCH:
+        raise SystemExit(f"FATAL — created_at epoch {epoch} predates the 1980 floor; "
+                         "same guard as the zip epoch")
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(epoch))
 
 
 def anonymous_get(url: str, timeout: int = 60) -> tuple[int, bytes]:

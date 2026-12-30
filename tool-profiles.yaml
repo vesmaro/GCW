@@ -33,6 +33,22 @@
 # renames or removes one of these tools. Keep the singles enumerated
 # explicitly — their removal must stay a loud edit.
 #
+# Always-on gate legs paired with the memory fragment (Q6 enumeration fix,
+# card 69316187): the AGENTS.md memory gates run one step further than the
+# five fragment tools — G0b reports on the G0a assembly (vesma_usage_report)
+# and the G1 recall carries a BOUNDED environment pre-flight
+# (vesma_awareness); resuming work as a named agent role reads
+# vesma_agent_recall (AGENTS.md priority op). Both zcode channels
+# materialize ONLY singles and drop the `vesma/*` wildcard, so without
+# these singles the legs are unexecutable in a subagent — measured: the
+# tools were absent from subagent output while the wildcard was declared.
+# Scope rule (no bloat): usage_report + awareness are added ONLY where the
+# paired assemble/recall singles already stand (the 9 W4 fragment
+# profiles); agent_recall is added ONLY to the two hub profiles
+# (orchestrator, task-orchestrator) whose roles resume named lines of work —
+# leaf/worker profiles keep their wildcard-only state. Tool names verified
+# against the committed snapshot schemas/vesma-memory-tools.json (server
+# 6.22.0 carries all three; the fragment snapshot gate covers the set).
 # Blender MCP single-tool grants (design-department wave, ADR 0028): the
 # `blender/<tool>` singles follow the same rule — wildcards (`blender/*`) are
 # NOT materialized by the zcode bridge (adapter-note-covered), only concrete
@@ -48,6 +64,11 @@ version: 4  # 4: dev-org wave 2026-12-28 — SSE group leader -> implementer
              # Addendum 2026-12-29 (P8 roster wave): +6 language-leaf rows and
              # fullstack-integrator — advisory role_defaults only, profile
              # content unchanged.
+             # Addendum 2026-12-30 (Q6 gate-leg fix, card 69316187): vesma
+             # singles usage_report + awareness on the 9 fragment profiles,
+             # agent_recall on orchestrator + task-orchestrator (see header);
+             # 4 budget caps re-baselined per the sanctioned formula (see
+             # budget block note), the rest of the catalog unchanged.
              # Catalog is registry-level versioned (installer/index.py К-3).
 profiles:
   context-only:
@@ -80,6 +101,8 @@ profiles:
     - vesma/vesma_save_context
     - vesma/vesma_add
     - vesma/vesma_assemble_context
+    - vesma/vesma_usage_report
+    - vesma/vesma_awareness
     - vesma/*
   implementer-backend:
     tools:
@@ -103,6 +126,8 @@ profiles:
     - vesma/vesma_save_context
     - vesma/vesma_add
     - vesma/vesma_assemble_context
+    - vesma/vesma_usage_report
+    - vesma/vesma_awareness
     - vesma/*
   dba:
     tools:
@@ -125,6 +150,8 @@ profiles:
     - vesma/vesma_save_context
     - vesma/vesma_add
     - vesma/vesma_assemble_context
+    - vesma/vesma_usage_report
+    - vesma/vesma_awareness
     - vesma/*
   devops:
     tools:
@@ -142,6 +169,8 @@ profiles:
     - vesma/vesma_save_context
     - vesma/vesma_add
     - vesma/vesma_assemble_context
+    - vesma/vesma_usage_report
+    - vesma/vesma_awareness
     - vesma/*
   data-analyst:
     tools:
@@ -198,6 +227,8 @@ profiles:
     - vesma/vesma_save_context
     - vesma/vesma_add
     - vesma/vesma_assemble_context
+    - vesma/vesma_usage_report
+    - vesma/vesma_awareness
     - vesma/*
   writer:
     tools:
@@ -218,6 +249,8 @@ profiles:
     - vesma/vesma_save_context
     - vesma/vesma_add
     - vesma/vesma_assemble_context
+    - vesma/vesma_usage_report
+    - vesma/vesma_awareness
     - vesma/*
   analyst:
     tools:
@@ -267,6 +300,9 @@ profiles:
     - vesma/vesma_save_context
     - vesma/vesma_add
     - vesma/vesma_assemble_context
+    - vesma/vesma_usage_report
+    - vesma/vesma_awareness
+    - vesma/vesma_agent_recall
     - vesma/*
   security-auditor:
     tools:
@@ -290,6 +326,8 @@ profiles:
     - vesma/vesma_save_context
     - vesma/vesma_add
     - vesma/vesma_assemble_context
+    - vesma/vesma_usage_report
+    - vesma/vesma_awareness
     - vesma/*
   orchestrator-noedit:
     tools:
@@ -405,6 +443,9 @@ profiles:
     - vesma/vesma_save_context
     - vesma/vesma_add
     - vesma/vesma_assemble_context
+    - vesma/vesma_usage_report
+    - vesma/vesma_awareness
+    - vesma/vesma_agent_recall
     - vesma/*
   # Design senior (GCW: UI/UX Designer): read-heavy spec/finding work over
   # components + token files, web for references, edit for direction docs
@@ -595,6 +636,12 @@ role_defaults:
 # W4 re-baseline (2026-12-16, archcom 149def1f): the 9 memory-grant
 # profiles below were re-baselined from their post-grant weight when the
 # W4 fragment landed — see derived_from.
+# Q6 re-baseline (2026-12-30, card 69316187): the same 9 profiles carry
+# the gate-leg singles now (usage_report/awareness, +agent_recall on the
+# two hubs); all 9 caps were re-derived with the sanctioned formula —
+# budget-suggest output at the post-grant tree (tests/test_tool_budget_audit.py
+# pins cap == ceil(1.2 × weight) for EVERY profile, so a grant wave moves
+# exactly the touched caps and nothing else).
 budget:
   version: 1
   units: words×1.3
@@ -604,29 +651,31 @@ budget:
     149def1f): 9 caps (dba, devops, implementer, implementer-backend,
     orchestrator, qa, security-auditor, task-orchestrator, writer)
     recalculated = ceil(1.2 × post-grant weight) = budget-suggest output;
-    the original 2026-12-10 baseline (commit ac70327afd15) stands for all
-    other profiles
+    re-baselined 2026-12-30 per the Q6 gate-leg singles (card 69316187):
+    the same 9 caps recalculated = ceil(1.2 × post-grant weight) =
+    budget-suggest output at abdf3756; the 2026-12-10 baseline stands for
+    all other profiles
   warning_at_pct: 100
   critical_at_pct: 125
   profiles:
     analyst: 19
     context-only: 7
     data-analyst: 39
-    dba: 61
+    dba: 72
     design-lead: 94
     design-studio: 94
     designer: 18
-    devops: 49
-    implementer: 108
-    implementer-backend: 105
+    devops: 60
+    implementer: 119
+    implementer-backend: 116
     model-curator: 19
-    orchestrator: 50
+    orchestrator: 68
     orchestrator-noedit: 16
     orchestrator-verify: 18
-    qa: 119
+    qa: 130
     reviewer: 16
-    security-auditor: 105
-    task-orchestrator: 47
+    security-auditor: 116
+    task-orchestrator: 64
     worker-3d-artist: 80
     worker-browser: 8
     worker-executor: 69
@@ -636,5 +685,5 @@ budget:
     worker-research: 7
     worker-reviewer: 8
     worker-writer: 8
-    writer: 47
+    writer: 58
 

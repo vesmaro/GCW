@@ -51,6 +51,10 @@ steps:
     name: test
     blocking: true
     run: make test
+    # Since the owner directive 2026-12-30 the full pytest battery is also
+    # the single-home gate of step 1 (scripts/release_preflight.py, exit 5,
+    # sequential per CR-016). Step 3 stays: the 8-step GWS §3 contract maps
+    # the test here, and the in-job container makes the re-run cheap.
   - id: 4
     name: secret-scan        # BLOCKING GATE — BEFORE zip (GWS §3)
     blocking: true

@@ -128,6 +128,23 @@ The commands below are **forbidden forever**, regardless of context. They are no
 | `docker system info` in some configurations | Can echo registry auth |
 | `helm registry login`-state inspection | Echoes registry tokens |
 
+### Kubernetes secret-store enumeration
+
+| Forbidden | Why |
+| --- | --- |
+| `kubectl get secret <name> -o jsonpath='{.data}'` (any `.data` path) | The jsonpath printer emits the base64 values verbatim and the quoting shape defeats `token:`-waiting sed masks — it prints `"token":"<base64>"`. Incident `406c4cfe` (2026-12-29): base64 of three PATs landed in the transcript |
+| `kubectl get secrets -o custom-columns=...:.data...` | The same printer class reached by another flag — custom-columns prints `.data` values verbatim too. **REPEAT of the same root cause 6 h later** (incident `047d2d6a`): the first lesson said "mask the `.data` output" and itself recommended custom-columns — a printer ban, not a mask pipe, is the fix |
+| `kubectl get secret <name> -o yaml` / any `-o go-template` form printing `.data` | The yaml / go-template printers serialize the full `.data` map (base64 values included) |
+| Any `kubectl get secret(s) -o <form>` that prints `.data` without a one-way transformation downstream | base64 is encoding, not a mask — every printer that prints `.data` prints the secret. The ban is on the printer class, not on one flag |
+
+**The only safe secret inspection** is a one-way pipeline whose stdout carries a fingerprint prefix and a length, never a value:
+
+```bash
+kubectl get secret <name> -n <ns> -o jsonpath='{.data.token}' | base64 -d | sha256sum | cut -c1-16
+```
+
+At most 16 hex chars of the sha256 may appear (optionally plus the decoded length). Key inventory comes from names only — `-o custom-columns=NAME:.metadata.name` or `kubectl describe secret <name>` (names + byte sizes, values never printed). Comparing two secrets means comparing sha256 fingerprint prefixes obtained this way — never the values, never side by side (CR-055).
+
 ### Distrobox-specific (see §6 for the caveat)
 
 | Forbidden | Why |
@@ -382,10 +399,10 @@ Before executing any terminal command, scan it against this gate. If any check f
 
 | # | Check | If found |
 | --- | --- | --- |
-| T1 | Command is on the §3 blacklist (`pgrep -af`, `ps aux`, `cat /proc/*/cmdline`, `cat /proc/*/environ`, `env` unfiltered, `printenv` unfiltered, `set`, `cat ~/.bashrc \| grep token`, `gh auth status` raw, `cat ~/.ssh/id_*`, `cat ~/.netrc`, `kubectl config view --raw`, etc.) | Replace with the §4 safe alternative. Do not run the blacklisted form. |
+| T1 | Command is on the §3 blacklist (`pgrep -af`, `ps aux`, `cat /proc/*/cmdline`, `cat /proc/*/environ`, `env` unfiltered, `printenv` unfiltered, `set`, `cat ~/.bashrc \| grep token`, `gh auth status` raw, `cat ~/.ssh/id_*`, `cat ~/.netrc`, `kubectl config view --raw`, `kubectl get secret(s) -o jsonpath\|custom-columns\|yaml` emitting `.data` without a one-way hash pipe, etc.) | Replace with the §4 safe alternative. Do not run the blacklisted form. |
 | T2 | Command prints process **arguments** or **environment** (column `args`, `cmd`, `command`, `%a`, or flag `-f`, `-a`, `e`, `E`, `ww`) | Replace with `comm`-only variant (`pgrep -x`, `ps -eo pid,comm`). |
 | T3 | Command reads a file that may contain secrets (`.bashrc`, `.env`, `.netrc`, `~/.ssh/`, `~/.gnupg/`, `~/.kube/config`, `~/.docker/config.json`, `~/.config/*/credentials`) AND does not pipe through a §5 redaction filter | Add the redaction filter, or use the §4 "Config / dotfile inspection — redacted grep" pattern. |
-| T4 | Command is `gh auth status` / `glab auth status` / `aws sts ...` / `kubectl config view --raw` / `docker system info` / `helm registry login`-state AND does not filter out the token line | **PREFERRED:** boolean-only check `gh auth status >/dev/null 2>&1 && echo authenticated`. If verbose needed: `grep -vE 'token\|oauth\|gh[posu]_\|github_pat_'` (covers classic PAT ghp_/gho_/ghs_/ghu_ AND fine-grained github_pat_). Incident 2026-08-07: old mask `gh[op]s_` missed `github_pat_` prefix. |
+| T4 | Command is `gh auth status` / `glab auth status` / `aws sts ...` / `kubectl config view --raw` / `docker system info` / `helm registry login`-state AND does not filter out the token line — OR references `kubectl get secret(s)` with any `-o` form that prints `.data` (jsonpath / custom-columns / yaml / go-template) without a one-way hash pipe to `sha256sum \| cut -c1-16` | **PREFERRED:** boolean-only check `gh auth status >/dev/null 2>&1 && echo authenticated`. If verbose needed: `grep -vE 'token\|oauth\|gh[posu]_\|github_pat_'` (covers classic PAT ghp_/gho_/ghs_/ghu_ AND fine-grained github_pat_). Incident 2026-08-07: old mask `gh[op]s_` missed `github_pat_` prefix. For a `.data`-printing `kubectl get secret(s)`: rewrite to the §3 "Kubernetes secret-store enumeration" one-way pipeline (fp+length only) — masking is not enough, the printer class is banned (incidents `406c4cfe`, `047d2d6a`). |
 | T5 | Command runs inside a distrobox, or targets processes that may be distrobox-spawned, AND uses any T1/T2 blacklisted form | Replace with `pgrep -x` / `ps -eo pid,comm` — see §6 caveat. |
 | T6 | Command is delegated to a subagent AND the delegation prompt does not contain the §7 "mask all secrets" clause | Add the clause before sending the delegation. |
 

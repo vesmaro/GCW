@@ -18,7 +18,7 @@
     },
     "created_at": {
       "type": "string",
-      "description": "Manifest creation timestamp, UTC ISO-8601.",
+      "description": "Release epoch (commit date) pinned for reproducibility — the same fixed time the zip was built with (defect #8, v0.59.0 wave); UTC ISO-8601 format unchanged, contract v1 stays MAJOR-compatible.",
       "format": "date-time"
     },
     "repo_commit": {

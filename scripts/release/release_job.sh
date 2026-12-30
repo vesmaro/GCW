@@ -163,8 +163,13 @@ run_gate "0/payload" "git archive payload from ${COMMIT}" \
   bash "${LIB_DIR}/prepare_payload.sh" --commit "$COMMIT" --out "${WORK}/payload"
 PAYLOAD="${WORK}/payload"
 
-# Step 1: release train preflight (ADR 0026; 0 free / 2 open train / 3 taken).
-run_gate "1/preflight" "release train preflight for ${TAG}" \
+# Step 1: release train preflight (ADR 0026; 0 free / 2 open train / 3 taken /
+# 4 freshness red / 5 suite red). The step now also runs the FULL pytest
+# battery inside the script — the single home of the pre-cut test gate
+# (owner directive 2026-12-30; sequential per CR-016, capped by
+# --tests-timeout). In this job the battery executes inside the cluster
+# container, so CR-036 holds; step 3 stays as the contract-mapped re-run.
+run_gate "1/preflight" "release train preflight for ${TAG} (incl. full suite battery)" \
   python3 "${REPO_ROOT}/scripts/release_preflight.py" --version "$TAG"
 
 # Step 2: repo integrity gates (make verify).

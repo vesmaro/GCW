@@ -1076,11 +1076,17 @@ MIT (included as `LICENSE`).
 # W4 (archcom 149def1f): the orchestrator profile carries the five memory
 # singles explicitly (installer/memory_fragment.py), so the tech-lead pack
 # agent materializes them after Agent — profile source order.
+# Q6 (2026-12-30, card 69316187): the gate-leg singles stand in the same
+# profile — G0b usage_report + G1-awareness pre-flight + named-role resume
+# agent_recall (tool-profiles.yaml header note) — materialized right after
+# vesma_assemble_context, still in profile source order.
 REAL_TECH_LEAD_TOOLS = (
     "[Read, Grep, Glob, TodoWrite, WebFetch, WebSearch, Bash, Edit, Write, ApplyPatch, Agent, "
     "mcp__plugin_vesma_vesma__vesma_recall_context, mcp__plugin_vesma_vesma__vesma_search, "
     "mcp__plugin_vesma_vesma__vesma_save_context, mcp__plugin_vesma_vesma__vesma_add, "
-    "mcp__plugin_vesma_vesma__vesma_assemble_context]"
+    "mcp__plugin_vesma_vesma__vesma_assemble_context, "
+    "mcp__plugin_vesma_vesma__vesma_usage_report, mcp__plugin_vesma_vesma__vesma_awareness, "
+    "mcp__plugin_vesma_vesma__vesma_agent_recall]"
 )
 REAL_CASCADE_QUALITY_TOOLS = (
     "[Read, Grep, Glob, TodoWrite, Bash, WebFetch, WebSearch, Edit, Write, ApplyPatch, "

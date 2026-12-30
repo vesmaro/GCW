@@ -5,6 +5,10 @@ Produces <tag>.digest-manifest.json + <tag>.zip.sha256 from a staging
 payload and the already-built release zip, per the frozen contract
 gcw.digest-manifest/1 (schemas/digest-manifest-v1.md — normative).
 
+Reproducibility: created_at is pinned to the release epoch (the commit's
+time, or --source-date-epoch) — the same epoch the zip was built with — so
+rebuilding one payload+commit yields a byte-identical manifest (defect #8).
+
 Single-source-of-truth discipline:
   - component digests come from the engine package INSIDE the payload
     (installer.index.build_index / tree_digest) — never re-implemented;
@@ -59,6 +63,11 @@ def main() -> int:
                          "alone it triggers the REST fetch (spec §6)")
     ap.add_argument("--chain-repo", default=None,
                     help="OWNER/NAME for the REST chain fetch (default GCW_RELEASE_REPO)")
+    ap.add_argument("--source-date-epoch", type=int, default=None,
+                    help="fixed created_at epoch override — the SAME value the zip builder "
+                         "received, so manifest and zip pin one epoch (fixture runs pin it)")
+    ap.add_argument("--repo", type=Path, default=ra.REPO_ROOT,
+                    help="repo used to resolve the commit time (default: this repo)")
     args = ap.parse_args()
 
     if not ra.TAG_RE.match(args.tag):
@@ -87,8 +96,15 @@ def main() -> int:
     index_mod, lock_mod = ra.load_payload_engine(payload, fallback_repo=ra.REPO_ROOT)
     index = index_mod.build_index(payload)
 
+    # created_at is pinned to the SAME epoch the zip's fixed mtime uses
+    # (commit time, or the explicit override) — defect #8: a wall-clock stamp
+    # made two builds of one payload+zip differ, so retry attaches read
+    # "digest differs" on the manifest and the frozen-manifest gate lost its
+    # reproducibility. One epoch, two artifacts.
+    epoch = ra.resolve_zip_epoch(args.commit, args.repo.resolve(), args.source_date_epoch)
     manifest = ra.build_manifest(tag=args.tag, commit=args.commit, payload=payload,
-                                 zip_path=zip_path, index=index, lock_mod=lock_mod)
+                                 zip_path=zip_path, index=index, lock_mod=lock_mod,
+                                 created_at=ra.created_at_from_epoch(epoch))
     if args.chain_from or args.chain_previous_tag:
         manifest["chain"] = ra.resolve_chain(chain_from=args.chain_from,
                                              previous_tag=args.chain_previous_tag,

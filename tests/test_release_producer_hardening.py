@@ -140,9 +140,13 @@ def build_zip(payload: Path, out: Path, tag: str, env: dict[str, str] | None = N
 
 def gen_manifest(payload: Path, zip_path: Path, out: Path, tag: str, *extra: str,
                  env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+    # the manifest pins created_at to the same fixed epoch as the zip helper
+    # above (defect #8: a fixture commit is not a git object — the epoch must
+    # be pinned explicitly, same doctrine as build_release_zip)
     return run_cmd([PY, "-I", str(SCRIPTS / "generate_digest_manifest.py"),
                     "--payload", str(payload), "--zip", str(zip_path),
-                    "--out-dir", str(out), "--tag", tag, "--commit", COMMIT_40HEX, *extra],
+                    "--out-dir", str(out), "--tag", tag, "--commit", COMMIT_40HEX,
+                    "--source-date-epoch", str(FIXED_EPOCH), *extra],
                    env=env)
 
 
@@ -1641,23 +1645,77 @@ class TestG_AttachTransport:
 
     def test_fetch_release_digests_go_through_the_hardened_path(self, attach, monkeypatch) -> None:
         """fetch_release's remote digests come from download_asset — never
-        from a bare urlopen that would carry the token across the 302."""
+        from a bare urlopen that would carry the token across the 302.
+
+        Resolution seam moved with the v0.59.0 fix (defects #6/#7): the tool
+        resolves through the single draft-visible resolver
+        (release_assets.resolve_release_by_tag over attach's own retry
+        transport). The fixture answers GitHub's REAL semantics — the tags
+        endpoint 404s while only a draft exists, the releases list serves it
+        — so the assertion strengthened: a draft-only release must resolve,
+        not just the digests."""
         seen: list[tuple[int, str]] = []
 
         def _fake_download(repo, asset_id, name, token):
             seen.append((asset_id, token))
             return MANIFEST_B
 
-        release_json = json.dumps({
+        release = json.dumps({
             "id": 1, "draft": True, "tag_name": TAG_B,
             "assets": [{"id": 77, "name": f"{TAG_B}.zip"}],
-        }).encode()
+        })
+
+        def _api(method, url, token, **kw):
+            if "/releases/tags/" in url:
+                return 404, b'{"message": "Not Found"}', ""   # GitHub: drafts hidden
+            if "/releases?per_page=100" in url:
+                return 200, json.dumps([json.loads(release)]).encode(), ""
+            return 404, b"", ""
+
         monkeypatch.setattr(attach, "download_asset", _fake_download)
-        monkeypatch.setattr(
-            attach, "with_retry",
-            lambda *a, **kw: (200, release_json))
-        release, assets = attach.fetch_release(REPO_B, TAG_B, TOKEN_B)
-        assert release == {"id": 1, "draft": True}
+        monkeypatch.setattr(attach, "api_request", _api)
+        monkeypatch.setattr(attach.time, "sleep", lambda _s: None)
+        state, assets = attach.fetch_release(REPO_B, TAG_B, TOKEN_B)
+        assert state == {"id": 1, "draft": True}
         assert assets == {f"{TAG_B}.zip": hashlib.sha256(MANIFEST_B).hexdigest()}
         assert seen == [(77, TOKEN_B)]
+
+    def test_fetch_release_duplicate_objects_refuses_with_ids(self, attach, monkeypatch) -> None:
+        """Defect #7 in the attach gate: two objects for one tag never resolve
+        by list order — Refused, naming both ids."""
+        d = lambda i: {"id": i, "draft": True, "tag_name": TAG_B, "assets": []}
+
+        def _api(method, url, token, **kw):
+            if "/releases/tags/" in url:
+                return 404, b"", ""
+            if "/releases?per_page=100" in url:
+                return 200, json.dumps([d(101), d(102)]).encode(), ""
+            return 404, b"", ""
+
+        monkeypatch.setattr(attach, "api_request", _api)
+        monkeypatch.setattr(attach.time, "sleep", lambda _s: None)
+        with pytest.raises(attach.Refused) as exc:
+            attach.fetch_release(REPO_B, TAG_B, TOKEN_B)
+        assert "101" in str(exc.value) and "102" in str(exc.value)
+
+    def test_fetch_release_id_path_bypasses_tag_resolution(self, attach, monkeypatch) -> None:
+        """--release-id path is deterministic: the object comes by id, the tag
+        endpoints are never consulted, and a foreign tag_name on the object
+        refuses."""
+        by_id = json.dumps({"id": 55, "draft": True, "tag_name": TAG_B, "assets": []})
+
+        def _api(method, url, token, **kw):
+            assert url.endswith(f"/releases/55"), f"by-id path must not resolve by tag: {url}"
+            return 200, by_id.encode(), ""
+
+        monkeypatch.setattr(attach, "api_request", _api)
+        state, assets = attach.fetch_release(REPO_B, TAG_B, TOKEN_B, release_id=55)
+        assert state == {"id": 55, "draft": True} and assets == {}
+
+        foreign = json.dumps({"id": 55, "draft": True, "tag_name": "v0.0.1", "assets": []})
+        monkeypatch.setattr(attach, "api_request",
+                            lambda *a, **kw: (200, foreign.encode(), ""))
+        with pytest.raises(attach.Refused) as exc:
+            attach.fetch_release(REPO_B, TAG_B, TOKEN_B, release_id=55)
+        assert "v0.0.1" in str(exc.value)
 

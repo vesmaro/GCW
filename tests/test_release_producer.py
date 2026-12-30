@@ -108,8 +108,12 @@ def build_assets(payload: Path, out: Path, tag: str, *extra: str,
              "--source-date-epoch", str(FIXED_EPOCH), env_extra=env_extra)
     if rc.returncode != 0:
         return rc
+    # the manifest rides the SAME pinned epoch as the zip (defect #8): a
+    # fixture commit is not a git object — the epoch must be pinned here
+    # exactly as for build_release_zip (one epoch, two artifacts).
     return run("generate_digest_manifest.py", "--payload", payload, "--zip", out / f"{tag}.zip",
-               "--out-dir", out, "--tag", tag, "--commit", COMMIT_40HEX, *extra,
+               "--out-dir", out, "--tag", tag, "--commit", COMMIT_40HEX,
+               "--source-date-epoch", str(FIXED_EPOCH), *extra,
                env_extra=env_extra)
 
 
@@ -126,6 +130,12 @@ def test_double_build_is_byte_identical(payload: Path, tmp_path: Path) -> None:
     assert a == b, "double build diverged — VG-13 packaging determinism is broken"
     # the informational sidecar is a pure function of the zip bytes
     assert (out1 / "v9.0.1.zip.sha256").read_bytes() == (out2 / "v9.0.1.zip.sha256").read_bytes()
+    # the manifest too, since defect #8: created_at pins the release epoch,
+    # so one payload+commit+epoch is byte-identical — the frozen digest
+    # manifest is repeatable and a retry attach reads SKIP, not "differs"
+    assert ((out1 / "v9.0.1.digest-manifest.json").read_bytes()
+            == (out2 / "v9.0.1.digest-manifest.json").read_bytes()), \
+        "digest manifest is not reproducible — created_at must pin the epoch"
 
 
 def test_build_is_timezone_independent(payload: Path, tmp_path: Path) -> None:
@@ -136,6 +146,8 @@ def test_build_is_timezone_independent(payload: Path, tmp_path: Path) -> None:
     for rc in (rc1, rc2):
         assert rc.returncode == 0, rc.stderr + rc.stdout
     assert (out1 / "v9.0.2.zip").read_bytes() == (out2 / "v9.0.2.zip").read_bytes()
+    assert ((out1 / "v9.0.2.digest-manifest.json").read_bytes()
+            == (out2 / "v9.0.2.digest-manifest.json").read_bytes())
 
 
 def test_commit_time_epoch_resolved_from_git(payload: Path, tmp_path: Path) -> None:

@@ -299,28 +299,70 @@ def local_asset_paths(assets_dir: Path, tag: str) -> dict[str, Path]:
     return out
 
 
-def fetch_release(repo: str, tag: str, token: str) -> tuple[dict | None, dict[str, str]]:
-    """Return (release_state_or_None, {asset_name: sha256_or_empty})."""
-    try:
-        _, body = with_retry("GET", f"{API}/repos/{repo}/releases/tags/{tag}", token,
-                             what="resolve release by tag")
-        release = json.loads(body)
-    except RuntimeError as exc:
-        # 2026-12-05 (found attaching v0.49.0): a DRAFT release carries
-        # tag_name but has no tag ref, so GitHub answers 404 on
-        # /releases/tags/{tag} even for the owner — and with_retry raises on
-        # 404, which made the `if status == 404` branch below dead code and
-        # the draft-only attach contract unable to see its own release (the
-        # one GWS created first, per the release-monopoly refusal text).
-        # Fall back to the releases list, which includes drafts.
-        if "HTTP 404" not in str(exc):
-            raise
-        _, body = with_retry("GET", f"{API}/repos/{repo}/releases?per_page=100", token,
-                             what="list releases (draft fallback)")
-        matches = [r for r in json.loads(body) if r.get("tag_name") == tag]
-        if not matches:
+def _resolver_transport(token: str):
+    """This tool's retry policy as the resolver's http_get seam: api_request
+    surfaces every status without raising; transient answers (network, 429,
+    5xx) get the same fixed backoff as the rest of attach."""
+
+    def get(url: str, _headers: dict) -> tuple[int, bytes, str]:
+        status, body, location = -1, b"", ""
+        for attempt, delay in enumerate(RETRY_DELAYS):
+            status, body, location = api_request("GET", url, token)
+            if not is_transient(status):
+                return status, body, location
+            if attempt < len(RETRY_DELAYS) - 1:
+                print(f"attach: resolution hit HTTP {status} (attempt "
+                      f"{attempt + 1}/{len(RETRY_DELAYS)}), retrying in {delay}s", file=sys.stderr)
+                time.sleep(delay)
+        return status, body, location
+    return get
+
+
+def check_release_id_tag(release: dict, tag: str, release_id: int) -> None:
+    """Pure guard for the --release-id path: an object fetched BY ID must name
+    the tag the leg was asked about — a mismatch means the threaded id points
+    at a foreign object. Refused (v0.59.0 convergence rule: every write,
+    check and flip act on ONE object, never on list order)."""
+    if release.get("tag_name") != tag:
+        raise Refused(f"release {release_id} names tag {release.get('tag_name')!r}, not {tag} — "
+                      "the object resolved by id does not belong to this leg")
+
+
+def fetch_release(repo: str, tag: str, token: str, *,
+                  release_id: int | None = None) -> tuple[dict | None, dict[str, str]]:
+    """Return (release_state_or_None, {asset_name: sha256_or_empty}).
+
+    Release resolution goes through the ONE resolver,
+    release_assets.resolve_release_by_tag. The draft-visibility doctrine
+    below was first recorded HERE (2026-12-05, attaching v0.49.0): a DRAFT
+    release carries tag_name but has no tag ref, so GitHub answers 404 on
+    /releases/tags/{tag} even for the owner — the releases LIST is what sees
+    drafts; the resolver now single-sources that rule with the v0.59.0
+    hardening: more than one object for a tag refuses by id (list order is
+    not a contract — the orphan-draft duplicates made attach write, check
+    and flip three DIFFERENT objects). An explicit release_id bypasses tag
+    resolution: the orchestrator threads the object it created, so the
+    whole publish leg acts on one object.
+    """
+    api = ra.api_base()
+    if release_id is not None:
+        status, body, _ = api_request("GET", f"{api}/repos/{repo}/releases/{release_id}", token)
+        if status == 404:
             return None, {}
-        release = matches[0]
+        if status != 200:
+            raise RuntimeError(f"fetch release {release_id}: permanent HTTP {status}")
+        release = json.loads(body)
+        check_release_id_tag(release, tag, release_id)
+    else:
+        try:
+            release = ra.resolve_release_by_tag(repo, tag, token,
+                                                http_get=_resolver_transport(token))
+        except ra.AmbiguousReleaseError as exc:
+            raise Refused(str(exc))
+        except ra.ReleaseLookupError as exc:
+            raise RuntimeError(str(exc))
+        if release is None:
+            return None, {}
     assets: dict[str, str] = {}
     for a in release.get("assets", []):
         name = a.get("name", "")
@@ -408,6 +450,62 @@ def self_test() -> int:
     ops = {a["asset"]: a["op"] for a in acts}
     checks.append(("foreign asset IGNORE", ops.get("notes.txt") == "IGNORE"))
 
+    # ── resolver fixtures (v0.59.0 publish-leg convergence, NO network):
+    # the transport seam answers the two endpoints; the resolver rules are
+    # the contract — draft-visible, fail-closed on multiplicity.
+    def _fake_get(drafts, published=None):
+        def get(url, _headers):
+            if "/releases/tags/" in url:
+                if published is not None:
+                    return 200, json.dumps(published).encode("utf-8"), ""
+                return 404, b'{"message": "Not Found"}', ""
+            return 200, json.dumps(drafts).encode("utf-8"), ""
+        return get
+
+    d1 = {"id": 101, "draft": True, "tag_name": "v9.9.9", "assets": []}
+    d2 = {"id": 102, "draft": True, "tag_name": "v9.9.9", "assets": []}
+    pub = {"id": 103, "draft": False, "tag_name": "v9.9.9", "assets": []}
+
+    # 8. two draft candidates for one tag -> refuse, naming both ids
+    try:
+        ra.resolve_release_by_tag("o/r", "v9.9.9", "tok", http_get=_fake_get([d1, d2]))
+        checks.append(("duplicate drafts refuse with ids", False))
+    except ra.AmbiguousReleaseError as exc:
+        checks.append(("duplicate drafts refuse with ids",
+                       "101" in str(exc) and "102" in str(exc) and "sanitize" in str(exc)))
+
+    # 9. published + draft doublet -> refuse too (the dirty state the close-proof
+    # must never resolve by list order)
+    try:
+        ra.resolve_release_by_tag("o/r", "v9.9.9", "tok", http_get=_fake_get([d1, pub], published=pub))
+        checks.append(("published+draft doublet refuses", False))
+    except ra.AmbiguousReleaseError as exc:
+        checks.append(("published+draft doublet refuses", "101" in str(exc) and "103" in str(exc)))
+
+    # 10. pre-flip sees the draft (the #6 fix: the tags endpoint 404s, the
+    # single draft resolves; want_draft on a published-only tag resumes)
+    got = ra.resolve_release_by_tag("o/r", "v9.9.9", "tok", want_draft=True,
+                                    http_get=_fake_get([d1]))
+    checks.append(("draft-only resolves for pre-flip",
+                   got is not None and got["id"] == 101 and not got.get("already_published")))
+    got = ra.resolve_release_by_tag("o/r", "v9.9.9", "tok", want_draft=True,
+                                    http_get=_fake_get([pub], published=pub))
+    checks.append(("published-only signals resume",
+                   got is not None and got.get("already_published") is True))
+    checks.append(("no object resolves to None",
+                   ra.resolve_release_by_tag("o/r", "v9.9.9", "tok",
+                                             http_get=_fake_get([])) is None))
+
+    # 11. --release-id path is deterministic: one object by id, never list
+    # order — and a foreign tag_name on that object refuses.
+    check_release_id_tag({"tag_name": "v9.9.9"}, "v9.9.9", 101)
+    checks.append(("release-id tag match passes", True))
+    try:
+        check_release_id_tag({"tag_name": "v8.8.8"}, "v9.9.9", 101)
+        checks.append(("release-id tag mismatch refuses", False))
+    except Refused as exc:
+        checks.append(("release-id tag mismatch refuses", "v8.8.8" in str(exc)))
+
     ok = True
     for name, passed in checks:
         print(f"self-test: {'PASS' if passed else 'FAIL'} — {name}")
@@ -424,6 +522,10 @@ def main() -> int:
     ap.add_argument("--assets-dir", type=Path, help="dir with zip, .sha256, digest-manifest.json")
     ap.add_argument("--rerun", action="store_true",
                     help="allow replace semantics against a PUBLISHED release")
+    ap.add_argument("--release-id", type=int, default=None,
+                    help="act on THIS release object (bypasses tag resolution; the tag_name "
+                         "mismatch refuses). Threaded by the mirror publish leg so write, "
+                         "post-upload check and flip converge on one object (v0.59.0 fix)")
     ap.add_argument("--plan-only", action="store_true",
                     help="print the local plan and exit; NO network at all "
                          "(no token resolution, no reads) — fixture/test mode")
@@ -474,7 +576,11 @@ def main() -> int:
         print("attach: FATAL — no token (GCW_RELEASE_TOKEN/GH_TOKEN/GH_TOKEN_FILE)", file=sys.stderr)
         return 2
 
-    release, remote = fetch_release(repo, tag, token)
+    try:
+        release, remote = fetch_release(repo, tag, token, release_id=args.release_id)
+    except Refused as exc:
+        print(f"attach: REFUSED — {exc}", file=sys.stderr)
+        return 3
 
     if args.verify_only:
         if release is None:
@@ -544,8 +650,14 @@ def main() -> int:
             touched.append(a["asset"])
             print(f"attach: REPLACE {a['asset']} done ({a.get('reason')})")
 
-    # Post-upload integrity: digest of every touched asset must equal local.
-    _, remote_now = fetch_release(repo, tag, token)
+    # Post-upload integrity: digest of every touched asset must equal local —
+    # read back from the SAME object the uploads went to (release_id threaded;
+    # v0.59.0 fix: the tag re-resolution could land on a different duplicate).
+    try:
+        _, remote_now = fetch_release(repo, tag, token, release_id=args.release_id)
+    except Refused as exc:
+        print(f"attach: FAIL — post-upload re-resolution refused: {exc}", file=sys.stderr)
+        return 1
     bad = [n for n in touched if remote_now.get(n) != local[n]]
     if bad:
         print(f"attach: FAIL — post-upload digest mismatch for {bad}", file=sys.stderr)

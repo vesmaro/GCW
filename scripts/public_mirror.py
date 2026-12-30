@@ -41,6 +41,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import pwd
 import re
 import shutil
 import signal
@@ -619,17 +620,80 @@ def gate_structure(findings: list[str], stats: dict) -> Gate:
 
 
 def _run_logged(cmd: list[str], cwd: Path, log: Path, timeout: int,
-                env: dict[str, str] | None = None) -> int:
-    """Exit code of cmd, or -1 on timeout (the whole process group is killed)."""
+                env: dict[str, str] | None = None, **popen_kwargs) -> int:
+    """Exit code of cmd, or -1 on timeout (the whole process group is killed).
+    ``popen_kwargs`` reach subprocess.Popen — the gate (c) drop-privileges
+    executor passes ``user=``/``group=`` through them (eb1f20ae)."""
     with open(log, "wb") as handle:
         proc = subprocess.Popen(cmd, cwd=str(cwd), env=env if env is not None else child_env(),
-                                stdout=handle, stderr=subprocess.STDOUT, start_new_session=True)
+                                stdout=handle, stderr=subprocess.STDOUT, start_new_session=True,
+                                **popen_kwargs)
         try:
             return proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             os.killpg(proc.pid, signal.SIGKILL)
             proc.wait()
             return -1
+
+
+# The self-sufficiency gate must never run its sandboxed steps as uid 0
+# (eb1f20ae): the snapshot suite simulates failures with chmod-denials —
+# 000-mode /proc files in the argv-shield sweep, read-only .git trees in the
+# installer profile tests — and root silently bypasses DAC, so those tests
+# assert backwards under uid 0 and the gate reports a FALSE RED on a healthy
+# tree. The pre-cluster era ran this same suite through setpriv to a `tester`
+# account (scripts/ci/run_test_cluster.sh); the cluster-era gate lost that
+# when it moved into a root pod. Both entrances — the pre-cut plan pod
+# (run_mirror_cluster.sh: plan) and the delivery build phase
+# (mirror_release.py: sync) — run the gate through gate_selftest below, so
+# the executor lives here, on the shared path.
+_ROOTLESS_ACCOUNTS = (("uid", 1000), ("name", "tester"), ("name", "nobody"))
+
+
+def _unprivileged_identity() -> pwd.struct_passwd | None:
+    """The first existing unprivileged account the sandboxed steps can run
+    under: uid 1000 (the authoring-box semantics the suite was written on),
+    then `tester` (the run_test_cluster.sh precedent), then `nobody` (present
+    on every Linux). None when the environment offers no account at all."""
+    for kind, key in _ROOTLESS_ACCOUNTS:
+        try:
+            record = pwd.getpwuid(key) if kind == "uid" else pwd.getpwnam(key)
+        except KeyError:
+            continue
+        if record.pw_uid != 0:
+            return record
+    return None
+
+
+def _rootless_executor() -> pwd.struct_passwd | None:
+    """The gate (c) executor decision: None when this process is already
+    unprivileged (the normal path, unchanged); the account record when running
+    as root and a drop is possible; a NAMED REFUSAL when running as root and no
+    unprivileged account exists — an explicit verdict on the environment, not
+    a red on the tree."""
+    if os.geteuid() != 0:
+        return None
+    record = _unprivileged_identity()
+    if record is None:
+        raise Refused(
+            "gate (c) cannot validate denial tests as root — the snapshot suite "
+            "simulates failures through chmod-denials and uid 0 bypasses them, so "
+            "a root run would report a false red on a healthy tree. This "
+            "environment offers no unprivileged account to drop to (checked: uid "
+            "1000, `tester`, `nobody`); run the mirror from a non-root user, or "
+            "provision one in the container (e.g. `useradd -m tester`).")
+    return record
+
+
+def _hand_over_tree(root: Path, uid: int, gid: int) -> None:
+    """Give `root` and everything under it to the dropped executor — box
+    semantics: the tree is owned by the user running it (git's ownership
+    checks, the suite's writes inside the clone and its sandboxed HOME all
+    follow from this). Symlinks are chowned themselves, never their targets."""
+    for dirpath, dirnames, filenames in os.walk(root):
+        os.chown(dirpath, uid, gid, follow_symlinks=False)
+        for name in dirnames + filenames:
+            os.chown(os.path.join(dirpath, name), uid, gid, follow_symlinks=False)
 
 
 def _provision_test_venv(gate: Gate, sandbox: Path, venv_dir: Path) -> Path | None:
@@ -695,9 +759,16 @@ def gate_selftest(repo: Repo, snapshot: Snapshot) -> Gate:
     Both run inside the sandbox — HOME, the XDG paths and TMPDIR point into
     the sandbox directory and the test packages come from the sandbox's own
     virtualenv — so a run can neither write into the operator's real home nor
-    pass because of whatever the host happens to have installed (MIRROR-GC1)."""
+    pass because of whatever the host happens to have installed (MIRROR-GC1).
+    The sandboxed steps never run as uid 0: under root this gate drops
+    privileges to an unprivileged account, and refuses by name when the
+    environment has none — a root run cannot mean anything while checking
+    chmod-denials, so it is never reported as a red on the tree (eb1f20ae)."""
     gate = Gate("c", "self-sufficiency (make verify + pytest in a sandboxed clone of "
                      "the snapshot: sandboxed HOME, own test venv)")
+    # the executor is decided before the sandbox is built: a refusal is a
+    # verdict on the environment, not work wasted on the tree.
+    executor = _rootless_executor()
     make = shutil.which("make")
     if make is None:
         gate.fail("`make` is not on PATH — the self-sufficiency gate cannot run")
@@ -722,13 +793,23 @@ def gate_selftest(repo: Repo, snapshot: Snapshot) -> Gate:
     env = sandbox_env(snapshot.workdir / "home", venv_python.parent)
     logs = snapshot.workdir / "logs"
     logs.mkdir()
+    run_kwargs: dict[str, int] = {}
+    if executor is not None:
+        # the tree goes with the drop: the unprivileged executor must own the
+        # sandbox clone, the venv, the sandboxed home and the logs (the HOME
+        # the steps see is sandbox_env's tmp area inside the workdir).
+        _hand_over_tree(snapshot.workdir, executor.pw_uid, executor.pw_gid)
+        run_kwargs = {"user": executor.pw_uid, "group": executor.pw_gid}
+        gate.lines.append(f"running as uid 0: the sandboxed steps drop to "
+                          f"'{executor.pw_name}' (uid {executor.pw_uid}) — denial "
+                          "tests are meaningless to root (eb1f20ae)")
     steps = (
         ("make verify", [make, "verify", f"PY={venv_python}"], logs / "make-verify.log"),
         ("pytest", [str(venv_python), "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"],
          logs / "pytest.log"),
     )
     for name, cmd, log in steps:
-        code = _run_logged(cmd, sandbox, log, SELFTEST_TIMEOUT_S, env=env)
+        code = _run_logged(cmd, sandbox, log, SELFTEST_TIMEOUT_S, env=env, **run_kwargs)
         if code == 0:
             tail = [line for line in log.read_text("utf-8", "replace").splitlines()[-3:] if line.strip()]
             gate.lines.append(f"{name}: green ({tail[-1] if tail else 'no output'})")

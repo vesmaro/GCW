@@ -80,3 +80,6 @@ installer/zcode_plugin_build.py | e3c74fdd-c16d-44c9-9de9-0a22ab7a8a84 | comment
 # ── ADR 0047 (review panel) — memory-store record ids ───────────────────
 docs/en/adr/0047-review-panel-under-org-structure.md | d098dcc2-8457-421a-91a0-1f447c46c02e | ADR references team-local memory store by design (archcom verdict card, ADR-0018)
 docs/en/adr/0047-review-panel-under-org-structure.md | bb8019a2-ccd8-4371-84ea-12a5d38d59e4 | ADR references team-local memory store by design (archcom contract card, ADR-0018)
+
+# ── ADR 0048 (group-as-carrier instantiation) — memory-store record id ──
+docs/en/adr/0048-group-as-carrier-instantiation.md | 04a127b1-9955-467c-b181-9ac81c1d1ec7 | ADR references team-local memory store by design (archcom decision card, ADR-0018)
